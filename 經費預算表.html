@@ -19,7 +19,9 @@ section,.panel{background:var(--card);border:1px solid var(--line);border-radius
 h2{font-size:16px;margin:0 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 label{font-size:13px;color:var(--mut);display:block}
-input,button{font:inherit}
+input,button,select{font:inherit}
+select{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
+.pvn{display:none;font-size:13px;color:var(--mut);margin-bottom:8px}
 input{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:820px}
@@ -60,7 +62,7 @@ small.warn{color:#b3261e}
 .tag{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px 7px;font-size:12px;color:var(--fg)}
 .tag b{cursor:pointer;color:#b3261e;font-weight:700}
 
-@media print{header,.act,.noprint{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.d{display:none}}
+@media print{.pvn{display:block}header,.act,.noprint{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.d{display:none}}
 @media(max-width:600px){main{padding:8px}}
 </style>
 </head>
@@ -71,6 +73,18 @@ small.warn{color:#b3261e}
 <span id="st" class="noprint"></span>
 </div></header>
 <main id="app" hidden>
+<div class="panel noprint" id="verbar">
+<div class="calc-head">
+<div class="f" style="min-width:240px"><label>目前版本<select id="v-sel"></select></label></div>
+<div class="calc-res">
+<button type="button" class="sm" id="v-copy">另存新版本（複製目前內容）</button>
+<button type="button" class="sm" id="v-new">新增版本（範例內容）</button>
+<button type="button" class="sm" id="v-ren">重新命名</button>
+<button type="button" class="sm" id="v-del">刪除此版本</button>
+</div>
+</div>
+</div>
+<div class="pvn" id="v-print"></div>
 <div class="panel" id="params">
 <h2>基本參數</h2>
 <p class="note noprint">底色為淺綠的格子會自動連動這裡的參數；直接修改該格即解除連動，改成手動輸入。「執行月數」「服務天數」會隨下方課程日期自動更新，也可直接手動修改（之後再改日期會重新帶入）。預設單價與費率取自 110 年申請書範例，請依當年度經費編列基準確認。</p>
@@ -222,9 +236,11 @@ function defaults(){
     R('cg','材料費','批',14400,1,'認知促進模組活動材料')
   ]};
 }
+const PVK='dementia_budget_plan';
+let planName='版本 1',plans=[];
 let S,planId=null,snap={},timer=null,busy=false,again=false;
 const st=(t,bad)=>{const el=document.getElementById('st');el.textContent=t;el.style.color=bad?'#b3261e':'#6b756e';};
-const planDb=()=>({id:planId,months:num(S.p.months),persons:num(S.p.persons),days:num(S.p.days),meal_price:num(S.p.meal),bonus_months:num(S.p.bonus),nhi_rate:num(S.p.nhi),approved_site:num(S.p.ap),approved_cog:num(S.p.apc),self_hr:num(S.self.hr),self_op:num(S.self.op),self_ad:num(S.self.ad),self_cg:num(S.self.cg),calc_slots:num(S.ac.slots),calc_cgs:num(S.ac.cgs),calc_cgp:num(S.ac.cgp),calc_terms:num(S.ac.terms),course_start:DC.start||null,course_end:DC.end||null,extra_days:DC.extra||{}});
+const planDb=()=>({id:planId,name:planName,months:num(S.p.months),persons:num(S.p.persons),days:num(S.p.days),meal_price:num(S.p.meal),bonus_months:num(S.p.bonus),nhi_rate:num(S.p.nhi),approved_site:num(S.p.ap),approved_cog:num(S.p.apc),self_hr:num(S.self.hr),self_op:num(S.self.op),self_ad:num(S.self.ad),self_cg:num(S.self.cg),calc_slots:num(S.ac.slots),calc_cgs:num(S.ac.cgs),calc_cgp:num(S.ac.cgp),calc_terms:num(S.ac.terms),course_start:DC.start||null,course_end:DC.end||null,extra_days:DC.extra||{}});
 const itemDb=(r,i)=>({id:r.id,plan_id:planId,section:r.sec,sort_order:i,item:r.item||'',unit:r.unit||'',price:num(r.price),qty:num(r.qty),note:r.note||'',qty_linked:!!r.qf,price_link:r.pf?'meal':r.bonusOf?'bonus':r.nhi?'nhi':null,bonus_of:S.rows.some(x=>x.id===r.bonusOf)?r.bonusOf:null,is_bonus:!!r.bonus,note_auto:!!r.na});
 const fromDb=d=>Object.assign({id:d.id,sec:d.section,item:d.item,unit:d.unit,price:d.price,qty:d.qty,note:d.note},d.qty_linked?{qf:1}:{},d.price_link==='meal'?{pf:1}:{},d.price_link==='bonus'?{bonusOf:d.bonus_of}:{},d.price_link==='nhi'?{nhi:1}:{},d.is_bonus?{bonus:1}:{},d.note_auto?{na:1}:{});
 function save(){clearTimeout(timer);timer=setTimeout(flush,500);st('等待儲存…');}
@@ -245,6 +261,108 @@ async function flush(){
   }catch(e){st('儲存失敗：'+(e.message||e),1);}
   busy=false;if(again){again=false;save();}
 }
+const DCDEF=()=>({start:'2026-01-01',end:'2026-12-31',extra:{}});
+function applyPlanRow(p,items){
+  planId=p.id;planName=p.name||'版本 1';
+  const n=(v,d)=>v==null?d:v;
+  S={ac:{slots:n(p.calc_slots,10),cgs:n(p.calc_cgs,0),cgp:n(p.calc_cgp,10),terms:n(p.calc_terms,2)},p:{months:p.months,persons:p.persons,days:p.days,meal:p.meal_price,bonus:p.bonus_months,nhi:p.nhi_rate,ap:p.approved_site,apc:p.approved_cog},self:{hr:p.self_hr,op:p.self_op,ad:p.self_ad,cg:p.self_cg},rows:items.map(fromDb)};
+  DC=DCDEF();
+  if(p.course_start)DC.start=p.course_start;if(p.course_end)DC.end=p.course_end;DC.extra=p.extra_days||{};
+  snap={};snap.plan=JSON.stringify(planDb());
+  S.rows.forEach((r,i)=>snap[r.id]=JSON.stringify(itemDb(r,i)));
+}
+function renderVer(){
+  const sel=document.getElementById('v-sel');
+  sel.innerHTML=plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+  sel.value=planId;
+  document.getElementById('v-print').textContent='版本：'+planName;
+}
+function refreshUI(){
+  initParams();
+  document.getElementById('dc-start').value=DC.start;
+  document.getElementById('dc-end').value=DC.end;
+  renderExtraTags();computeCourseDays(false);render();renderVer();
+}
+async function loadPlan(pid){
+  const c=getClient();
+  const r1=await c.from('budget_plans').select('*').eq('id',pid).single();
+  if(r1.error)throw r1.error;
+  const r2=await c.from('budget_items').select('*').eq('plan_id',pid).order('sort_order');
+  if(r2.error)throw r2.error;
+  applyPlanRow(r1.data,r2.data);
+  sessionStorage.setItem(PVK,pid);
+  refreshUI();
+}
+async function settle(){
+  clearTimeout(timer);
+  const wait=async()=>{const t0=Date.now();while(busy&&Date.now()-t0<10000)await new Promise(r=>setTimeout(r,100));};
+  await wait();
+  if(document.getElementById('op').value.trim()){await flush();await wait();}
+  again=false;
+}
+function needOp(){
+  if(document.getElementById('op').value.trim())return true;
+  alert('請先填寫操作人員姓名');renderVer();return false;
+}
+async function switchTo(pid){
+  if(pid===planId)return;
+  if(!needOp())return;
+  try{st('切換版本中…');await settle();await loadPlan(pid);st('已切換至「'+planName+'」');}
+  catch(e){st('切換失敗：'+(e.message||e),1);renderVer();}
+}
+async function newVersion(copy){
+  if(!needOp())return;
+  const name=(prompt('新版本名稱',(copy?planName+' 副本':'版本 '+(plans.length+1)))||'').trim();
+  if(!name)return;
+  try{
+    await settle();
+    if(copy){
+      const m={};S.rows.forEach(r=>m[r.id]=id());
+      S={ac:Object.assign({},S.ac),p:Object.assign({},S.p),self:Object.assign({},S.self),rows:S.rows.map(r=>{const n=Object.assign({},r,{id:m[r.id]});if(r.bonusOf)n.bonusOf=m[r.bonusOf]||r.bonusOf;return n;})};
+      DC={start:DC.start,end:DC.end,extra:Object.assign({},DC.extra)};
+    }else{S=defaults();DC=DCDEF();}
+    planId=id();planName=name;snap={};
+    plans.push({id:planId,name:name});
+    sessionStorage.setItem(PVK,planId);
+    refreshUI();save();
+  }catch(e){st('新增版本失敗：'+(e.message||e),1);}
+}
+function renameVersion(){
+  if(!needOp())return;
+  const name=(prompt('版本名稱',planName)||'').trim();
+  if(!name)return;
+  planName=name;plans.find(p=>p.id===planId).name=name;renderVer();save();
+}
+async function deleteVersion(){
+  if(plans.length<=1){alert('至少要保留一個版本');return;}
+  if(!needOp())return;
+  if(!confirm('確定刪除版本「'+planName+'」？此版本的所有資料會一併刪除，無法復原。'))return;
+  const old=planId;
+  try{
+    clearTimeout(timer);
+    const t0=Date.now();while(busy&&Date.now()-t0<10000)await new Promise(r=>setTimeout(r,100));
+    again=false;
+    const c=getClient();
+    let r=await c.from('budget_plans').delete().eq('id',old).select();
+    if(r.error){
+      const r0=await c.from('budget_items').delete().eq('plan_id',old);
+      if(r0.error)throw r0.error;
+      r=await c.from('budget_plans').delete().eq('id',old).select();
+      if(r.error)throw r.error;
+    }
+    if(!r.data||!r.data.length)throw new Error('刪除未生效，請確認資料庫的刪除權限');
+    plans=plans.filter(p=>p.id!==old);
+    await loadPlan(plans[0].id);
+    st('已刪除版本，目前為「'+planName+'」');
+  }catch(e){st('刪除失敗：'+(e.message||e),1);}
+}
+function initVer(){
+  document.getElementById('v-sel').addEventListener('change',e=>switchTo(e.target.value));
+  document.getElementById('v-copy').addEventListener('click',()=>newVersion(true));
+  document.getElementById('v-new').addEventListener('click',()=>newVersion(false));
+  document.getElementById('v-ren').addEventListener('click',renameVersion);
+  document.getElementById('v-del').addEventListener('click',deleteVersion);
+}
 async function init(){
   try{
     await requireLogin();
@@ -252,19 +370,20 @@ async function init(){
     document.getElementById('op').value=sessionStorage.getItem(OPK)||'';
     st('讀取中…');
     const c=getClient();
-    const r1=await c.from('budget_plans').select('*').order('created_at').limit(1);
-    if(r1.error)throw r1.error;
-    if(r1.data.length){
-      const p=r1.data[0];planId=p.id;
-      if(p.course_start)DC.start=p.course_start;if(p.course_end)DC.end=p.course_end;DC.extra=p.extra_days||{};
-      const r2=await c.from('budget_items').select('*').eq('plan_id',planId).order('sort_order');
-      if(r2.error)throw r2.error;
-      S={ac:{slots:p.calc_slots==null?10:p.calc_slots,cgs:p.calc_cgs==null?0:p.calc_cgs,cgp:p.calc_cgp==null?10:p.calc_cgp,terms:p.calc_terms==null?2:p.calc_terms},p:{months:p.months,persons:p.persons,days:p.days,meal:p.meal_price,bonus:p.bonus_months,nhi:p.nhi_rate,ap:p.approved_site,apc:p.approved_cog},self:{hr:p.self_hr,op:p.self_op,ad:p.self_ad,cg:p.self_cg},rows:r2.data.map(fromDb)};
-      snap.plan=JSON.stringify(planDb());
-      S.rows.forEach((r,i)=>snap[r.id]=JSON.stringify(itemDb(r,i)));
+    const rl=await c.from('budget_plans').select('id,name,created_at').order('created_at');
+    if(rl.error)throw rl.error;
+    plans=rl.data.map(x=>({id:x.id,name:x.name||'版本 1'}));
+    if(plans.length){
+      const want=sessionStorage.getItem(PVK);
+      await loadPlan(plans.some(x=>x.id===want)?want:plans[0].id);
       st('已從雲端載入');
-    }else{planId=id();S=defaults();save();}
-    initParams();initDayCalc();initAp();render();
+    }else{
+      planId=id();planName='版本 1';S=defaults();DC=DCDEF();
+      plans=[{id:planId,name:planName}];
+      sessionStorage.setItem(PVK,planId);
+      refreshUI();save();
+    }
+    initDayCalc();initAp();initVer();
   }catch(e){st('讀取失敗：'+(e.message||e),1);}
 }
 const lkP=r=>r.pf||r.bonusOf||r.nhi;
@@ -488,7 +607,7 @@ document.getElementById('b-csv').onclick=()=>{
     S.rows.filter(r=>r.sec===k).forEach(r=>{const a=Math.round(num(r.price)*num(r.qty));s+=a;L.push([r.item,r.unit,r.price,r.qty,a,r.note]);});
     all+=s;L.push(['小計','','','',s]);L.push(['自籌額度','','','',num(S.self[k])]);L.push(['申請補助額度','','','',s-num(S.self[k])]);});
   L.push(['總計','','','',all]);
-  dl('\uFEFF'+L.map(a=>a.map(q).join(',')).join('\r\n'),'經費預算表.csv','text/csv;charset=utf-8');
+  dl('\uFEFF'+L.map(a=>a.map(q).join(',')).join('\r\n'),'經費預算表_'+planName.replace(/[\\/:*?"<>|]/g,'')+'.csv','text/csv;charset=utf-8');
 };
 document.getElementById('b-clear').onclick=()=>{
   if(!confirm('清空所有手動輸入的單價與數量？（連動項目會依參數重新計算）'))return;
