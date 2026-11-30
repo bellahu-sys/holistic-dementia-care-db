@@ -113,6 +113,27 @@ small.warn{color:#b3261e}
 <div>認知促進模組<b id="t-cg"></b><small id="c-cg"></small></div>
 <div>申請補助額度<b id="t-sub"></b><small id="t-self"></small></div>
 </div>
+<div class="calc-box noprint" id="ap-calc">
+  <div class="calc-head">
+    <div style="font-weight:600">核定金額試算（依 115 年作業須知）</div>
+    <div class="calc-res">
+      <span class="badge" id="ap-sum"></span>
+      <button type="button" class="p sm" id="ap-apply">帶入核定額度欄位</button>
+      <button type="button" class="sm" id="ap-toggle" aria-expanded="false">展開試算明細 ▼</button>
+    </div>
+  </div>
+  <div id="ap-cmp" style="margin-top:8px;font-size:14px"></div>
+  <div class="calc-detail" id="ap-detail" hidden>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+      <div><label>每週服務時段數（上午、下午各算 1 時段，全日＝2）<input class="n" type="number" step="any" min="0" data-ac="slots"></label></div>
+      <div><label>照顧者課程每週時段數<input class="n" type="number" step="any" min="0" data-ac="cgs"></label></div>
+      <div><label>照顧者課程平均參與人數<input class="n" type="number" step="any" min="0" data-ac="cgp"></label></div>
+      <div><label>認知促進模組期數（每年最多 3 期）<input class="n" type="number" step="any" min="0" data-ac="terms"></label></div>
+    </div>
+    <div id="ap-lines" style="margin-top:10px;font-size:14px"></div>
+    <p class="note" style="margin-top:8px">試算前提：每時段服務人數使用上方「每日服務人數」、服務天數使用上方「服務天數」（以每週 5 天換算週數）；個案皆為確診失智、共餐、非 BPSD、非偏遠地區。每週第 1～29 人次不獎勵，第 30～200 人次每人次 310 元，第 201 人次起 340 元；同一時段（上午或下午）每人僅採計 1 次，每時段每班至少 6 人、最多 20 人。作業須知未載明不共餐的金額，也未含週間遇國定假日時門檻依比例調整的部分。實際核定金額以縣市政府核定之布建清單為準。</p>
+  </div>
+</div>
 <div class="act noprint">
 <button class="p" id="b-print">列印／存成 PDF</button>
 <button id="b-csv">匯出 Excel 可開啟的 CSV</button>
@@ -181,7 +202,7 @@ function staff(name,sal,ins){
     R('hr',name+'年終獎金','次',0,1,'',{bonusOf:s.id,bonus:1,na:1})];
 }
 function defaults(){
-  return {p:{months:9,persons:10,days:198,meal:55,bonus:1.5,nhi:2.11,ap:0,apc:0},self:{hr:0,op:0,ad:0,cg:0},rows:[
+  return {ac:{slots:10,cgs:0,cgp:10,terms:2},p:{months:9,persons:10,days:198,meal:55,bonus:1.5,nhi:2.11,ap:0,apc:0},self:{hr:0,op:0,ad:0,cg:0},rows:[
     ...staff('研究助理I(職能治療師)',38948,[3280,1965,2406]),
     ...staff('研究助理II(照服員)',24000,[1963,1176,1440]),
     R('op','講座鐘點費(外聘)','小時',1200,18,'鐘點費上限 1,200 元×18 小時'),
@@ -203,7 +224,7 @@ function defaults(){
 }
 let S,planId=null,snap={},timer=null,busy=false,again=false;
 const st=(t,bad)=>{const el=document.getElementById('st');el.textContent=t;el.style.color=bad?'#b3261e':'#6b756e';};
-const planDb=()=>({id:planId,months:num(S.p.months),persons:num(S.p.persons),days:num(S.p.days),meal_price:num(S.p.meal),bonus_months:num(S.p.bonus),nhi_rate:num(S.p.nhi),approved_site:num(S.p.ap),approved_cog:num(S.p.apc),self_hr:num(S.self.hr),self_op:num(S.self.op),self_ad:num(S.self.ad),self_cg:num(S.self.cg),course_start:DC.start||null,course_end:DC.end||null,extra_days:DC.extra||{}});
+const planDb=()=>({id:planId,months:num(S.p.months),persons:num(S.p.persons),days:num(S.p.days),meal_price:num(S.p.meal),bonus_months:num(S.p.bonus),nhi_rate:num(S.p.nhi),approved_site:num(S.p.ap),approved_cog:num(S.p.apc),self_hr:num(S.self.hr),self_op:num(S.self.op),self_ad:num(S.self.ad),self_cg:num(S.self.cg),calc_slots:num(S.ac.slots),calc_cgs:num(S.ac.cgs),calc_cgp:num(S.ac.cgp),calc_terms:num(S.ac.terms),course_start:DC.start||null,course_end:DC.end||null,extra_days:DC.extra||{}});
 const itemDb=(r,i)=>({id:r.id,plan_id:planId,section:r.sec,sort_order:i,item:r.item||'',unit:r.unit||'',price:num(r.price),qty:num(r.qty),note:r.note||'',qty_linked:!!r.qf,price_link:r.pf?'meal':r.bonusOf?'bonus':r.nhi?'nhi':null,bonus_of:S.rows.some(x=>x.id===r.bonusOf)?r.bonusOf:null,is_bonus:!!r.bonus,note_auto:!!r.na});
 const fromDb=d=>Object.assign({id:d.id,sec:d.section,item:d.item,unit:d.unit,price:d.price,qty:d.qty,note:d.note},d.qty_linked?{qf:1}:{},d.price_link==='meal'?{pf:1}:{},d.price_link==='bonus'?{bonusOf:d.bonus_of}:{},d.price_link==='nhi'?{nhi:1}:{},d.is_bonus?{bonus:1}:{},d.note_auto?{na:1}:{});
 function save(){clearTimeout(timer);timer=setTimeout(flush,500);st('等待儲存…');}
@@ -238,12 +259,12 @@ async function init(){
       if(p.course_start)DC.start=p.course_start;if(p.course_end)DC.end=p.course_end;DC.extra=p.extra_days||{};
       const r2=await c.from('budget_items').select('*').eq('plan_id',planId).order('sort_order');
       if(r2.error)throw r2.error;
-      S={p:{months:p.months,persons:p.persons,days:p.days,meal:p.meal_price,bonus:p.bonus_months,nhi:p.nhi_rate,ap:p.approved_site,apc:p.approved_cog},self:{hr:p.self_hr,op:p.self_op,ad:p.self_ad,cg:p.self_cg},rows:r2.data.map(fromDb)};
+      S={ac:{slots:p.calc_slots==null?10:p.calc_slots,cgs:p.calc_cgs==null?0:p.calc_cgs,cgp:p.calc_cgp==null?10:p.calc_cgp,terms:p.calc_terms==null?2:p.calc_terms},p:{months:p.months,persons:p.persons,days:p.days,meal:p.meal_price,bonus:p.bonus_months,nhi:p.nhi_rate,ap:p.approved_site,apc:p.approved_cog},self:{hr:p.self_hr,op:p.self_op,ad:p.self_ad,cg:p.self_cg},rows:r2.data.map(fromDb)};
       snap.plan=JSON.stringify(planDb());
       S.rows.forEach((r,i)=>snap[r.id]=JSON.stringify(itemDb(r,i)));
       st('已從雲端載入');
     }else{planId=id();S=defaults();save();}
-    initParams();initDayCalc();render();
+    initParams();initDayCalc();initAp();render();
   }catch(e){st('讀取失敗：'+(e.message||e),1);}
 }
 const lkP=r=>r.pf||r.bonusOf||r.nhi;
@@ -290,8 +311,10 @@ function refresh(){
   T('t-all',fmt(all));T('t-site',fmt(site));T('t-cg',fmt(g.cg));T('t-sub',fmt(all-self));T('t-self','自籌 '+fmt(self));
   const cmp=(i,tot,ap)=>{const el=document.getElementById(i);ap=num(ap);el.textContent=ap>0?'核定 '+fmt(ap)+'，'+(tot>ap?'超出 ':'尚餘 ')+fmt(Math.abs(ap-tot)):'尚未填核定額度';el.className=ap>0&&tot>ap?'warn':'';};
   cmp('c-site',site,S.p.ap);cmp('c-cg',g.cg,S.p.apc);
+  renderAp(site,g.cg);
 }
 function initParams(){
+  document.querySelectorAll('[data-ac]').forEach(el=>el.value=S.ac[el.dataset.ac]);
   document.getElementById('pgrid').innerHTML=PARAMS.map(([k,t])=>'<div><label>'+t+'<input class="n" type="number" step="any" min="0" data-p="'+k+'" value="'+esc(S.p[k])+'"></label></div>').join('');
 }
 
@@ -371,6 +394,54 @@ function initDayCalc(){
   });
 }
 
+
+/* ==================== 核定金額試算 ==================== */
+let AP={site:0,cog:0};
+function apCompute(){
+  const persons=num(S.p.persons),days=num(S.p.days),slots=num(S.ac.slots);
+  const per=Math.min(persons,20),weeks=days/5,w=per*slots;
+  const valid=persons>=6;
+  const n1=Math.max(0,Math.min(w,200)-29),n2=Math.max(0,w-200);
+  const wk=valid?n1*310+n2*340:0;
+  const svc=Math.round(wk*weeks);
+  const cgp=num(S.ac.cgp),cgs=num(S.ac.cgs);
+  const f=cgp>=10?1+0.1*(Math.min(cgp,20)-10):(cgp>5?1-0.1*(10-cgp):0);
+  const cg=Math.round(cgs*weeks*1650*f);
+  const terms=num(S.ac.terms),cog=Math.round(terms*36000);
+  return {persons,per,weeks,w,valid,n1,n2,wk,svc,cgp,cgs,f,cg,terms,cog,site:svc+cg};
+}
+function renderAp(site,cg){
+  const c=apCompute();AP={site:c.site,cog:c.cog};
+  document.getElementById('ap-sum').textContent='試算上限：據點 '+fmt(c.site)+'　認知促進 '+fmt(c.cog);
+  const cmpLine=(name,est,cap)=>{
+    const d=cap-est,bad=d<0;
+    return '<div style="'+(bad?'color:#b3261e':'')+'">'+name+'：預估 '+fmt(est)+'　試算上限 '+fmt(cap)+'　'+(bad?'超出 ':'尚餘 ')+fmt(Math.abs(d))+'</div>';
+  };
+  document.getElementById('ap-cmp').innerHTML=cmpLine('據點經費（人事＋業務＋管理）',site,c.site)+cmpLine('認知促進模組',cg,c.cog);
+  const L=[];
+  L.push('每週服務人次：'+c.per+' 人 × '+num(S.ac.slots)+' 時段 = '+fmt(c.w)+' 人次'+(c.valid?'':'（每時段不足 6 人，不予採計）'));
+  L.push('每週獎勵：第 30～200 人次 '+fmt(Math.min(c.n1,171))+' 人次 × 310 元'+(c.n2?'，第 201 人次起 '+fmt(c.n2)+' 人次 × 340 元':'')+' = '+fmt(c.wk)+' 元');
+  L.push('服務週數：'+num(S.p.days)+' 天 ÷ 5 = '+(Math.round(c.weeks*10)/10)+' 週');
+  L.push('個案服務費：'+fmt(c.svc)+' 元');
+  L.push('照顧者課程費：'+num(S.ac.cgs)+' 時段/週 × '+(Math.round(c.weeks*10)/10)+' 週 × 1,650 元 × '+Math.round(c.f*100)+'%（'+c.cgp+' 人）= '+fmt(c.cg)+' 元');
+  L.push('<b>據點經費核定上限：'+fmt(c.site)+' 元</b>');
+  L.push('<b>認知促進模組上限：'+c.terms+' 期 × 36,000 = '+fmt(c.cog)+' 元</b>'+(c.terms>3?'<span style="color:#b3261e">（每據點每年最多 3 期）</span>':''));
+  document.getElementById('ap-lines').innerHTML=L.map(x=>'<div>'+x+'</div>').join('');
+}
+function initAp(){
+  document.getElementById('ap-toggle').addEventListener('click',()=>{
+    const d=document.getElementById('ap-detail'),o=d.hidden;d.hidden=!o;
+    document.getElementById('ap-toggle').setAttribute('aria-expanded',String(o));
+    document.getElementById('ap-toggle').textContent=o?'收合試算明細 ▲':'展開試算明細 ▼';
+  });
+  document.getElementById('ap-apply').addEventListener('click',()=>{
+    if(!confirm('將試算結果帶入「據點核定額度」與「認知促進核定額度」？'))return;
+    S.p.ap=AP.site;S.p.apc=AP.cog;
+    ['ap','apc'].forEach(k=>{const el=document.querySelector('input[data-p="'+k+'"]');if(el)el.value=S.p[k];});
+    calc();refresh();save();
+  });
+}
+
 document.addEventListener('input',e=>{
   const el=e.target,tr=el.closest('tr[data-id]');
   if(el.dataset.f&&tr){
@@ -379,6 +450,7 @@ document.addEventListener('input',e=>{
     if(f==='qty')delete r.qf;
     if(f==='note')delete r.na;
   }else if(el.dataset.self)S.self[el.dataset.self]=el.value;
+  else if(el.dataset.ac)S.ac[el.dataset.ac]=el.value;
   else if(el.dataset.p)S.p[el.dataset.p]=el.value;
   else if(el.id==='op')sessionStorage.setItem(OPK,el.value);
   else return;
