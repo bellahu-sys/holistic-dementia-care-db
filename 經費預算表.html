@@ -33,6 +33,7 @@ tr.sub td{background:#fafbf9;font-weight:600}
 button{padding:6px 12px;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:5px;cursor:pointer}
 button.p{background:var(--acc);color:#fff}
 button.x{border-color:var(--line);color:var(--mut);padding:2px 8px}
+button.sm{padding:4px 10px;font-size:13px}
 .act{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .sum div{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
@@ -40,6 +41,24 @@ button.x{border-color:var(--line);color:var(--mut);padding:2px 8px}
 small{color:var(--mut)}
 small.warn{color:#b3261e}
 .note{font-size:13px;color:var(--mut);margin:0 0 10px}
+
+/* 課程天數計算器樣式 */
+.calc-box{margin-top:12px;padding:10px 12px;background:#f8faf8;border:1px solid var(--line);border-radius:6px}
+.calc-head{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.calc-head .f{min-width:145px}
+.calc-res{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:2px}
+.badge{background:var(--lnk);color:var(--acc);font-weight:600;padding:4px 10px;border-radius:5px;border:1px solid #c5dfd0;font-size:14px}
+.calc-detail{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:5px;padding:7px 9px;font-size:13px}
+.mcard-top{display:flex;justify-content:space-between;align-items:center;font-weight:600;color:var(--fg)}
+.mcard-top span{color:var(--acc)}
+.mcard-sub{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.4}
+.ex-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+.ex-bar input[type="date"]{width:auto;padding:3px 6px;font-size:13px}
+.tag{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px 7px;font-size:12px;color:var(--fg)}
+.tag b{cursor:pointer;color:#b3261e;font-weight:700}
+
 @media print{header,.act,.noprint{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.d{display:none}}
 @media(max-width:600px){main{padding:8px}}
 </style>
@@ -56,7 +75,34 @@ small.warn{color:#b3261e}
 <p class="note noprint">底色為淺綠的格子會自動連動這裡的參數；直接修改該格即解除連動，改成手動輸入。預設單價與費率取自 110 年申請書範例，請依當年度經費編列基準確認。</p>
 <div class="noprint" style="max-width:280px;margin-bottom:10px"><label>操作人員姓名（記錄是誰修改，必填）<input id="op" placeholder="例：王小美"></label></div>
 <div class="grid" id="pgrid"></div>
+
+<!-- 課程天數自動計算器（排除週六日及國定假日，可展開/收合） -->
+<div class="calc-box noprint" id="day-calc">
+  <div class="calc-head">
+    <div class="f"><label>課程開始日期<input type="date" id="dc-start"></label></div>
+    <div class="f"><label>課程結束日期<input type="date" id="dc-end"></label></div>
+    <div class="calc-res">
+      <span class="badge" id="dc-summary">計算結果：0 天</span>
+      <button type="button" class="p sm" id="dc-apply">套用到「服務天數」</button>
+      <button type="button" class="sm" id="dc-toggle" aria-expanded="false">展開每月明細 ▼</button>
+    </div>
+  </div>
+  <div class="calc-detail" id="dc-detail" hidden>
+    <div style="font-size:13px;color:var(--mut)">
+      計算規則：僅計算<b>星期一至星期五</b>，並自動排除台灣國定假日及補假（含連假）。若日期跨越未建檔年份，可於下方手動新增排除日期。
+    </div>
+    <div class="mgrid" id="dc-months"></div>
+    <div class="ex-bar">
+      <span style="color:var(--mut)">額外排除日期（如颱風假/公休日）：</span>
+      <input type="date" id="dc-ex-date">
+      <input type="text" id="dc-ex-name" placeholder="原因（選填，例：颱風假）" style="width:160px;padding:3px 6px;font-size:13px">
+      <button type="button" class="sm" id="dc-ex-add">新增排除</button>
+      <div id="dc-ex-list" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+  </div>
 </div>
+</div>
+
 <div class="panel">
 <h2>經費總覽</h2>
 <div class="sum">
@@ -76,8 +122,50 @@ small.warn{color:#b3261e}
 </main>
 <script>
 const OPK='dementia_operator';
+const DCK='dementia_day_calc_v1';
 const SECS=[['hr','（一）人事費'],['op','（二）業務費'],['ad','（三）管理費'],['cg','（四）認知促進模組']];
 const PARAMS=[['months','執行月數'],['persons','每日服務人數'],['days','服務天數'],['meal','餐費單價（元/人次）'],['bonus','年終獎金月數'],['nhi','補充保費費率（%）'],['ap','據點核定額度（選填）'],['apc','認知促進核定額度（選填）']];
+
+// 台灣國定假日與補假資料（週一至週五受影響日期）
+const TW_HOLIDAYS={
+  // 2025 (民國114年)
+  '2025-01-01':'元旦',
+  '2025-01-27':'小年夜調整放假','2025-01-28':'除夕','2025-01-29':'春節初一','2025-01-30':'春節初二','2025-01-31':'春節初三',
+  '2025-02-28':'和平紀念日',
+  '2025-04-03':'兒童節補假','2025-04-04':'清明節',
+  '2025-05-01':'勞動節',
+  '2025-05-30':'端午節補假',
+  '2025-09-29':'教師節補假',
+  '2025-10-06':'中秋節',
+  '2025-10-10':'國慶日',
+  '2025-10-24':'光復節補假',
+  '2025-12-25':'行憲紀念日',
+  // 2026 (民國115年)
+  '2026-01-01':'元旦',
+  '2026-02-16':'除夕','2026-02-17':'春節初一','2026-02-18':'春節初二','2026-02-19':'春節初三','2026-02-20':'春節初四補假',
+  '2026-02-27':'和平紀念日補假',
+  '2026-04-03':'兒童節補假','2026-04-06':'清明節補假',
+  '2026-05-01':'勞動節',
+  '2026-06-19':'端午節',
+  '2026-09-25':'中秋節',
+  '2026-09-28':'教師節',
+  '2026-10-09':'國慶日補假',
+  '2026-10-26':'光復節補假',
+  '2026-12-25':'行憲紀念日',
+  // 2027 (民國116年)
+  '2027-01-01':'元旦',
+  '2027-02-05':'除夕','2027-02-08':'春節初三補假','2027-02-09':'春節補假','2027-02-10':'春節補假',
+  '2027-03-01':'和平紀念日補假',
+  '2027-04-05':'清明節',
+  '2027-04-30':'勞動節補假',
+  '2027-06-09':'端午節',
+  '2027-09-15':'中秋節',
+  '2027-09-28':'教師節',
+  '2027-10-11':'國慶日補假',
+  '2027-10-25':'光復節',
+  '2027-12-24':'行憲紀念日補假'
+};
+
 const id=()=>'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const num=v=>parseFloat(v)||0;
 const fmt=v=>Math.round(v||0).toLocaleString('en-US');
@@ -153,7 +241,7 @@ async function init(){
       S.rows.forEach((r,i)=>snap[r.id]=JSON.stringify(itemDb(r,i)));
       st('已從雲端載入');
     }else{planId=id();S=defaults();save();}
-    initParams();render();
+    initParams();initDayCalc();render();
   }catch(e){st('讀取失敗：'+(e.message||e),1);}
 }
 const lkP=r=>r.pf||r.bonusOf||r.nhi;
@@ -204,6 +292,103 @@ function refresh(){
 function initParams(){
   document.getElementById('pgrid').innerHTML=PARAMS.map(([k,t])=>'<div><label>'+t+'<input class="n" type="number" step="any" min="0" data-p="'+k+'" value="'+esc(S.p[k])+'"></label></div>').join('');
 }
+
+/* ==================== 課程天數自動計算器邏輯 ==================== */
+let DC={start:'2026-01-01',end:'2026-12-31',extra:{}};
+function loadDC(){
+  try{const raw=localStorage.getItem(DCK);if(raw)DC=Object.assign(DC,JSON.parse(raw));}catch(e){}
+}
+function saveDC(){
+  try{localStorage.setItem(DCK,JSON.stringify(DC));}catch(e){}
+}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function computeCourseDays(){
+  const sEl=document.getElementById('dc-start'),eEl=document.getElementById('dc-end');
+  DC.start=sEl.value;DC.end=eEl.value;saveDC();
+  const sumEl=document.getElementById('dc-summary'),mEl=document.getElementById('dc-months');
+  if(!DC.start||!DC.end){sumEl.textContent='請選擇起訖日期';mEl.innerHTML='';return 0;}
+  const [sy,sm,sd]=DC.start.split('-').map(Number);
+  const [ey,em,ed]=DC.end.split('-').map(Number);
+  const start=new Date(sy,sm-1,sd),end=new Date(ey,em-1,ed);
+  if(start>end){sumEl.textContent='結束日期不可早於開始日期';mEl.innerHTML='';return 0;}
+
+  const months=new Map();
+  let total=0,cur=new Date(start);
+  while(cur<=end){
+    const key=cur.getFullYear()+'-'+String(cur.getMonth()+1).padStart(2,'0');
+    if(!months.has(key))months.set(key,{y:cur.getFullYear(),m:cur.getMonth()+1,days:0,holidays:[]});
+    const info=months.get(key);
+    const dow=cur.getDay(); // 0=日, 6=六
+    const ds=ymd(cur);
+    if(dow>=1&&dow<=5){
+      const hName=DC.extra[ds]||TW_HOLIDAYS[ds];
+      if(hName){
+        info.holidays.push((cur.getMonth()+1)+'/'+cur.getDate()+' '+hName);
+      }else{
+        info.days++;
+        total++;
+      }
+    }
+    cur.setDate(cur.getDate()+1);
+  }
+
+  sumEl.textContent='共 '+months.size+' 個月，上課 '+total+' 天（已排除六日與國定假日）';
+  mEl.innerHTML=Array.from(months.values()).map(v=>{
+    const roc=v.y-1911;
+    const hTxt=v.holidays.length?'排除：'+v.holidays.join('、'):'無平日國定假日';
+    return '<div class="mcard"><div class="mcard-top"><b>'+roc+'年'+v.m+'月（'+v.y+'）</b><span>'+v.days+' 天</span></div><div class="mcard-sub">'+esc(hTxt)+'</div></div>';
+  }).join('');
+  return total;
+}
+function renderExtraTags(){
+  const box=document.getElementById('dc-ex-list');
+  const keys=Object.keys(DC.extra).sort();
+  box.innerHTML=keys.map(k=>'<span class="tag">'+esc(k)+(DC.extra[k]?'（'+esc(DC.extra[k])+'）':'')+' <b data-rm-ex="'+esc(k)+'" title="移除">×</b></span>').join('');
+}
+function initDayCalc(){
+  loadDC();
+  document.getElementById('dc-start').value=DC.start;
+  document.getElementById('dc-end').value=DC.end;
+  renderExtraTags();
+  computeCourseDays();
+
+  document.getElementById('dc-start').addEventListener('change',computeCourseDays);
+  document.getElementById('dc-end').addEventListener('change',computeCourseDays);
+
+  document.getElementById('dc-apply').addEventListener('click',()=>{
+    const total=computeCourseDays();
+    if(total<=0){alert('請先選擇有效的起訖日期範圍');return;}
+    S.p.days=total;
+    const dayInput=document.querySelector('input[data-p="days"]');
+    if(dayInput)dayInput.value=total;
+    calc();refresh();save();
+  });
+
+  const toggleBtn=document.getElementById('dc-toggle');
+  const detailBox=document.getElementById('dc-detail');
+  toggleBtn.addEventListener('click',()=>{
+    const open=detailBox.hidden;
+    detailBox.hidden=!open;
+    toggleBtn.setAttribute('aria-expanded',String(open));
+    toggleBtn.textContent=open?'收合每月明細 ▲':'展開每月明細 ▼';
+  });
+
+  document.getElementById('dc-ex-add').addEventListener('click',()=>{
+    const d=document.getElementById('dc-ex-date').value;
+    if(!d){alert('請選擇要額外排除的日期');return;}
+    const reason=document.getElementById('dc-ex-name').value.trim()||'自訂排除';
+    DC.extra[d]=reason;
+    document.getElementById('dc-ex-date').value='';
+    document.getElementById('dc-ex-name').value='';
+    saveDC();renderExtraTags();computeCourseDays();
+  });
+
+  document.getElementById('dc-ex-list').addEventListener('click',e=>{
+    const rm=e.target.dataset.rmEx;
+    if(rm){delete DC.extra[rm];saveDC();renderExtraTags();computeCourseDays();}
+  });
+}
+
 document.addEventListener('input',e=>{
   const el=e.target,tr=el.closest('tr[data-id]');
   if(el.dataset.f&&tr){
