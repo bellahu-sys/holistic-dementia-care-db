@@ -32,7 +32,8 @@ input.n{text-align:right}
 tr.sub td{background:#fafbf9;font-weight:600}
 button{padding:6px 12px;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:5px;cursor:pointer}
 button.p{background:var(--acc);color:#fff}
-button.x{border-color:var(--line);color:var(--mut);padding:2px 8px}
+button.x{border-color:#c9cfd4;color:#475569;background:#fff;padding:2px 8px}
+button.x:hover{border-color:#b3261e;color:#b3261e;background:#fff5f5}
 button.sm{padding:4px 10px;font-size:13px}
 .act{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
@@ -256,7 +257,7 @@ function calc(){
   S.rows.forEach(r=>{if(r.nhi){r.price=Math.ceil(bs*num(S.p.nhi)/100);if(r.na)r.note='計畫人員年終獎金 '+fmt(bs)+' 元×'+S.p.nhi+'%';}});
 }
 function rowHtml(r){
-  return '<tr data-id="'+r.id+'"><td><input data-f="item"></td><td><input data-f="unit"></td><td><input class="n" type="number" step="any" data-f="price"></td><td><input class="n" type="number" step="any" data-f="qty"></td><td class="n" data-t="amt"></td><td><input data-f="note"></td><td class="d"><button class="x" data-del>刪除</button></td></tr>';
+  return '<tr data-id="'+r.id+'"><td><input data-f="item"></td><td><input data-f="unit"></td><td><input class="n" type="number" step="any" data-f="price"></td><td><input class="n" type="number" step="any" data-f="qty"></td><td class="n" data-t="amt"></td><td><input data-f="note"></td><td class="d"><button type="button" class="x" data-del>刪除</button></td></tr>';
 }
 function render(){
   document.getElementById('secs').innerHTML=SECS.map(([k,t])=>'<section id="s-'+k+'"><h2>'+t+'</h2><div class="tw"><table><thead><tr><th>項目</th><th style="width:64px">單位</th><th style="width:110px">單價(元)</th><th style="width:80px">數量</th><th style="width:120px">預估經費(元)</th><th>說明</th><th class="d" style="width:60px"></th></tr></thead><tbody>'
@@ -264,7 +265,7 @@ function render(){
   +'<tr class="sub"><td colspan="4">小計</td><td class="n" data-t="sub-'+k+'"></td><td></td><td class="d"></td></tr>'
   +'<tr><td colspan="4">自籌額度(元)</td><td><input class="n" type="number" min="0" step="any" data-self="'+k+'"></td><td></td><td class="d"></td></tr>'
   +'<tr class="sub"><td colspan="4">申請補助額度(元)</td><td class="n" data-t="aid-'+k+'"></td><td></td><td class="d"></td></tr>'
-  +'</tbody></table></div><div class="act noprint"><button data-add="'+k+'">新增一列</button>'+(k==='hr'?'<button data-staff>新增人員（薪資＋保險＋年終，共 5 列）</button>':'')+'</div></section>').join('');
+  +'</tbody></table></div><div class="act noprint"><button type="button" data-add="'+k+'">新增一列</button>'+(k==='hr'?'<button type="button" data-staff>新增人員（薪資＋保險＋年終，共 5 列）</button>':'')+'</div></section>').join('');
   document.querySelectorAll('[data-self]').forEach(el=>el.value=S.self[el.dataset.self]);
   calc();refresh();
 }
@@ -318,7 +319,7 @@ function computeCourseDays(){
     const key=cur.getFullYear()+'-'+String(cur.getMonth()+1).padStart(2,'0');
     if(!months.has(key))months.set(key,{y:cur.getFullYear(),m:cur.getMonth()+1,days:0,holidays:[]});
     const info=months.get(key);
-    const dow=cur.getDay(); // 0=日, 6=六
+    const dow=cur.getDay();
     const ds=ymd(cur);
     if(dow>=1&&dow<=5){
       const hName=DC.extra[ds]||TW_HOLIDAYS[ds];
@@ -405,14 +406,24 @@ document.addEventListener('input',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const tr=b.closest('tr[data-id]');
-  if(b.dataset.del&&tr){if(confirm('確定刪除這一列？')){S.rows=S.rows.filter(r=>r.id!==tr.dataset.id);render();save();}}
-  else if(b.dataset.add){S.rows.push(R(b.dataset.add,'','',0,0,''));render();save();}
-  else if(b.hasAttribute('data-staff')){
+  if(b.dataset.del&&tr){
+    if(confirm('確定刪除這一列？')){
+      S.rows=S.rows.filter(r=>r.id!==tr.dataset.id);
+      render();
+      save();
+    }
+  }else if(b.dataset.add){
+    S.rows.push(R(b.dataset.add,'','',0,0,''));
+    render();
+    save();
+  }else if(b.hasAttribute('data-staff')){
     const n=prompt('人員名稱（例：社工員）');if(!n)return;
     const sal=num(prompt('月薪（元）','0'));
     const rows=staff(n,sal,[0,0,0]);
     const last=S.rows.map(r=>r.sec).lastIndexOf('hr');
-    S.rows.splice(last+1,0,...rows);render();save();
+    S.rows.splice(last+1,0,...rows);
+    render();
+    save();
   }
 });
 const dl=(txt,name,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click();};
