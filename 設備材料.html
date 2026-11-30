@@ -55,8 +55,13 @@ button.chip.on{background:var(--tx);color:#fff;border-color:var(--tx)}
 button.del{border-color:#fecdd3;color:#be123c;padding:4px 8px;font-size:.82rem}
 button.del:hover{background:#fff1f2}
 
+.ord-box{display:inline-flex;gap:3px;align-items:center;justify-content:center}
+button.ord{padding:2px 6px;font-size:.78rem;line-height:1.2;border-radius:4px;border:1px solid #cbd5e1;background:#fff;color:#334155}
+button.ord:hover:not(:disabled){background:#e2e8f0;color:#0f172a}
+button.ord:disabled{opacity:.3;cursor:not-allowed}
+
 .tw{overflow-x:auto;margin-top:8px}
-table{border-collapse:collapse;width:100%;min-width:960px}
+table{border-collapse:collapse;width:100%;min-width:1020px}
 th,td{border:1px solid var(--bd);padding:6px 7px;vertical-align:middle}
 th{background:#f1f5f9;font-size:.85rem;text-align:center;color:#334155;white-space:nowrap}
 td.c{text-align:center}
@@ -77,7 +82,7 @@ input.num{text-align:right;width:100%;padding:5px 7px;font-size:.9rem}
 .rule-box b{color:#92400e}
 
 @media print{
-  .topbar,.noprint,.del-col{display:none!important}
+  .topbar,.noprint,.del-col,.ord-col{display:none!important}
   body{background:#fff}
   .wrap{margin:0;padding:0;max-width:100%}
   .panel{border:0;box-shadow:none;padding:0 0 12px}
@@ -185,6 +190,7 @@ input.num{text-align:right;width:100%;padding:5px 7px;font-size:.9rem}
       <table>
         <thead>
           <tr>
+            <th class="ord-col" style="width:66px">順序</th>
             <th style="width:68px">列入計算</th>
             <th style="width:135px">優先順序</th>
             <th style="min-width:210px">設備名稱（建議中英文並列）</th>
@@ -199,7 +205,7 @@ input.num{text-align:right;width:100%;padding:5px 7px;font-size:.9rem}
         <tbody id="tb-eq"></tbody>
         <tfoot>
           <tr class="sub-row">
-            <td colspan="7" style="text-align:right">設備費小計（僅計算已勾選項目）：</td>
+            <td colspan="8" style="text-align:right">設備費小計（僅計算已勾選項目）：</td>
             <td class="n" id="sub-eq">0</td>
             <td class="del-col"></td>
           </tr>
@@ -221,6 +227,7 @@ input.num{text-align:right;width:100%;padding:5px 7px;font-size:.9rem}
       <table>
         <thead>
           <tr>
+            <th class="ord-col" style="width:66px">順序</th>
             <th style="width:68px">列入計算</th>
             <th style="width:135px">優先順序</th>
             <th style="min-width:210px">材料名稱（建議中英文並列）</th>
@@ -235,7 +242,7 @@ input.num{text-align:right;width:100%;padding:5px 7px;font-size:.9rem}
         <tbody id="tb-mat"></tbody>
         <tfoot>
           <tr class="sub-row">
-            <td colspan="7" style="text-align:right">材料費小計（僅計算已勾選項目）：</td>
+            <td colspan="8" style="text-align:right">材料費小計（僅計算已勾選項目）：</td>
             <td class="n" id="sub-mat">0</td>
             <td class="del-col"></td>
           </tr>
@@ -369,10 +376,36 @@ function matchFilter(r) {
   return true;
 }
 
-function rowHtml(r) {
+function moveRow(id, dir) {
+  const target = rows.find(r => r.id === id);
+  if (!target) return;
+  const cat = target.category;
+  const catIndices = [];
+  rows.forEach((r, i) => { if (r.category === cat) catIndices.push(i); });
+  const pos = catIndices.indexOf(rows.indexOf(target));
+  const swapPos = pos + dir;
+  if (pos < 0 || swapPos < 0 || swapPos >= catIndices.length) return;
+  const iA = catIndices[pos];
+  const iB = catIndices[swapPos];
+  const tmp = rows[iA];
+  rows[iA] = rows[iB];
+  rows[iB] = tmp;
+  renderTables();
+  queueSave();
+}
+
+function rowHtml(r, idxInCat, totalInCat) {
   const amt = Math.round(num(r.price) * num(r.qty));
   const pCls = r.priority === 'p2' ? 'p-p2' : r.priority === 'p3' ? 'p-p3' : 'p-p1';
+  const isFirst = idxInCat === 0;
+  const isLast = idxInCat === totalInCat - 1;
   return `<tr data-id="${r.id}" class="${r.selected ? '' : 'unchecked'}">
+    <td class="c ord-col">
+      <div class="ord-box">
+        <button type="button" class="ord" data-move="-1" title="上移" ${isFirst ? 'disabled' : ''}>▲</button>
+        <button type="button" class="ord" data-move="1" title="下移" ${isLast ? 'disabled' : ''}>▼</button>
+      </div>
+    </td>
     <td class="c"><input type="checkbox" class="chk" data-f="selected" ${r.selected ? 'checked' : ''} title="勾選列入金額估算"></td>
     <td>
       <select class="w-full ${pCls}" data-f="priority">
@@ -393,12 +426,13 @@ function rowHtml(r) {
 
 function renderTables() {
   ['eq', 'mat'].forEach(cat => {
-    const list = rows.filter(r => r.category === cat && matchFilter(r));
+    const allCat = rows.filter(r => r.category === cat);
+    const list = allCat.filter(matchFilter);
     const tbody = document.getElementById('tb-' + cat);
     if (!list.length) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--mut);padding:14px">目前篩選條件下無項目，可點擊右上角新增或切換篩選條件</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--mut);padding:14px">目前篩選條件下無項目，可點擊右上角新增或切換篩選條件</td></tr>`;
     } else {
-      tbody.innerHTML = list.map(rowHtml).join('');
+      tbody.innerHTML = list.map(r => rowHtml(r, allCat.indexOf(r), allCat.length)).join('');
     }
   });
   updateTotals();
@@ -536,6 +570,12 @@ document.addEventListener('input', e => {
 document.addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn) return;
+
+  if (btn.dataset.move) {
+    const tr = btn.closest('tr[data-id]');
+    if (tr) moveRow(tr.dataset.id, parseInt(btn.dataset.move, 10));
+    return;
+  }
 
   if (btn.dataset.fMode) {
     filterMode = btn.dataset.fMode;

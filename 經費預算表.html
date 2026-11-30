@@ -24,9 +24,10 @@ select{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px
 .pvn{display:none;font-size:13px;color:var(--mut);margin-bottom:8px}
 input{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
 .tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:820px}
+table{border-collapse:collapse;width:100%;min-width:880px}
 th,td{border:1px solid var(--line);padding:3px 5px;vertical-align:middle}
 th{background:#f0f2ef;font-weight:600;font-size:13px;text-align:center}
+td.c{text-align:center}
 td.n{text-align:right;white-space:nowrap}
 input.n{text-align:right}
 .lk{background:var(--lnk)}
@@ -37,6 +38,10 @@ button.p{background:var(--acc);color:#fff}
 button.x{border-color:#c9cfd4;color:#475569;background:#fff;padding:2px 8px}
 button.x:hover{border-color:#b3261e;color:#b3261e;background:#fff5f5}
 button.sm{padding:4px 10px;font-size:13px}
+.ord-box{display:inline-flex;gap:2px;align-items:center;justify-content:center}
+button.ord{padding:1px 5px;font-size:12px;line-height:1.25;border-radius:4px;border:1px solid #cbd5e1;background:#fff;color:#334155}
+button.ord:hover:not(:disabled){background:#e2e8f0;color:#0f172a}
+button.ord:disabled{opacity:.3;cursor:not-allowed}
 .act{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .sum div{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
@@ -62,7 +67,7 @@ small.warn{color:#b3261e}
 .tag{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px 7px;font-size:12px;color:var(--fg)}
 .tag b{cursor:pointer;color:#b3261e;font-weight:700}
 
-@media print{.pvn{display:block}header,.act,.noprint{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.d{display:none}}
+@media print{.pvn{display:block}header,.act,.noprint,.ord-col{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.d{display:none}}
 @media(max-width:600px){main{padding:8px}}
 </style>
 </head>
@@ -397,16 +402,41 @@ function calc(){
   const bs=S.rows.filter(r=>r.bonus).reduce((a,r)=>a+num(r.price)*num(r.qty),0);
   S.rows.forEach(r=>{if(r.nhi){r.price=Math.ceil(bs*num(S.p.nhi)/100);if(r.na)r.note='計畫人員年終獎金 '+fmt(bs)+' 元×'+S.p.nhi+'%';}});
 }
-function rowHtml(r){
-  return '<tr data-id="'+r.id+'"><td><input data-f="item"></td><td><input data-f="unit"></td><td><input class="n" type="number" step="any" data-f="price"></td><td><input class="n" type="number" step="any" data-f="qty"></td><td class="n" data-t="amt"></td><td><input data-f="note"></td><td class="d"><button type="button" class="x" data-del>刪除</button></td></tr>';
+function moveRow(rowId,dir){
+  const target=S.rows.find(r=>r.id===rowId);
+  if(!target)return;
+  const sec=target.sec;
+  const secIndices=[];
+  S.rows.forEach((r,i)=>{if(r.sec===sec)secIndices.push(i);});
+  const pos=secIndices.indexOf(S.rows.indexOf(target));
+  const swapPos=pos+dir;
+  if(pos<0||swapPos<0||swapPos>=secIndices.length)return;
+  const iA=secIndices[pos],iB=secIndices[swapPos];
+  const tmp=S.rows[iA];
+  S.rows[iA]=S.rows[iB];
+  S.rows[iB]=tmp;
+  render();
+  save();
+}
+function rowHtml(r,idxInSec,totalInSec){
+  const isFirst=idxInSec===0;
+  const isLast=idxInSec===totalInSec-1;
+  return '<tr data-id="'+r.id+'">'
+    +'<td class="c ord-col"><div class="ord-box"><button type="button" class="ord" data-move="-1" title="上移"'+(isFirst?' disabled':'')
+    +'>▲</button><button type="button" class="ord" data-move="1" title="下移"'+(isLast?' disabled':'')
+    +'>▼</button></div></td>'
+    +'<td><input data-f="item"></td><td><input data-f="unit"></td><td><input class="n" type="number" step="any" data-f="price"></td><td><input class="n" type="number" step="any" data-f="qty"></td><td class="n" data-t="amt"></td><td><input data-f="note"></td><td class="d"><button type="button" class="x" data-del>刪除</button></td></tr>';
 }
 function render(){
-  document.getElementById('secs').innerHTML=SECS.map(([k,t])=>'<section id="s-'+k+'"><h2>'+t+'</h2><div class="tw"><table><thead><tr><th>項目</th><th style="width:64px">單位</th><th style="width:110px">單價(元)</th><th style="width:80px">數量</th><th style="width:120px">預估經費(元)</th><th>說明</th><th class="d" style="width:60px"></th></tr></thead><tbody>'
-  +S.rows.filter(r=>r.sec===k).map(rowHtml).join('')
-  +'<tr class="sub"><td colspan="4">小計</td><td class="n" data-t="sub-'+k+'"></td><td></td><td class="d"></td></tr>'
-  +'<tr><td colspan="4">自籌額度(元)</td><td><input class="n" type="number" min="0" step="any" data-self="'+k+'"></td><td></td><td class="d"></td></tr>'
-  +'<tr class="sub"><td colspan="4">申請補助額度(元)</td><td class="n" data-t="aid-'+k+'"></td><td></td><td class="d"></td></tr>'
-  +'</tbody></table></div><div class="act noprint"><button type="button" data-add="'+k+'">新增一列</button>'+(k==='hr'?'<button type="button" data-staff>新增人員（薪資＋保險＋年終，共 5 列）</button>':'')+'</div></section>').join('');
+  document.getElementById('secs').innerHTML=SECS.map(([k,t])=>{
+    const secRows=S.rows.filter(r=>r.sec===k);
+    return '<section id="s-'+k+'"><h2>'+t+'</h2><div class="tw"><table><thead><tr><th class="ord-col" style="width:54px">順序</th><th>項目</th><th style="width:64px">單位</th><th style="width:110px">單價(元)</th><th style="width:80px">數量</th><th style="width:120px">預估經費(元)</th><th>說明</th><th class="d" style="width:60px"></th></tr></thead><tbody>'
+    +secRows.map((r,i)=>rowHtml(r,i,secRows.length)).join('')
+    +'<tr class="sub"><td class="ord-col"></td><td colspan="4">小計</td><td class="n" data-t="sub-'+k+'"></td><td></td><td class="d"></td></tr>'
+    +'<tr><td class="ord-col"></td><td colspan="4">自籌額度(元)</td><td><input class="n" type="number" min="0" step="any" data-self="'+k+'"></td><td></td><td class="d"></td></tr>'
+    +'<tr class="sub"><td class="ord-col"></td><td colspan="4">申請補助額度(元)</td><td class="n" data-t="aid-'+k+'"></td><td></td><td class="d"></td></tr>'
+    +'</tbody></table></div><div class="act noprint"><button type="button" data-add="'+k+'">新增一列</button>'+(k==='hr'?'<button type="button" data-staff>新增人員（薪資＋保險＋年終，共 5 列）</button>':'')+'</div></section>';
+  }).join('');
   document.querySelectorAll('[data-self]').forEach(el=>el.value=S.self[el.dataset.self]);
   calc();refresh();
 }
@@ -419,7 +449,7 @@ function refresh(){
       const a=Math.round(num(r.price)*num(r.qty));sub+=a;
       tr.querySelector('[data-t=amt]').textContent=fmt(a);
       tr.querySelectorAll('input[data-f]').forEach(el=>{if(el!==ae)el.value=r[el.dataset.f]==null?'':r[el.dataset.f]});
-      tr.cells[2].classList.toggle('lk',!!lkP(r));tr.cells[3].classList.toggle('lk',!!r.qf);tr.cells[5].classList.toggle('lk',!!r.na);
+      tr.cells[3].classList.toggle('lk',!!lkP(r));tr.cells[4].classList.toggle('lk',!!r.qf);tr.cells[6].classList.toggle('lk',!!r.na);
     });
     g[k]=sub;self+=num(S.self[k]);
     document.querySelector('[data-t="sub-'+k+'"]').textContent=fmt(sub);
@@ -531,10 +561,10 @@ function apCompute(){
 }
 function renderAp(site,cg){
   const c=apCompute();AP={site:c.site,cog:c.cog};
-  document.getElementById('ap-sum').textContent='試算上限：據點 '+fmt(c.site)+'　認知促進 '+fmt(c.cog);
+  document.getElementById('ap-sum').textContent='試算上限：據點 '+fmt(c.site)+' 認知促進 '+fmt(c.cog);
   const cmpLine=(name,est,cap)=>{
     const d=cap-est,bad=d<0;
-    return '<div style="'+(bad?'color:#b3261e':'')+'">'+name+'：預估 '+fmt(est)+'　試算上限 '+fmt(cap)+'　'+(bad?'超出 ':'尚餘 ')+fmt(Math.abs(d))+'</div>';
+    return '<div style="'+(bad?'color:#b3261e':'')+'">'+name+'：預估 '+fmt(est)+' 試算上限 '+fmt(cap)+' '+(bad?'超出 ':'尚餘 ')+fmt(Math.abs(d))+'</div>';
   };
   document.getElementById('ap-cmp').innerHTML=cmpLine('據點經費（人事＋業務＋管理）',site,c.site)+cmpLine('認知促進模組',cg,c.cog);
   const L=[];
@@ -578,7 +608,9 @@ document.addEventListener('input',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const tr=b.closest('tr[data-id]');
-  if(b.hasAttribute('data-del')&&tr){
+  if(b.dataset.move&&tr){
+    moveRow(tr.dataset.id,parseInt(b.dataset.move,10));
+  }else if(b.hasAttribute('data-del')&&tr){
     if(confirm('確定刪除這一列？')){
       S.rows=S.rows.filter(r=>r.id!==tr.dataset.id);
       render();
