@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>設備與材料採購估算表｜全人關懷失智社區服務據點</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--p:#2c5e4f;--c:#be123c;--bg:#eef2f6;--bd:#cbd5e1;--tx:#1e293b;--mut:#64748b;--card:#fff;--ok:#0f766e;--warn:#b45309}
+*{box-sizing:border-box;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.5}
+.topbar{background:var(--p);color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:50;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.brand{font-weight:bold;font-size:1.1rem;color:#fff;text-decoration:none}
+.menu{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.menu a{color:#fff;text-decoration:none;padding:6px 11px;border-radius:5px;font-size:.9rem;font-weight:bold;background:rgba(255,255,255,.12)}
+.menu a:hover,.menu a.on{background:rgba(255,255,255,.28)}
+.status-pill{background:#fff;color:var(--tx);padding:4px 10px;border-radius:999px;font-size:.82rem;font-weight:bold}
+
+.wrap{max-width:1280px;margin:20px auto 50px;padding:0 16px}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px 20px;margin-bottom:18px;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+.panel-fund{border-left:6px solid var(--c)}
+.head-row{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px}
+h1{margin:0;font-size:1.3rem;color:var(--c)}
+h2{margin:0 0 10px;font-size:1.08rem;color:var(--tx);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.sub-note{margin:4px 0 0;font-size:.88rem;color:var(--mut)}
+
+.ctrl-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.82rem;color:var(--mut);font-weight:bold}
+input,select,button{font:inherit}
+input[type="text"],input[type="number"],select{padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--tx)}
+input:focus,select:focus{outline:2px solid #99f6e4;border-color:var(--ok)}
+
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;margin-top:14px}
+.sum-card{border:1px solid var(--bd);border-radius:8px;padding:10px 14px;background:#f8fafc}
+.sum-card.hl{background:#fff1f2;border-color:#fecdd3}
+.sum-card.ok{background:#f0fdfa;border-color:#99f6e4}
+.sum-card span{font-size:.82rem;color:var(--mut);display:block}
+.sum-card b{font-size:1.35rem;color:var(--tx);display:block;margin-top:2px}
+.sum-card.hl b{color:var(--c)}
+.sum-card.ok b{color:var(--ok)}
+.sum-card small{font-size:.8rem;color:var(--mut)}
+.warn-txt{color:#b91c1c!important;font-weight:bold}
+
+.filter-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;padding:10px 12px;background:#f8fafc;border:1px solid var(--bd);border-radius:8px}
+.f-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{padding:6px 12px;border:1px solid var(--bd);background:#fff;color:var(--tx);border-radius:6px;cursor:pointer;font-size:.88rem;font-weight:bold}
+button:hover{background:#f1f5f9}
+button.pri{background:var(--p);border-color:var(--p);color:#fff}
+button.pri:hover{background:#234b3f}
+button.rose{background:var(--c);border-color:var(--c);color:#fff}
+button.rose:hover{background:#9f1239}
+button.chip.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+button.del{border-color:#fecdd3;color:#be123c;padding:4px 8px;font-size:.82rem}
+button.del:hover{background:#fff1f2}
+
+.tw{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;min-width:960px}
+th,td{border:1px solid var(--bd);padding:6px 7px;vertical-align:middle}
+th{background:#f1f5f9;font-size:.85rem;text-align:center;color:#334155;white-space:nowrap}
+td.c{text-align:center}
+td.n{text-align:right;white-space:nowrap;font-weight:bold}
+tr.unchecked{background:#f8fafc;opacity:.62}
+tr.unchecked td.n{font-weight:normal;color:var(--mut)}
+tr.sub-row td{background:#f8fafc;font-weight:bold}
+
+input.chk{width:18px;height:18px;cursor:pointer;accent-color:var(--c)}
+input.w-full,select.w-full{width:100%;padding:5px 7px;font-size:.9rem}
+input.num{text-align:right;width:100%;padding:5px 7px;font-size:.9rem}
+
+.p-p1{background:#fef2f2;color:#b91c1c;border-color:#fecaca;font-weight:bold}
+.p-p2{background:#fffbeb;color:#b45309;border-color:#fde68a;font-weight:bold}
+.p-p3{background:#f0fdf4;color:#15803d;border-color:#bbf7d0;font-weight:bold}
+
+.rule-box{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;font-size:.85rem;color:#78350f;margin-bottom:12px}
+.rule-box b{color:#92400e}
+
+@media print{
+  .topbar,.noprint,.del-col{display:none!important}
+  body{background:#fff}
+  .wrap{margin:0;padding:0;max-width:100%}
+  .panel{border:0;box-shadow:none;padding:0 0 12px}
+  input[type="text"],input[type="number"],select{border:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none}
+  tr.unchecked{display:none!important}
+  table{min-width:0;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div id="app" hidden>
+<nav class="topbar">
+  <a href="index.html" class="brand">全人關懷失智社區服務據點</a>
+  <div class="menu">
+    <a href="index.html">系統首頁</a>
+    <a href="經費預算表.html">經費預算表</a>
+    <a href="設備材料.html" class="on">設備與材料估算</a>
+    <span id="st" class="status-pill">連線中…</span>
+    <a href="#" onclick="logout();return false">登出</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <!-- 總覽與控制面板 -->
+  <div class="panel panel-fund">
+    <div class="head-row">
+      <div>
+        <h1>五、經費與核銷｜設備與材料採購估算表</h1>
+        <p class="sub-note">勾選「列入計算」的項目才會計入估算總額；設定優先等級可快速篩選開站必備與可延後添購品項，修改後即時同步雲端。</p>
+      </div>
+      <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="pri" id="b-print">列印已勾選清單／PDF</button>
+        <button type="button" id="b-csv">匯出 CSV（Excel）</button>
+        <button type="button" id="b-reset">載入失智據點建議範例</button>
+      </div>
+    </div>
+
+    <div class="ctrl-bar noprint">
+      <div class="field" style="min-width:210px">
+        <label>操作人員姓名（必填，紀錄修改人）</label>
+        <input type="text" id="op" placeholder="例：彭筱薇">
+      </div>
+      <div class="field" style="min-width:190px">
+        <label>可用設備材料預算上限（選填，元）</label>
+        <input type="number" id="budget-cap" min="0" step="100" placeholder="例：65000">
+      </div>
+      <div class="field" style="flex:1;min-width:220px">
+        <label>關鍵字搜尋品項或規格</label>
+        <input type="text" id="kw" placeholder="輸入品名或用途篩選…">
+      </div>
+    </div>
+
+    <!-- 金額即時統計卡片 -->
+    <div class="sum-grid">
+      <div class="sum-card hl">
+        <span>✅ 已勾選列入計算總額</span>
+        <b id="s-checked">0 元</b>
+        <small id="s-count">共勾選 0 項（未勾選 0 項）</small>
+      </div>
+      <div class="sum-card">
+        <span>💻 其中：設備費（單價 ≥ 1 萬元）</span>
+        <b id="s-eq">0 元</b>
+        <small id="s-eq-cnt">已勾選 0 項</small>
+      </div>
+      <div class="sum-card">
+        <span>🎨 其中：材料費（單價 ＜ 1 萬元）</span>
+        <b id="s-mat">0 元</b>
+        <small id="s-mat-cnt">已勾選 0 項</small>
+      </div>
+      <div class="sum-card ok">
+        <span>🔴 第一優先（開站必備）已勾選金額</span>
+        <b id="s-p1">0 元</b>
+        <small id="s-cap-msg">可於上方填入預算上限比對餘額</small>
+      </div>
+    </div>
+
+    <!-- 篩選與批次操作 -->
+    <div class="filter-bar noprint">
+      <div class="f-group">
+        <span style="font-size:.85rem;color:var(--mut);font-weight:bold">篩選檢視：</span>
+        <button type="button" class="chip on" data-f-mode="all">全部顯示</button>
+        <button type="button" class="chip" data-f-mode="checked">只看已勾選</button>
+        <button type="button" class="chip" data-f-mode="p1">🔴 只看第一優先</button>
+        <button type="button" class="chip" data-f-mode="p2">🟡 第二優先</button>
+        <button type="button" class="chip" data-f-mode="p3">🟢 第三優先</button>
+      </div>
+      <div class="f-group">
+        <button type="button" id="b-chk-p1">一鍵只勾選「第一優先」</button>
+        <button type="button" id="b-chk-all">全部勾選</button>
+        <button type="button" id="b-unchk-all">全部取消勾選</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- （一）設備費 -->
+  <div class="panel">
+    <h2>
+      <span>（一）設備費（單價 10,000 元以上，且使用年限 2 年以上）</span>
+      <button type="button" class="rose noprint" data-add="eq">＋ 新增設備項目</button>
+    </h2>
+    <div class="rule-box noprint">
+      <b>115 年作業須知編列提醒：</b>設備費僅限失智據點編列，須於計畫書列明支用項目與需求原因並經地方政府認可；購置後須造冊管理（列財產增加單）並黏貼財產標籤，<b>5 年內不得重複申請相同品項</b>，營運未滿 3 年停辦須按比例繳回。
+    </div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:68px">列入計算</th>
+            <th style="width:135px">優先順序</th>
+            <th style="min-width:210px">設備名稱（建議中英文並列）</th>
+            <th style="min-width:210px">規格與計畫用途說明</th>
+            <th style="width:64px">單位</th>
+            <th style="width:105px">單價(元)</th>
+            <th style="width:76px">數量</th>
+            <th style="width:110px">估算金額(元)</th>
+            <th class="del-col" style="width:62px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tb-eq"></tbody>
+        <tfoot>
+          <tr class="sub-row">
+            <td colspan="7" style="text-align:right">設備費小計（僅計算已勾選項目）：</td>
+            <td class="n" id="sub-eq">0</td>
+            <td class="del-col"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- （二）材料費 -->
+  <div class="panel">
+    <h2>
+      <span>（二）材料費／活動與辦公耗材（消耗性物品，或單價未達 10,000 元之非消耗品）</span>
+      <button type="button" class="pri noprint" data-add="mat">＋ 新增材料項目</button>
+    </h2>
+    <div class="rule-box noprint">
+      <b>115 年作業須知編列提醒：</b>包含消耗性物品（手工藝、園藝、懷舊課程耗材、文具）及使用年限未及 2 年或單價未達 1 萬元之非消耗性物品（如血壓計、桌椅、教具、急救包）。核銷與編列時應詳列各品項名稱<b>（中英文並列）</b>、單價、數量與總價。
+    </div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:68px">列入計算</th>
+            <th style="width:135px">優先順序</th>
+            <th style="min-width:210px">材料名稱（建議中英文並列）</th>
+            <th style="min-width:210px">規格與課程/使用說明</th>
+            <th style="width:64px">單位</th>
+            <th style="width:105px">單價(元)</th>
+            <th style="width:76px">數量</th>
+            <th style="width:110px">估算金額(元)</th>
+            <th class="del-col" style="width:62px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tb-mat"></tbody>
+        <tfoot>
+          <tr class="sub-row">
+            <td colspan="7" style="text-align:right">材料費小計（僅計算已勾選項目）：</td>
+            <td class="n" id="sub-mat">0</td>
+            <td class="del-col"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const TABLE = 'equipment_materials';
+const OPK = 'dementia_operator';
+const CAPK = 'dementia_eq_mat_cap';
+
+const uuid = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c =>
+  (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)
+);
+const num = v => parseFloat(v) || 0;
+const fmt = v => Math.round(v || 0).toLocaleString('en-US');
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+function sampleRows() {
+  const mk = (category, priority, selected, item, spec, unit, price, qty) => ({
+    id: uuid(), category, priority, selected, purchased: false, item, spec, unit, price, qty
+  });
+  return [
+    mk('eq', 'p1', true, '工作用筆記型電腦 Laptop', '個案系統登錄、核銷報表製作與課程簡報播放（單價1萬以上）', '台', 30000, 1),
+    mk('eq', 'p3', false, '移動式投影機 Portable Projector', '認知促進與懷舊影片播放（視預算餘額決定是否添購）', '台', 15000, 1),
+
+    mk('mat', 'p1', true, '隧道式自動血壓計 Automatic Blood Pressure Monitor', '每日長輩入站健康量測與血壓追蹤紀錄', '台', 4500, 1),
+    mk('mat', 'p1', true, '額溫槍與急救箱組 Forehead Thermometer & First Aid Kit', '每日體溫監測與據點緊急外傷處理', '組', 1800, 1),
+    mk('mat', 'p1', true, '個案活動用圓角單人座椅 Round-corner Chair', '防撞安全設計，供失智長輩上課與共餐使用', '張', 750, 12),
+    mk('mat', 'p1', true, '活動用折疊長桌 Folding Activity Table', '分組桌遊、手作與共餐使用（單價未達1萬元）', '張', 3200, 3),
+    mk('mat', 'p2', true, '認知訓練桌遊與益智教具組 Cognitive Board Games', '手眼協調、記憶力與現實導向訓練課程教具', '批', 6000, 1),
+    mk('mat', 'p2', true, '手作工藝與繪畫耗材 Craft & Art Supplies', '色紙、西卡紙、黏土、水彩、剪刀、膠水等日常課程耗材', '批', 8000, 1),
+    mk('mat', 'p2', true, '園藝療癒植栽材料 Gardening Therapy Materials', '培養土、小花盆、香草幼苗與澆水壺等活動耗材', '批', 4500, 1),
+    mk('mat', 'p2', true, '辦公文具與影印紙張 Stationery & Copy Paper', '個案資料夾、碳粉匣、A4影印紙、簽到簿等', '批', 3000, 1),
+    mk('mat', 'p3', false, '手捲鋼琴與音樂律動打擊樂器 Roll-up Piano & Percussion', '音樂治療與懷舊歌唱律動課程使用', '組', 3800, 1),
+    mk('mat', 'p3', false, '防走失感應門鈴與識別名牌 Anti-wandering Door Chime & Badges', '出入口安全看視與長者識別使用', '組', 1500, 1)
+  ];
+}
+
+let rows = [];
+let snap = {};
+let filterMode = 'all';
+let keyword = '';
+let saveTimer = null;
+let saving = false;
+let saveAgain = false;
+
+function setStatus(txt, isErr) {
+  const el = document.getElementById('st');
+  el.textContent = txt;
+  el.style.background = isErr ? '#fee2e2' : '#fff';
+  el.style.color = isErr ? '#b91c1c' : '#1e293b';
+}
+
+const toDb = (r, idx) => ({
+  id: r.id,
+  category: r.category,
+  priority: r.priority || 'p1',
+  selected: !!r.selected,
+  purchased: !!r.purchased,
+  item: r.item || '',
+  spec: r.spec || '',
+  unit: r.unit || '',
+  price: num(r.price),
+  qty: num(r.qty),
+  sort_order: idx
+});
+
+function queueSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 450);
+  setStatus('等待儲存…');
+}
+
+async function flushSave() {
+  const who = document.getElementById('op').value.trim();
+  if (!who) {
+    setStatus('請先填寫操作人員姓名才會存入雲端', true);
+    return;
+  }
+  if (saving) { saveAgain = true; return; }
+  saving = true;
+  try {
+    const client = getClient();
+    const upserts = [];
+    const keepIds = new Set();
+
+    rows.forEach((r, idx) => {
+      const d = toDb(r, idx);
+      const s = JSON.stringify(d);
+      keepIds.add(r.id);
+      if (snap[r.id] !== s) upserts.push([d, s]);
+    });
+
+    if (upserts.length) {
+      const payload = upserts.map(u => Object.assign({}, u[0], { updated_by: who, updated_at: new Date().toISOString() }));
+      const { error } = await client.from(TABLE).upsert(payload);
+      if (error) throw error;
+      upserts.forEach(u => { snap[u[0].id] = u[1]; });
+    }
+
+    const delIds = Object.keys(snap).filter(id => !keepIds.has(id));
+    if (delIds.length) {
+      const { error } = await client.from(TABLE).delete().in('id', delIds);
+      if (error) throw error;
+      delIds.forEach(id => delete snap[id]);
+    }
+
+    setStatus('已儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false }));
+  } catch (e) {
+    setStatus('儲存失敗：' + (e.message || e), true);
+  }
+  saving = false;
+  if (saveAgain) { saveAgain = false; queueSave(); }
+}
+
+function matchFilter(r) {
+  if (filterMode === 'checked' && !r.selected) return false;
+  if (filterMode === 'p1' && r.priority !== 'p1') return false;
+  if (filterMode === 'p2' && r.priority !== 'p2') return false;
+  if (filterMode === 'p3' && r.priority !== 'p3') return false;
+  if (keyword) {
+    const k = keyword.toLowerCase();
+    const hit = (r.item || '').toLowerCase().includes(k) || (r.spec || '').toLowerCase().includes(k);
+    if (!hit) return false;
+  }
+  return true;
+}
+
+function rowHtml(r) {
+  const amt = Math.round(num(r.price) * num(r.qty));
+  const pCls = r.priority === 'p2' ? 'p-p2' : r.priority === 'p3' ? 'p-p3' : 'p-p1';
+  return `<tr data-id="${r.id}" class="${r.selected ? '' : 'unchecked'}">
+    <td class="c"><input type="checkbox" class="chk" data-f="selected" ${r.selected ? 'checked' : ''} title="勾選列入金額估算"></td>
+    <td>
+      <select class="w-full ${pCls}" data-f="priority">
+        <option value="p1" ${r.priority === 'p1' ? 'selected' : ''}>🔴 第一優先(必備)</option>
+        <option value="p2" ${r.priority === 'p2' ? 'selected' : ''}>🟡 第二優先(課程)</option>
+        <option value="p3" ${r.priority === 'p3' ? 'selected' : ''}>🟢 第三優先(選購)</option>
+      </select>
+    </td>
+    <td><input type="text" class="w-full" data-f="item" value="${esc(r.item)}" placeholder="品項名稱（中英文）"></td>
+    <td><input type="text" class="w-full" data-f="spec" value="${esc(r.spec)}" placeholder="規格、用途或核銷備註"></td>
+    <td><input type="text" class="w-full" style="text-align:center" data-f="unit" value="${esc(r.unit)}" placeholder="台/批"></td>
+    <td><input type="number" class="num" step="any" min="0" data-f="price" value="${num(r.price)}"></td>
+    <td><input type="number" class="num" step="any" min="0" data-f="qty" value="${num(r.qty)}"></td>
+    <td class="n" data-amt>${fmt(amt)}</td>
+    <td class="c del-col"><button type="button" class="del" data-del>刪除</button></td>
+  </tr>`;
+}
+
+function renderTables() {
+  ['eq', 'mat'].forEach(cat => {
+    const list = rows.filter(r => r.category === cat && matchFilter(r));
+    const tbody = document.getElementById('tb-' + cat);
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--mut);padding:14px">目前篩選條件下無項目，可點擊右上角新增或切換篩選條件</td></tr>`;
+    } else {
+      tbody.innerHTML = list.map(rowHtml).join('');
+    }
+  });
+  updateTotals();
+}
+
+function updateTotals() {
+  let eqSum = 0, eqCnt = 0;
+  let matSum = 0, matCnt = 0;
+  let p1Sum = 0;
+  let chkCnt = 0, unchkCnt = 0;
+
+  rows.forEach(r => {
+    const amt = Math.round(num(r.price) * num(r.qty));
+    const tr = document.querySelector(`tr[data-id="${r.id}"]`);
+    if (tr) {
+      tr.classList.toggle('unchecked', !r.selected);
+      const amtEl = tr.querySelector('[data-amt]');
+      if (amtEl) amtEl.textContent = fmt(amt);
+    }
+
+    if (r.selected) {
+      chkCnt++;
+      if (r.category === 'eq') { eqSum += amt; eqCnt++; }
+      else { matSum += amt; matCnt++; }
+      if (r.priority === 'p1') p1Sum += amt;
+    } else {
+      unchkCnt++;
+    }
+  });
+
+  const totalChecked = eqSum + matSum;
+  document.getElementById('s-checked').textContent = fmt(totalChecked) + ' 元';
+  document.getElementById('s-count').textContent = `已勾選 ${chkCnt} 項（未勾選 ${unchkCnt} 項不計入）`;
+  document.getElementById('s-eq').textContent = fmt(eqSum) + ' 元';
+  document.getElementById('s-eq-cnt').textContent = `已勾選 ${eqCnt} 項設備`;
+  document.getElementById('s-mat').textContent = fmt(matSum) + ' 元';
+  document.getElementById('s-mat-cnt').textContent = `已勾選 ${matCnt} 項材料`;
+  document.getElementById('s-p1').textContent = fmt(p1Sum) + ' 元';
+  document.getElementById('sub-eq').textContent = fmt(eqSum);
+  document.getElementById('sub-mat').textContent = fmt(matSum);
+
+  const cap = num(document.getElementById('budget-cap').value);
+  const capMsg = document.getElementById('s-cap-msg');
+  if (cap > 0) {
+    const diff = cap - totalChecked;
+    if (diff >= 0) {
+      capMsg.textContent = `預算上限 ${fmt(cap)} 元，尚餘 ${fmt(diff)} 元`;
+      capMsg.className = '';
+    } else {
+      capMsg.textContent = `預算上限 ${fmt(cap)} 元，已超出 ${fmt(Math.abs(diff))} 元！`;
+      capMsg.className = 'warn-txt';
+    }
+  } else {
+    capMsg.textContent = '可於上方填入預算上限比對餘額';
+    capMsg.className = '';
+  }
+}
+
+async function init() {
+  try {
+    await requireLogin();
+    document.getElementById('app').hidden = false;
+    document.getElementById('op').value = sessionStorage.getItem(OPK) || '';
+    document.getElementById('budget-cap').value = localStorage.getItem(CAPK) || '';
+    setStatus('從雲端載入中…');
+
+    const client = getClient();
+    const { data, error } = await client.from(TABLE).select('*').order('sort_order', { ascending: true });
+    if (error) throw error;
+
+    if (data && data.length > 0) {
+      rows = data.map(d => ({
+        id: d.id,
+        category: d.category || 'mat',
+        priority: d.priority || 'p1',
+        selected: d.selected !== false,
+        purchased: !!d.purchased,
+        item: d.item || '',
+        spec: d.spec || '',
+        unit: d.unit || '',
+        price: num(d.price),
+        qty: num(d.qty)
+      }));
+      rows.forEach((r, idx) => { snap[r.id] = JSON.stringify(toDb(r, idx)); });
+      setStatus('已載入雲端資料（共 ' + rows.length + ' 項）');
+    } else {
+      rows = sampleRows();
+      setStatus('已載入建議範例（填寫姓名後自動存雲端）');
+      queueSave();
+    }
+    renderTables();
+  } catch (e) {
+    setStatus('連線失敗：' + (e.message || e), true);
+  }
+}
+
+// 事件監聽：輸入與勾選
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'op') {
+    sessionStorage.setItem(OPK, el.value);
+    if (el.value.trim()) queueSave();
+    return;
+  }
+  if (el.id === 'budget-cap') {
+    localStorage.setItem(CAPK, el.value);
+    updateTotals();
+    return;
+  }
+  if (el.id === 'kw') {
+    keyword = el.value.trim();
+    renderTables();
+    return;
+  }
+
+  const tr = el.closest('tr[data-id]');
+  if (!tr || !el.dataset.f) return;
+  const r = rows.find(x => x.id === tr.dataset.id);
+  if (!r) return;
+
+  const f = el.dataset.f;
+  if (el.type === 'checkbox') {
+    r[f] = el.checked;
+  } else {
+    r[f] = el.value;
+    if (f === 'priority') {
+      el.className = 'w-full ' + (r.priority === 'p2' ? 'p-p2' : r.priority === 'p3' ? 'p-p3' : 'p-p1');
+    }
+  }
+  updateTotals();
+  queueSave();
+});
+
+// 事件監聽：按鈕點擊
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+
+  if (btn.dataset.fMode) {
+    filterMode = btn.dataset.fMode;
+    document.querySelectorAll('button.chip').forEach(b => b.classList.toggle('on', b.dataset.fMode === filterMode));
+    renderTables();
+    return;
+  }
+
+  if (btn.dataset.add) {
+    const cat = btn.dataset.add;
+    rows.push({
+      id: uuid(),
+      category: cat,
+      priority: 'p1',
+      selected: true,
+      purchased: false,
+      item: '',
+      spec: '',
+      unit: cat === 'eq' ? '台' : '批',
+      price: cat === 'eq' ? 10000 : 0,
+      qty: 1
+    });
+    renderTables();
+    queueSave();
+    return;
+  }
+
+  if (btn.hasAttribute('data-del')) {
+    const tr = btn.closest('tr[data-id]');
+    if (!tr) return;
+    if (confirm('確定要刪除這一列項目嗎？')) {
+      rows = rows.filter(r => r.id !== tr.dataset.id);
+      renderTables();
+      queueSave();
+    }
+    return;
+  }
+});
+
+document.getElementById('b-chk-p1').onclick = () => {
+  rows.forEach(r => { r.selected = (r.priority === 'p1'); });
+  renderTables();
+  queueSave();
+};
+
+document.getElementById('b-chk-all').onclick = () => {
+  rows.forEach(r => { r.selected = true; });
+  renderTables();
+  queueSave();
+};
+
+document.getElementById('b-unchk-all').onclick = () => {
+  rows.forEach(r => { r.selected = false; });
+  renderTables();
+  queueSave();
+};
+
+document.getElementById('b-reset').onclick = () => {
+  if (!confirm('確定要還原為失智據點設備材料建議範例嗎？目前列表會被覆蓋。')) return;
+  rows = sampleRows();
+  renderTables();
+  queueSave();
+};
+
+document.getElementById('b-print').onclick = () => window.print();
+
+document.getElementById('b-csv').onclick = () => {
+  const onlyChecked = confirm('按「確定」只匯出【已勾選列入計算】的項目；\n按「取消」匯出全部項目（含未勾選）。');
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const pMap = { p1: '第一優先(必備)', p2: '第二優先(課程)', p3: '第三優先(選購)' };
+  const lines = [['類別', '列入計算', '優先順序', '品項名稱', '規格與用途說明', '單位', '單價(元)', '數量', '估算金額(元)']];
+  let grand = 0;
+
+  [['eq', '設備費(>=1萬)'], ['mat', '材料費(<1萬)']].forEach(([cat, label]) => {
+    let sub = 0;
+    rows.filter(r => r.category === cat && (!onlyChecked || r.selected)).forEach(r => {
+      const amt = Math.round(num(r.price) * num(r.qty));
+      if (r.selected) sub += amt;
+      lines.push([label, r.selected ? '是' : '否', pMap[r.priority] || r.priority, r.item, r.spec, r.unit, num(r.price), num(r.qty), amt]);
+    });
+    grand += sub;
+    lines.push([label + '小計(已勾選)', '', '', '', '', '', '', '', sub]);
+  });
+  lines.push(['已勾選總計', '', '', '', '', '', '', '', grand]);
+
+  const blob = new Blob(['\uFEFF' + lines.map(a => a.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '設備與材料採購估算表.csv';
+  a.click();
+};
+
+init();
+</script>
+</body>
+</html>
