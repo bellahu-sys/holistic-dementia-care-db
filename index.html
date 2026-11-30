@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>全人關懷失智社區服務據點 ｜ 雲端系統首頁</title>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--p:#2c5e4f;--bg:#eef2f6;--bd:#cbd5e1;--tx:#1e293b}
 *{box-sizing:border-box;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -26,6 +26,12 @@ body{margin:0;background:var(--bg);color:var(--tx)}
 .sec h2{margin:0 -20px 12px;padding:13px 20px;font-size:1.12rem;background:var(--bg2);color:var(--c);border-bottom:1px solid var(--bd2);border-radius:0 11px 0 0}
 .sec p{margin:0 0 12px;font-size:.9rem;color:#475569}
 .empty{border:1px dashed var(--bd);border-radius:8px;padding:16px;text-align:center;color:#94a3b8;font-size:.9rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-decoration:none;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;background:#fff}
+.card:hover{border-color:var(--c);background:var(--bg2)}
+.card b{display:block;color:var(--c);margin-bottom:4px}
+.card span{font-size:.88rem;color:#475569}
+.card i{font-style:normal;align-self:flex-start;font-size:.78rem;font-weight:bold;padding:2px 10px;border-radius:999px;background:var(--bg2);color:var(--c);border:1px solid var(--bd2)}
 .s1{--c:#0f766e;--bg2:#f0fdfa;--bd2:#99f6e4}
 .s2{--c:#b45309;--bg2:#fffbeb;--bd2:#fde68a}
 .s3{--c:#4338ca;--bg2:#eef2ff;--bd2:#c7d2fe}
@@ -92,7 +98,12 @@ body{margin:0;background:var(--bg);color:var(--tx)}
   <div id="sec-fund" class="sec s5">
     <h2>五、經費與核銷</h2>
     <p>經費預算表、經費核銷與各項支出記錄。</p>
-    <div class="empty">此區頁面尚未建立</div>
+    <div class="cards">
+      <a href="經費預算表.html" class="card">
+        <div><b>經費預算表</b><span>依申請書格式估算人事費、業務費、管理費與認知促進模組經費，修改後自動存入雲端，並記錄修改人員。</span></div>
+        <i>申請用・雲端即時儲存</i>
+      </a>
+    </div>
   </div>
 
   <div id="sec-system" class="sec s6">
@@ -103,7 +114,12 @@ body{margin:0;background:var(--bg);color:var(--tx)}
 </div>
 </div>
 <script>
-  requireLogin().then(() => { document.getElementById('app').hidden = false; });
+  (function () {
+    const fail = m => document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;color:#b3261e;font-weight:bold">' + m + '</p>');
+    if (typeof requireLogin === 'undefined') return fail('找不到 config.js，請確認 GitHub 上的檔名正好是 config.js（不是 config_1.js）。');
+    if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請檢查網路後按 Ctrl+F5 重新整理。');
+    requireLogin().then(() => { document.getElementById('app').hidden = false; }).catch(e => fail('登入功能發生錯誤：' + (e.message || e)));
+  })();
 </script>
 </body>
 </html>
