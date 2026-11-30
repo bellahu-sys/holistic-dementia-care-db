@@ -1,134 +1,14 @@
-<!DOCTYPE html>
-<html lang="zh-Hant-TW">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>全人關懷失智社區服務據點 ｜ 雲端系統首頁</title>
-<script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root{--p:#2c5e4f;--bg:#eef2f6;--bd:#cbd5e1;--tx:#1e293b}
-*{box-sizing:border-box;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
-body{margin:0;background:var(--bg);color:var(--tx)}
-.topbar{background:var(--p);color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:50;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-.brand{font-weight:bold;font-size:1.15rem;color:#fff;text-decoration:none}
-.menu{display:flex;gap:6px;flex-wrap:wrap}
-.menu a{color:#fff;text-decoration:none;padding:7px 12px;border-radius:5px;font-size:.93rem;font-weight:bold;background:rgba(255,255,255,.12)}
-.menu a:hover,.menu a.on{background:rgba(255,255,255,.28)}
-.wrap{max-width:1220px;margin:24px auto 50px;padding:0 16px}
-.hero{background:#fff;border:1px solid var(--bd);border-left:6px solid var(--p);border-radius:12px;padding:20px 24px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-.hero h1{margin:0;font-size:1.35rem;color:var(--p)}
-.hero p{margin:4px 0 0;font-size:.92rem;color:#475569}
-.jump{display:flex;flex-wrap:wrap;gap:8px}
-.jump a{text-decoration:none;font-size:.88rem;font-weight:bold;padding:6px 12px;border-radius:999px;border:1px solid var(--bd2);background:var(--bg2);color:var(--c)}
-.jump a:hover{box-shadow:0 3px 8px rgba(0,0,0,.08)}
-.sec{background:#fff;border:1px solid var(--bd2);border-left:6px solid var(--c);border-radius:12px;padding:0 20px 20px;margin-bottom:24px;box-shadow:0 3px 10px rgba(0,0,0,.05);scroll-margin-top:70px}
-.sec h2{margin:0 -20px 12px;padding:13px 20px;font-size:1.12rem;background:var(--bg2);color:var(--c);border-bottom:1px solid var(--bd2);border-radius:0 11px 0 0}
-.sec p{margin:0 0 12px;font-size:.9rem;color:#475569}
-.empty{border:1px dashed var(--bd);border-radius:8px;padding:16px;text-align:center;color:#94a3b8;font-size:.9rem}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-decoration:none;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;background:#fff;transition:transform .12s ease,border-color .12s ease,background .12s ease}
-.card:hover{border-color:var(--c);background:var(--bg2);transform:translateY(-1px)}
-.card b{display:block;color:var(--c);margin-bottom:4px;font-size:1rem}
-.card span{font-size:.88rem;color:#475569}
-.card i{font-style:normal;align-self:flex-start;font-size:.78rem;font-weight:bold;padding:2px 10px;border-radius:999px;background:var(--bg2);color:var(--c);border:1px solid var(--bd2)}
-.s1{--c:#0f766e;--bg2:#f0fdfa;--bd2:#99f6e4}
-.s2{--c:#b45309;--bg2:#fffbeb;--bd2:#fde68a}
-.s3{--c:#4338ca;--bg2:#eef2ff;--bd2:#c7d2fe}
-.s4{--c:#0284c7;--bg2:#f0f9ff;--bd2:#bae6fd}
-.s5{--c:#be123c;--bg2:#fff1f2;--bd2:#fecdd3}
-.s6{--c:#475569;--bg2:#f1f5f9;--bd2:#cbd5e1}
-</style>
-</head>
-<body>
-<div id="app" hidden>
-<nav class="topbar">
-  <a href="index.html" class="brand">全人關懷失智社區服務據點</a>
-  <div class="menu">
-    <a href="index.html" class="on">系統首頁</a>
-    <a href="#sec-case">個案與照顧者</a>
-    <a href="#sec-service">服務與評估記錄</a>
-    <a href="#sec-course">課程與活動</a>
-    <a href="#sec-staff">人員與志工</a>
-    <a href="#sec-fund">經費與核銷</a>
-    <a href="#sec-system">報表與系統</a>
-    <a href="#" onclick="logout();return false">登出</a>
-  </div>
-</nav>
-<div class="wrap">
-  <div class="hero">
-    <div>
-      <h1>全人關懷失智社區服務據點</h1>
-      <p>雲端管理系統首頁</p>
-    </div>
-    <div class="jump">
-      <a href="#sec-case" class="s1">一、個案與照顧者</a>
-      <a href="#sec-service" class="s2">二、服務與評估記錄</a>
-      <a href="#sec-course" class="s3">三、課程與活動</a>
-      <a href="#sec-staff" class="s4">四、人員與志工</a>
-      <a href="#sec-fund" class="s5">五、經費與核銷</a>
-      <a href="#sec-system" class="s6">六、報表與系統</a>
-    </div>
-  </div>
-
-  <div id="sec-case" class="sec s1">
-    <h2>一、個案與照顧者</h2>
-    <p>個案基本資料、失智程度與評估結果、照顧者資料、轉介與追蹤。</p>
-    <div class="empty">此區頁面尚未建立</div>
-  </div>
-
-  <div id="sec-service" class="sec s2">
-    <h2>二、服務與評估記錄</h2>
-    <p>每日服務與出席、電話問安、健康管理、前後測評估、安全看視與事件記錄。</p>
-    <div class="empty">此區頁面尚未建立</div>
-  </div>
-
-  <div id="sec-course" class="sec s3">
+<div id="sec-course" class="sec s3">
     <h2>三、課程與活動</h2>
     <p>每季（三個月）主題規劃、認知促進、延緩失能、照顧者支持團體與照顧課程、年度行事曆。</p>
     <div class="cards">
+      <a href="四季週課表總覽.html" class="card">
+        <div><b>四季週課表總覽</b><span>依 08:30–16:30 作息與週一至週五架構，規劃 Q1–Q4 每季（3個月）主題與詳細課程內容，即時同步雲端。</span></div>
+        <i>四季主題・週課表架構</i>
+      </a>
       <a href="年度排課行事曆.html" class="card">
         <div><b>年度排課行事曆</b><span>規劃每季（3個月）課程主題，拖曳排入認知促進、預防延緩模組（12週）與照顧者課程，即時同步雲端。</span></div>
-        <i>每季主題・雲端即時儲存</i>
+        <i>逐日月曆・雲端即時儲存</i>
       </a>
     </div>
   </div>
-
-  <div id="sec-staff" class="sec s4">
-    <h2>四、人員與志工</h2>
-    <p>工作人員、志工、講師資料與出勤時數。</p>
-    <div class="empty">此區頁面尚未建立</div>
-  </div>
-
-  <div id="sec-fund" class="sec s5">
-    <h2>五、經費與核銷</h2>
-    <p>經費預算表、設備與材料採購估算、經費核銷與各項支出記錄。</p>
-    <div class="cards">
-      <a href="經費預算表.html" class="card">
-        <div><b>經費預算表</b><span>依申請書格式估算人事費、業務費、管理費與認知促進模組經費，修改後自動存入雲端，並記錄修改人員。</span></div>
-        <i>申請用・雲端即時儲存</i>
-      </a>
-      <a href="設備材料.html" class="card">
-        <div><b>設備與材料採購估算</b><span>列出設備費（≥1萬元）與材料費（＜1萬元），標記優先購買等級並勾選列入計算，即時同步雲端。</span></div>
-        <i>採購試算・雲端即時儲存</i>
-      </a>
-    </div>
-  </div>
-
-  <div id="sec-system" class="sec s6">
-    <h2>六、報表與系統</h2>
-    <p>政府報表、統計分析、資料修改紀錄與系統設定。</p>
-    <div class="empty">此區頁面尚未建立</div>
-  </div>
-</div>
-</div>
-<script>
-  (function () {
-    const fail = m => document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;color:#b3261e;font-weight:bold">' + m + '</p>');
-    if (typeof requireLogin === 'undefined') return fail('找不到 config.js，請確認 GitHub 上的檔名正好是 config.js（不是 config_1.js）。');
-    if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請檢查網路後按 Ctrl+F5 重新整理。');
-    requireLogin().then(() => { document.getElementById('app').hidden = false; }).catch(e => fail('登入功能發生錯誤：' + (e.message || e)));
-  })();
-</script>
-</body>
-</html>
