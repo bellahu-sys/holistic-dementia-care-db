@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>服務量能記錄 ｜ 全人關懷失智社區服務據點</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--m:#be123c;--md:#9f1239;--bg:#eef2f6;--bd:#cbd5e1;--tx:#1e293b;--soft:#fff1f2}
+*{box-sizing:border-box;font-family:"Microsoft JhengHei",sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx)}
+body.lock nav~main{display:none}
+nav{background:#2c5e4f;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
+nav a{color:#fff;text-decoration:none;font-weight:bold}
+main{max-width:1280px;margin:20px auto 50px;padding:0 14px}
+h1{margin:0 0 4px;font-size:1.35rem;color:var(--md)}
+.sub{color:#475569;font-size:.9rem;margin:0 0 12px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{padding:8px 16px;border-radius:7px;border:1px solid var(--bd);background:#fff;font-weight:bold;cursor:pointer}
+.tabs button.on{background:var(--m);color:#fff;border-color:var(--m)}
+.panel{display:none}.panel.on{display:block}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border:1px solid var(--bd);padding:4px 6px;text-align:center;white-space:nowrap}
+th{background:var(--soft);color:var(--md)}
+td.l{text-align:left}
+input[type=number],select{width:72px;padding:4px;border:1px solid var(--bd);border-radius:4px;text-align:right}
+select{width:auto;text-align:left}
+.wrap{overflow-x:auto}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi div{background:var(--soft);border-radius:8px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:1.2rem;color:var(--md)}
+.neg{color:#b91c1c;font-weight:bold}.warn{color:#b45309;font-size:.85rem}
+.we{background:#f8fafc}.off td{background:#f1f5f9;color:#94a3b8}
+#st{font-size:.85rem;color:#475569;margin-bottom:8px}
+pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;overflow:auto;font-size:.82rem}
+button.act{padding:6px 14px;border:1px solid var(--m);background:var(--m);color:#fff;border-radius:6px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.grid label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.88rem}
+</style>
+</head>
+<body class="lock">
+<nav><a href="index.html">全人關懷失智社區服務據點</a><span><a href="index.html">系統首頁</a>　<a href="經費預算表.html">經費預算表</a>　<a href="設備材料.html">設備與材料估算</a></span></nav>
+<main>
+<h1>服務量能記錄</h1>
+<p class="sub">依 115 年作業須知：失智據點服務費按「每週實際服務人次」計算，每時段每班未達 6 人（偏遠 3 人）不計入。輸入即時存入雲端資料庫。</p>
+<div id="st">載入中…</div>
+<div class="card"><div class="kpi" id="kpi"></div></div>
+<div class="tabs">
+<button class="on" data-t="daily">每日人次登錄</button>
+<button data-t="month">月統計與經費控管</button>
+<button data-t="cases">個案數月報</button>
+<button data-t="set">費率設定與資料表</button>
+</div>
+
+<div id="p-daily" class="panel on card">
+<div style="margin-bottom:8px">月份：<select id="mSel"></select>
+<span class="warn">　未開課的日期（國定假日、停課）請取消「辦理」；人次欄填各類實際出席人數。</span></div>
+<div class="wrap"><table id="dt"></table></div>
+</div>
+
+<div id="p-month" class="panel card"><div class="wrap"><table id="mt"></table></div>
+<p class="warn">服務費＝每週第 30 人次起才計（先扣低單價類別，屬保守估算）；照顧者課程費每時段 1,650 元，滿 10 人起按人數增減。餘額＝可核銷收入－已支出，用來控管當月可動用的業務費。</p></div>
+
+<div id="p-cases" class="panel card"><div class="wrap"><table id="ct"></table></div></div>
+
+<div id="p-set" class="panel card">
+<div class="grid" id="sg"></div>
+<p class="warn">不共餐人次單價：作業須知未載明，預設 0，請依縣市核定內容自行填寫。</p>
+<h3>Supabase 建立資料表 SQL</h3>
+<pre id="sql">create table if not exists public.sc_kv (
+  k text primary key,
+  v jsonb not null default '{}'::jsonb,
+  updated_at timestamptz default now()
+);
+alter table public.sc_kv enable row level security;
+drop policy if exists "sc_kv_all" on public.sc_kv;
+create policy "sc_kv_all" on public.sc_kv for all to anon, authenticated using (true) with check (true);</pre>
+<button class="act" onclick="copySql()">複製 SQL</button>
+</div>
+</main>
+
+<script>
+const URL_=typeof SUPABASE_URL!=='undefined'?SUPABASE_URL:'';
+const KEY_=typeof SUPABASE_ANON_KEY!=='undefined'?SUPABASE_ANON_KEY:(typeof SUPABASE_KEY!=='undefined'?SUPABASE_KEY:'');
+const scDb=supabase.createClient(URL_,KEY_);
+const TY=[['nomeal','不共餐'],['meal','共餐'],['bg','BPSD一般戶'],['b2','BPSD第2類'],['b1','BPSD第1類']];
+const SPEC=[['year','年度（民國）',115],['meal1','共餐 第30–200人次',310],['meal2','共餐 第201人次起',340],['nm','不共餐單價',0],['bg1','BPSD一般戶',350],['bg2','BPSD一般戶 第201起',380],['b21','BPSD第2類',380],['b22','BPSD第2類 第201起',410],['b11','BPSD第1類',410],['b12','BPSD第1類 第201起',440],['cg','照顧者課程費/時段',1650]];
+let S={remote:false},D={},M={},R={},curM=new Date().getMonth()+1;
+SPEC.forEach(x=>S[x[0]]=x[2]);
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString();
+const pad=n=>String(n).padStart(2,'0');
+let pend=0;
+function status(t){$('st').textContent=t}
+async function put(k,v){pend++;status('儲存中…');
+  const r=v===null?await scDb.from('sc_kv').delete().eq('k',k):await scDb.from('sc_kv').upsert({k,v,updated_at:new Date().toISOString()});
+  pend--;status(r.error?'儲存失敗：'+r.error.message+'（請確認已在 Supabase 執行「費率設定與資料表」頁的 SQL）':(pend?'儲存中…':'已儲存到雲端資料庫'));}
+const tm={};function later(k,f){clearTimeout(tm[k]);tm[k]=setTimeout(f,500)}
+function rate(t,hi){const i=hi?1:0;return {nomeal:[S.nm,S.nm],meal:[S.meal1,S.meal2],bg:[S.bg1,S.bg2],b2:[S.b21,S.b22],b1:[S.b11,S.b12]}[t][i]}
+function monday(d){const [y,m,dd]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,dd));const w=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-w);return t.toISOString().slice(0,10)}
+function cgFee(n){const T=S.remote?5:10,z=S.remote?2:5,cap=S.remote?15:20;if(n<=z)return 0;
+  const mu=n>=T?1+0.1*(Math.min(n,cap)-T):1-0.1*(T-n);return S.cg*mu}
+function calc(){R={};const wk={},minC=S.remote?3:6,free=S.remote?14:29;
+  Object.keys(D).filter(k=>k.startsWith('d:')).sort().forEach(k=>{
+    const d=D[k],r=R[k]={n:0,fee:0,cg:0,t:{}};if(d.held===false)return;
+    r.cg=cgFee(+d.cg||0);
+    const tot=TY.reduce((a,t)=>a+(+d[t[0]]||0),0);
+    if(tot<minC){r.skip=tot>0;return}
+    if(tot>20)r.over=true;let left=Math.min(tot,20);const w=monday(k.split(':')[1]);
+    TY.forEach(([t])=>{let c=Math.min(+d[t]||0,left);left-=c;
+      for(let i=0;i<c;i++){const n=wk[w]=(wk[w]||0)+1;if(n>free)r.fee+=rate(t,n>200);r.n++;r.t[t]=(r.t[t]||0)+1}})});}
+function mAgg(){const A={};for(let m=1;m<=12;m++)A[m]={n:0,fee:0,cg:0,t:{}};
+  Object.keys(R).forEach(k=>{const m=+k.split(':')[1].slice(5,7),a=A[m],r=R[k];if(!a||k.split(':')[1].slice(0,4)!=String(S.year+1911))return;
+    a.n+=r.n;a.fee+=r.fee;a.cg+=r.cg;for(const t in r.t)a.t[t]=(a.t[t]||0)+r.t[t]});return A}
+const mk=m=>'m:'+S.year+'-'+pad(m);
+function mv(m){return M[mk(m)]||{}}
+function setM(m,f,v){const o=M[mk(m)]=Object.assign({},mv(m),{[f]:v});later(mk(m),()=>put(mk(m),o))}
+
+function buildDaily(){
+  const y=S.year+1911,m=curM,n=new Date(y,m,0).getDate();let h='<tr><th>日期</th><th>星期</th><th>時段</th><th>辦理</th>'+TY.map(t=>'<th>'+t[1]+'</th>').join('')+'<th>照顧者</th><th>計入人次</th><th>服務費</th><th>照顧者課程費</th><th>提示</th></tr>';
+  for(let d=1;d<=n;d++){const dt=new Date(Date.UTC(y,m-1,d)),w=dt.getUTCDay();if(w===0||w===6)continue;
+    const ds=y+'-'+pad(m)+'-'+pad(d);
+    [['am','上午'],['pm','下午']].forEach(([s,sn])=>{const k='d:'+ds+':'+s,v=D[k]||{};
+      h+='<tr data-k="'+k+'"><td>'+pad(m)+'/'+pad(d)+'</td><td>'+'日一二三四五六'[w]+'</td><td>'+sn+'</td><td><input type="checkbox" data-f="held" '+(v.held===false?'':'checked')+'></td>'+
+      TY.map(t=>'<td><input type="number" min="0" data-f="'+t[0]+'" value="'+(v[t[0]]||'')+'"></td>').join('')+
+      '<td><input type="number" min="0" data-f="cg" value="'+(v.cg||'')+'"></td><td class="rn"></td><td class="rf"></td><td class="rc"></td><td class="rw l"></td></tr>'})}
+  $('dt').innerHTML=h;paintDaily()}
+function paintDaily(){document.querySelectorAll('#dt tr[data-k]').forEach(tr=>{const r=R[tr.dataset.k]||{n:0,fee:0,cg:0};
+  tr.className=(D[tr.dataset.k]||{}).held===false?'off':'';
+  tr.querySelector('.rn').textContent=r.n||'';tr.querySelector('.rf').textContent=r.fee?fmt(r.fee):'';tr.querySelector('.rc').textContent=r.cg?fmt(r.cg):'';
+  tr.querySelector('.rw').innerHTML=r.skip?'<span class="warn">未達最低人數，不計</span>':(r.over?'<span class="warn">超過 20 人，僅計 20</span>':'')})}
+$('dt').addEventListener('input',e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;const k=tr.dataset.k,f=e.target.dataset.f;
+  const v=Object.assign({},D[k]);if(f==='held')v.held=e.target.checked;else v[f]=+e.target.value||0;
+  const empty=v.held!==false&&TY.every(t=>!v[t[0]])&&!v.cg;
+  if(empty)delete D[k];else D[k]=v;
+  refresh();later(k,()=>put(k,empty?null:v))});
+
+function buildMonth(){const A=mAgg();let cum=0,tot={n:0,fee:0,cg:0,mod:0,e:0};
+  let h='<tr><th>月份</th>'+TY.map(t=>'<th>'+t[1]+'人次</th>').join('')+'<th>人次合計</th><th>服務費</th><th>照顧者課程費</th><th>認知促進模組費</th><th>可核銷收入</th><th>人事費支出</th><th>業務費支出</th><th>管理費支出</th><th>餘額</th><th>累計餘額</th></tr>';
+  for(let m=1;m<=12;m++){const a=A[m],v=mv(m),inc=a.fee+a.cg+(+v.mod||0),ex=(+v.e1||0)+(+v.e2||0)+(+v.e3||0),bal=inc-ex;cum+=bal;
+    tot.n+=a.n;tot.fee+=a.fee;tot.cg+=a.cg;tot.mod+=+v.mod||0;tot.e+=ex;
+    h+='<tr><td>'+m+' 月</td>'+TY.map(t=>'<td>'+(a.t[t[0]]||0)+'</td>').join('')+'<td>'+a.n+'</td><td>'+fmt(a.fee)+'</td><td>'+fmt(a.cg)+'</td>'+
+    '<td><input type="number" data-m="'+m+'" data-f="mod" value="'+(v.mod||'')+'"></td><td><b>'+fmt(inc)+'</b></td>'+
+    ['e1','e2','e3'].map(f=>'<td><input type="number" data-m="'+m+'" data-f="'+f+'" value="'+(v[f]||'')+'"></td>').join('')+
+    '<td class="'+(bal<0?'neg':'')+'">'+fmt(bal)+'</td><td class="'+(cum<0?'neg':'')+'">'+fmt(cum)+'</td></tr>'}
+  h+='<tr><th>合計</th><th colspan="5"></th><th>'+tot.n+'</th><th>'+fmt(tot.fee)+'</th><th>'+fmt(tot.cg)+'</th><th>'+fmt(tot.mod)+'</th><th>'+fmt(tot.fee+tot.cg+tot.mod)+'</th><th colspan="3">'+fmt(tot.e)+'</th><th></th><th>'+fmt(tot.fee+tot.cg+tot.mod-tot.e)+'</th></tr>';
+  $('mt').innerHTML=h;
+  $('kpi').innerHTML=[['年度服務費',tot.fee],['照顧者課程費',tot.cg],['認知促進模組費',tot.mod],['可核銷收入合計',tot.fee+tot.cg+tot.mod],['已支出',tot.e],['餘額',tot.fee+tot.cg+tot.mod-tot.e]].map(x=>'<div>'+x[0]+'<b>'+fmt(x[1])+'</b></div>').join('')}
+$('mt').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;setM(+e.target.dataset.m,f,+e.target.value||0);
+  clearTimeout(tm.bm);tm.bm=setTimeout(()=>{const p=e.target.dataset.m+f;buildMonth();const n=document.querySelector('#mt input[data-m="'+e.target.dataset.m+'"][data-f="'+f+'"]');if(n){n.focus()}},700)});
+
+const CF=[['new','當月新個案數'],['closed','當月結案數'],['ra','A單位轉介'],['rd','出備轉介'],['rg','共照中心轉介'],['rl','長照中心轉介'],['ro','其他單位轉介'],['dx','確診'],['ltc','使用的長照服務']];
+function buildCases(){let h='<tr><th>月份</th><th>前月結算月個案數</th>'+CF.map(c=>'<th>'+c[1]+'</th>').join('')+'<th>當月總個案數</th></tr>',prev=0;
+  for(let m=1;m<=12;m++){const v=mv(m),p=m===1?(+v.prev||0):prev,t=p+(+v.new||0)-(+v.closed||0);prev=t;
+    h+='<tr><td>'+m+' 月</td><td>'+(m===1?'<input type="number" data-m="1" data-f="prev" value="'+(v.prev||'')+'">':p)+'</td>'+
+    CF.map(c=>'<td><input type="number" data-m="'+m+'" data-f="'+c[0]+'" value="'+(v[c[0]]||'')+'"></td>').join('')+'<td><b>'+t+'</b></td></tr>'}
+  $('ct').innerHTML=h}
+$('ct').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;setM(+e.target.dataset.m,f,+e.target.value||0);
+  clearTimeout(tm.bc);tm.bc=setTimeout(()=>{buildCases();const n=document.querySelector('#ct input[data-m="'+e.target.dataset.m+'"][data-f="'+f+'"]');if(n)n.focus()},900)});
+
+function buildSet(){$('sg').innerHTML=SPEC.map(x=>'<label>'+x[1]+'<input type="number" data-s="'+x[0]+'" value="'+S[x[0]]+'"></label>').join('')+'<label>偏遠地區（門檻減半）<input type="checkbox" data-s="remote" '+(S.remote?'checked':'')+'></label>'}
+$('sg').addEventListener('input',e=>{const s=e.target.dataset.s;if(!s)return;S[s]=s==='remote'?e.target.checked:(+e.target.value||0);
+  later('settings',()=>put('settings',S));if(s==='year')init2();else refresh()});
+function copySql(){navigator.clipboard.writeText($('sql').textContent).then(()=>alert('SQL 已複製'))}
+
+function refresh(){calc();paintDaily();buildMonth()}
+function init2(){const o=$('mSel');o.innerHTML='';for(let m=1;m<=12;m++)o.innerHTML+='<option value="'+m+'"'+(m===curM?' selected':'')+'>'+S.year+' 年 '+m+' 月</option>';
+  calc();buildDaily();buildMonth();buildCases();buildSet()}
+$('mSel').addEventListener('change',e=>{curM=+e.target.value;buildDaily()});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.t))});
+
+async function start(){const r=await scDb.from('sc_kv').select('k,v').range(0,4999);
+  if(r.error){status('讀取失敗：'+r.error.message+'（請先到「費率設定與資料表」複製 SQL，在 Supabase SQL Editor 執行）');}
+  else{r.data.forEach(x=>{if(x.k==='settings')Object.assign(S,x.v);else if(x.k.startsWith('d:'))D[x.k]=x.v;else if(x.k.startsWith('m:'))M[x.k]=x.v});status('已連線雲端資料庫')}
+  init2()}
+(function(){const go=()=>{document.body.classList.remove('lock');start()};
+  if(typeof requireLogin==='function')requireLogin().then(go).catch(e=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:24px;color:#b3261e;font-weight:bold">登入功能發生錯誤：'+(e.message||e)+'</p>')});else go()})();
+</script>
+</body>
+</html>
