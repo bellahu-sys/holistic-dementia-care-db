@@ -75,6 +75,8 @@ small{color:var(--mut)}
 .ex-bar input[type="date"]{width:auto;padding:3px 6px;font-size:13px}
 .tag{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px 7px;font-size:12px;color:var(--fg)}
 .tag b{cursor:pointer;color:#b3261e;font-weight:700}
+.slot-sum{margin-top:8px;font-size:14px;color:var(--acc);font-weight:600}
+.slot-sum.bad{color:#b3261e}
 .intro{font-size:15.5px;line-height:1.9;margin:0 0 10px}
 .intro b{color:#b3261e;text-decoration:underline;padding:0 3px}
 
@@ -145,10 +147,11 @@ small{color:var(--mut)}
   <div class="step-h"><b>辦理規模</b><small>淺綠底色的格子是自動連動的數字；直接修改就改成手動輸入，清空格子就恢復自動。</small></div>
   <div class="grid">
     <div><label>辦理人數（每時段）<input class="n" type="number" step="1" min="0" data-p="persons"></label></div>
-    <div><label>每週全日數（上、下午各 1 時段）<input class="n" type="number" step="1" min="0" max="5" data-p="full"></label></div>
-    <div><label>每週半日數（1 時段）<input class="n" type="number" step="1" min="0" max="5" data-p="half"></label></div>
+    <div><label>每週開全日的天數（上、下午都開，最多 5 天）<input class="n" type="number" step="1" min="0" max="5" data-p="full"></label></div>
+    <div><label>每週只開半日的天數（只開上午或下午）<input class="n" type="number" step="1" min="0" max="5" data-p="half"></label></div>
     <div><label>認知促進模組期數（每年最多 3 期）<input class="n" type="number" step="1" min="0" data-p="terms"></label></div>
   </div>
+  <div class="slot-sum" id="slot-sum"></div>
   <div class="grid" style="margin-top:10px">
     <div><label>餐費單價（元/人次）<input class="n" type="number" step="any" min="0" data-p="meal"></label></div>
     <div><label>年終獎金月數<input class="n" type="number" step="any" min="0" data-p="bonus"></label></div>
@@ -406,7 +409,9 @@ async function init(){
 
 /* ==================== 計算 ==================== */
 // 每週時段數＝全日×2＋半日；每個服務日平均時段數＝每週時段數÷5
-const slotsWeek=()=>num(S.p.full)*2+num(S.p.half);
+const fullD=()=>Math.min(Math.max(num(S.p.full),0),5);
+const halfD=()=>Math.min(Math.max(num(S.p.half),0),5-fullD());
+const slotsWeek=()=>fullD()*2+halfD();
 const slotsDay=()=>slotsWeek()/5;
 const visits=()=>Math.round(num(S.p.persons)*num(S.p.days)*slotsDay());
 const isAuto=(r,f)=>!!r[AUTO[f]]&&!r[MAN[f]];
@@ -416,7 +421,7 @@ function calc(){
     if(isAuto(r,'qty'))r.qty=r.qa==='months'?M:r.qa==='visits'?V:r.qa==='terms'?T:r.qty;
     if(isAuto(r,'qty2'))r.qty2=W;
     if(isAuto(r,'note')){
-      if(r.qa==='visits')r.note='辦理 '+fmt(P.persons)+' 人 × '+fmt(P.days)+' 天 × 每天 '+r1(slotsDay())+' 時段（每週 '+fmt(P.full)+' 全日 '+fmt(P.half)+' 半日）＝ '+fmt(V)+' 人次';
+      if(r.qa==='visits')r.note='辦理 '+fmt(P.persons)+' 人 × '+fmt(P.days)+' 天 × 每天 '+r1(slotsDay())+' 時段（每週 '+fmt(slotsWeek())+' 時段）＝ '+fmt(V)+' 人次';
       if(r.qa==='terms')r.note='預計辦理 '+fmt(T)+' 期，每期 12 週';
     }
   });
@@ -479,7 +484,11 @@ function refresh(){
   const h=document.getElementById('h-cg');if(h)h.textContent='（二）認知促進模組（ '+fmt(S.p.terms)+' 期）';
   document.getElementById('t-all').textContent=fmt(g.svc+g.cg);
   const P=S.p,y=DC.end?(+DC.end.slice(0,4)-1911):'　';
-  document.getElementById('intro').innerHTML='預計服務自 '+esc(roc(DC.start))+' 至 '+esc(roc(DC.end))+'，辦理<b>'+fmt(P.persons)+'</b>人，<b>'+fmt(P.full)+'</b>全日<b>'+fmt(P.half)+'</b>半日，預計 '+y+' 年辦理<b>'+fmt(P.weeks)+'</b>週（服務 '+fmt(P.days)+' 天）。';
+  document.getElementById('intro').innerHTML='預計服務自 '+esc(roc(DC.start))+' 至 '+esc(roc(DC.end))+'，辦理<b>'+fmt(P.persons)+'</b>人，<b>'+fmt(fullD())+'</b>全日<b>'+fmt(halfD())+'</b>半日（每週<b>'+fmt(slotsWeek())+'</b>時段），預計 '+y+' 年辦理<b>'+fmt(P.weeks)+'</b>週（服務 '+fmt(P.days)+' 天）。';
+  const ss=document.getElementById('slot-sum'),over=num(P.full)>5||num(P.full)+num(P.half)>5||num(P.full)<0||num(P.half)<0;
+  ss.className='slot-sum'+(over?' bad':'');
+  ss.textContent=(over?'⚠️ 全日＋半日的天數合計最多 5 天（週一至週五），已自動以 '+fmt(fullD())+' 天全日、'+fmt(halfD())+' 天半日計算。':'')
+    +'每週服務時段＝ '+fmt(fullD())+' 天 × 2 時段 ＋ '+fmt(halfD())+' 天 × 1 時段 ＝ '+fmt(slotsWeek())+' 時段'+(slotsWeek()===10?'（符合須知「每週 5 全日、共 10 時段」）':'');
   renderCheck(g);
 }
 
