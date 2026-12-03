@@ -227,7 +227,7 @@ const CAL=window.OfficeCalendar;
 
 // 表格：key、標題、欄位格式
 const NEED=['need','經費需求表','need'];
-const EST=[['svc','一、失智據點服務費','svc'],['cg','（二）認知促進模組','std'],['hr','（三）人事費','std'],['op','（四）業務費','std'],['ad','（五）管理費','std']];
+const EST=[['svc','一、失智據點服務費','svc'],['cg','（二）認知促進模組','std'],['hr','（三）人事費','std'],['op','（四）業務費','std'],['ad','（五）管理費','std'],['eq','（六）設備費（單價 1 萬元以上，需經衛生局認可）','std']];
 const COLS={
   need:[['item','項目'],['price','單價',110],['qty','數量',150],['amt','小計',130],['note','說明']],
   svc:[['item','項目'],['price','單價',100],['qty','人次',100],['qty2','週數',80],['amt','預估經費(元)',130],['note','說明']],
@@ -497,6 +497,10 @@ const PRESETS={
     ['電費（依月數自動）',()=>[R('ad','電費','月',450,0,'費用非失智單位單獨使用者，核銷時提供計算方式及檢附【分攤表】',{qa:'months'})]],
     ['二代健保補充保費（依年終自動）',()=>[R('ad','二代健保補充保費','批',0,1,'',{pa:'nhi',na:1})]],
     ['加班費（依月數自動）',()=>[R('ad','加班費','月',1000,0,'依失智照護計畫經費編列基準及使用範圍編列計畫人員加班費',{qa:'months'})]]
+  ],
+  eq:[
+    ['筆記型電腦 Laptop',()=>[R('eq','筆記型電腦 Laptop','台',30000,1,'個案資料登錄、核銷報表製作與課程簡報播放使用；購置後列財產並黏貼財產標籤')]],
+    ['移動式投影機 Portable Projector',()=>[R('eq','移動式投影機 Portable Projector','台',15000,1,'認知促進與懷舊課程影片播放使用；購置後列財產並黏貼財產標籤')]]
   ]
 };
 const tN=()=>Math.max(1,num(S.p.terms)||1);
@@ -590,8 +594,9 @@ function renderCheck(g){
   const L=[],li=(t,c)=>L.push('<li'+(c?' class="'+c+'"':'')+'>'+t+'</li>');
   const est=g.svc+g.cg,need=g.need;
   li('經費需求表合計 '+fmt(need)+' 元；經費概算表總計 '+fmt(est)+' 元'+(need===est?'，兩表一致。':'，相差 '+fmt(Math.abs(need-est))+' 元，請核對。'),need===est?'':'bad');
-  const spend=g.hr+g.op+g.ad,d=g.svc-spend;
-  li('人事 '+fmt(g.hr)+' ＋ 業務 '+fmt(g.op)+' ＋ 管理 '+fmt(g.ad)+' ＝ '+fmt(spend)+' 元，由「一、失智據點服務費」'+fmt(g.svc)+' 元支應：'+(d<0?'不足 '+fmt(-d)+' 元，需自籌。':'結餘 '+fmt(d)+' 元。'),d<0?'bad':'');
+  const spend=g.hr+g.op+g.ad+(g.eq||0),d=g.svc-spend;
+  li('人事 '+fmt(g.hr)+' ＋ 業務 '+fmt(g.op)+' ＋ 管理 '+fmt(g.ad)+(g.eq?' ＋ 設備 '+fmt(g.eq):'')+' ＝ '+fmt(spend)+' 元，由「一、失智據點服務費」'+fmt(g.svc)+' 元支應：'+(d<0?'不足 '+fmt(-d)+' 元，需自籌。':'結餘 '+fmt(d)+' 元。'),d<0?'bad':'');
+  if(g.eq)li('設備費 '+fmt(g.eq)+' 元：須在計畫書寫明用途與需求原因，經衛生局認可後才能編列；購置後要列財產、貼財產標籤，5 年內不得重複申請相同品項，營運未滿 3 年停辦須按比例繳回。','info');
   const T=Math.min(num(S.p.terms),3),cap=T*36000;
   li('認知促進模組小計 '+fmt(g.cg)+' 元；上限 '+T+' 期 × 36,000 ＝ '+fmt(cap)+' 元'+(num(S.p.terms)>3?'（每年最多 3 期）':'')+(g.cg>cap?'，超出 '+fmt(g.cg-cap)+' 元。':'，未超出。'),g.cg>cap?'bad':'');
   const sr=S.rows.find(r=>r.sec==='svc'&&r.qa==='visits')||S.rows.find(r=>r.sec==='svc');
