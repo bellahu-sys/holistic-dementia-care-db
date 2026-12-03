@@ -48,6 +48,7 @@ window.LZ_REGISTRY = {
     weekly:   { file: '四季週課表總覽.html', desc: '依 08:30–16:30 作息與週一至週五架構，規劃 Q1–Q4 每季（3個月）主題與詳細課程內容，即時同步雲端。', badge: '四季主題・週課表架構', hot: true },
     calendar: { file: '年度課程安排行事曆.html', desc: '1–12 月跨月拖曳排課、上午／下午認知促進常態課一鍵鋪設、調課停課、右鍵貼上，以及各計畫排定日期總覽與一鍵複製。', badge: '課程安排' },
     budget:   { file: '經費預算表.html', desc: '依申請書格式估算人事費、業務費、管理費與認知促進模組經費，修改後自動存入雲端，並記錄修改人員。', badge: '申請用・雲端即時儲存' },
+    actual:   { file: '經費實支.html', desc: '記錄人事費、業務費、管理費與認知促進模組的實際支出，修改後自動存入雲端，並記錄修改人員。', badge: '實支・雲端即時儲存' },
     equip:    { file: '設備材料.html', desc: '列出設備費（≥1萬元）與材料費（＜1萬元），標記優先購買等級並勾選列入計算，即時同步雲端。', badge: '採購試算・雲端即時儲存' },
     capacity: { file: '服務量能記錄.html', desc: '每日登錄各時段出席人次，依 115 年須知自動試算服務費與照顧者課程費，並控管每月可動用的業務費。', badge: '服務費試算・雲端即時儲存', hot: true },
   },
@@ -80,6 +81,7 @@ window.LZ_REGISTRY = {
       key: 'fund', title: '五、經費與核銷', short: '經費與核銷', tag: '玫瑰酒紅專區',
       tabs: [ { key: 'main', title: '', items: [
         'budget',
+        'actual',
         'equip',
         'capacity',
       ] } ]
