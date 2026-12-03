@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="office-calendar.js"></script>
 <style>
-:root{--bg:#f5f6f4;--fg:#1f2a24;--mut:#6b756e;--line:#d9ddd8;--acc:#2f6b4f;--card:#fff;--lnk:#e6f2eb}
+:root{--bg:#f5f6f4;--fg:#1f2a24;--mut:#4b5563;--line:#d9ddd8;--acc:#2f6b4f;--card:#fff;--lnk:#e6f2eb}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--fg)}
 header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:var(--lz-nav-h,0px);z-index:5}
@@ -92,9 +92,44 @@ small.warn{color:#b3261e}
 .rule-ref{background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:9px 12px;margin-top:10px;font-size:12.5px;color:#78350f;line-height:1.55}
 .rule-ref summary{cursor:pointer;font-weight:700}
 
+/* ===== 版面：經費實支用綠色系（經費預算表為深藍色系），字級放大 ===== */
+:root{--acc-dk:#1f4d38;--head:#e3f1e9}
+body{font-size:16px;color:#14211a}
+header{background:var(--acc-dk);border-bottom:0;box-shadow:0 2px 6px rgba(15,23,42,.18)}
+.bar h1{font-size:19px;color:#fff;letter-spacing:1px}
+.bar nav a{color:#d1fae5;font-weight:600}
+.bar nav a:hover{color:#fff;text-decoration:underline}
+#st{font-weight:600}
+section,.panel{border-top:4px solid var(--acc);box-shadow:0 2px 8px rgba(47,107,79,.07)}
+h2{font-size:18px;color:var(--acc-dk);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:12px}
+label{font-size:14.5px;color:#1e293b;font-weight:600}
+input,select{font-size:16px;padding:7px 9px;border-color:#b7c4bc;color:#0f172a}
+input:focus,select:focus{outline:2px solid #86c9a5;outline-offset:0;border-color:var(--acc)}
+.step-h b{font-size:16px;color:var(--acc-dk)}
+.step-h small,.note{font-size:14px;color:var(--mut)}
+th{font-size:14.5px;background:var(--head);color:var(--acc-dk)}
+td{font-size:15px}
+button{font-size:15px}
+button.sm{font-size:14px}
+.sum b{font-size:22px;color:var(--acc-dk)}
+.sum div{font-size:15px}
+small{font-size:14px}
+.mcard{font-size:14px}
+.mcard-sub{font-size:13.5px}
+.hol{font-size:13px}
+.ex-bar{font-size:14px}
+.formula-row{font-size:15px}
+.formula-row .f-math{font-size:14.5px;color:#374151}
+.formula-row .f-sub{font-size:13.5px}
+.f-group{font-size:15.5px}
+.alert-safe,.alert-danger{font-size:15px}
+.rule-ref{font-size:14px}
+.oc-bar{font-size:14px!important}
+@media print{header{background:#fff}.bar h1{color:#000}section,.panel{border-top:0;box-shadow:none}h2{border:0}}
 @media print{.pvn{display:block}header,.act,.noprint,.ord-col{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.d{display:none}.step{border:0;padding:0}}
 @media(max-width:600px){main{padding:8px}}
 </style>
+<link rel="stylesheet" href="readable.css">
 <script src="pages.js"></script>
 <script src="nav.js" defer></script>
 </head>
@@ -258,7 +293,7 @@ function defaults(){
 const PVK='dementia_budget_plan';
 let planName='版本 1',plans=[];
 let S,planId=null,snap={},timer=null,busy=false,again=false;
-const st=(t,bad)=>{const el=document.getElementById('st');el.textContent=t;el.style.color=bad?'#b3261e':'#6b756e';};
+const st=(t,bad)=>{const el=document.getElementById('st');el.textContent=t;el.style.color=bad?'#fecaca':'#d1fae5';};
 
 // 照常服務的國定假日（_open）與試算單價、BPSD（_calc）一起存在 extra_days，不必新增資料庫欄位
 const extraDb=()=>Object.assign({},DC.extra,{_open:DC.open||{},_calc:{rate:num(S.ac.rate)||310,bpsd:num(S.ac.bpsd),mMan:S.ac.mMan?1:0,dMan:S.ac.dMan?1:0}});

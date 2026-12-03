@@ -139,7 +139,7 @@
       padding: 1px 6px; border-radius: 10px; font-weight: bold;
     }
     .token-meta { font-size: 0.8rem; color: #334155; margin-top: 3px; }
-    .token-actual { font-size: 0.76rem; color: #94a3b8; margin-top: 1px; }
+    .token-actual { font-size: 0.76rem; color: #64748b; margin-top: 1px; }
     .token-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .token-mini-btn {
       background: #fff; border: 1px solid #cbd5e1; color: #334155;
@@ -147,7 +147,7 @@
     }
     .token-mini-btn:hover { background: #e2e8f0; }
     .token-del {
-      background: none; border: none; color: #94a3b8; font-weight: bold;
+      background: none; border: none; color: #64748b; font-weight: bold;
       cursor: pointer; font-size: 0.95rem; padding: 0 3px;
     }
     .token-del:hover { color: #dc2626; }
@@ -396,7 +396,7 @@
       padding: 1px 5px; border-radius: 4px; font-weight: bold;
     }
     .add-day-btn {
-      background: none; border: 1px solid transparent; color: #94a3b8;
+      background: none; border: 1px solid transparent; color: #64748b;
       border-radius: 4px; cursor: pointer; font-size: 0.82rem; padding: 0 4px;
     }
     .calendar-grid td:hover .add-day-btn { color: var(--primary); border-color: #cbd5e1; }
@@ -463,7 +463,7 @@
     #pasteCtxMenu .ctx-item:hover { background: #ecfdf5; color: #166534; }
     #pasteCtxMenu .ctx-item.ctx-danger { color: #b91c1c; }
     #pasteCtxMenu .ctx-item.ctx-danger:hover { background: #fef2f2; color: #991b1b; }
-    #pasteCtxMenu .ctx-item.ctx-muted { font-weight: normal; color: #64748b; border-top: 1px solid #e2e8f0; }
+    #pasteCtxMenu .ctx-item.ctx-muted { font-weight: normal; color: #475569; border-top: 1px solid #e2e8f0; }
     #pasteBar {
       position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 9000;
       display: none; align-items: center; gap: 12px; max-width: 92vw;
@@ -491,7 +491,7 @@
       font-size: 0.78rem; font-weight: bold; color: #1e3a8a; margin-top: 2px;
     }
     .chip-actual-time {
-      font-size: 0.73rem; color: #94a3b8; margin-top: 1px;
+      font-size: 0.73rem; color: #64748b; margin-top: 1px;
     }
     .chip-instructor {
       font-size: 0.74rem; color: #475569; margin-top: 1px;
@@ -541,14 +541,14 @@
     }
     .tool-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .tool-row + .tool-row { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e8f0; }
-    .tool-label { width: 100%; font-size: 0.78rem; font-weight: bold; color: #64748b; }
+    .tool-label { width: 100%; font-size: 0.78rem; font-weight: bold; color: #475569; }
     .tool-row.danger .tool-label { color: #b91c1c; }
     details.summary-fold { margin-top: 14px; border: 1px solid #99f6e4; border-radius: 8px; background: #f0fdfa; }
     details.summary-fold > summary { cursor: pointer; padding: 9px 14px; font-weight: bold; color: #115e59; font-size: 0.95rem; }
     details.summary-fold[open] > summary { border-bottom: 1px solid #99f6e4; }
     details.summary-fold .summary-top-box { border: none; margin: 0; background: transparent; }
     details.summary-fold .summary-top-title { display: none; }
-    .calendar-grid td.weekend-cell .day-num { color: #64748b; }
+    .calendar-grid td.weekend-cell .day-num { color: #475569; }
     .calendar-grid td.holiday-cell .day-num { color: #b91c1c; }
     .calendar-grid td.today-cell { background: #fffbeb; box-shadow: inset 0 0 0 2px #f59e0b; }
     .calendar-grid td.today-cell .day-num { background: #f59e0b; color: #fff; border-radius: 999px; padding: 1px 8px; }
@@ -575,7 +575,7 @@
       display: flex; flex-direction: column; gap: 2px;
     }
     .sum-item-title { font-size: 0.82rem; line-height: 1.3; }
-    .sum-item-title .muted { color: #64748b; font-size: 0.74rem; }
+    .sum-item-title .muted { color: #475569; font-size: 0.74rem; }
     .sum-item-dates {
       font-size: 0.8rem; font-weight: bold; color: #0f172a; line-height: 1.35; cursor: pointer;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -606,23 +606,23 @@
     .f-check { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; color: #475569; margin: 4px 0 9px 0; cursor: pointer; }
     .btn-block { width: 100%; }
     .btn-sm { padding: 5px 10px !important; font-size: 0.82rem; }
-    .dock-hint { font-size: 0.78rem; color: #64748b; margin-bottom: 8px; }
+    .dock-hint { font-size: 0.78rem; color: #475569; margin-bottom: 8px; }
     .dock-more { margin-top: 10px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 7px; padding: 6px 9px; }
     .dock-more > summary { cursor: pointer; font-size: 0.84rem; font-weight: bold; color: #92400e; }
     .dock-more[open] > summary { margin-bottom: 8px; }
     .color-input { width: 30px; height: 26px; padding: 1px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer; }
     .color-swatch { width: 18px; height: 18px; }
-    .care-hint { font-size: 0.8rem; color: #64748b; margin: -6px 0 10px 0; line-height: 1.5; }
+    .care-hint { font-size: 0.8rem; color: #475569; margin: -6px 0 10px 0; line-height: 1.5; }
     .care-day { display: flex; flex-direction: column; gap: 4px; }
-    .care-part { font-size: 0.78rem; color: #64748b; font-weight: normal; }
+    .care-part { font-size: 0.78rem; color: #475569; font-weight: normal; }
     .care-grid { display: grid; grid-template-columns: 56px 1.4fr 1fr 110px 110px 56px; gap: 6px; align-items: center; background: #f8fafc; padding: 7px 8px; border-radius: 6px; border: 1px solid #cbd5e1; }
     .care-grid-head { background: transparent; border: none; padding: 0 8px; font-size: 0.78rem; font-weight: bold; color: #475569; }
     .care-grid input { padding: 6px 8px !important; font-size: 0.86rem !important; }
     .care-grid input.care-reimburse { color: #1e3a8a; font-weight: bold; }
-    .care-grid input.care-actual { color: #64748b; }
+    .care-grid input.care-actual { color: #475569; }
     .oneoff-box { margin: 4px 0 8px 0; padding: 8px; border: 1.5px dashed #f59e0b; border-radius: 7px; background: #fff; text-align: center; }
     .oneoff-chip { max-width: 100%; justify-content: center; font-size: 0.86rem; padding: 6px 12px; }
-    .oneoff-chip.is-empty { cursor: not-allowed; color: #94a3b8; }
+    .oneoff-chip.is-empty { cursor: not-allowed; color: #64748b; }
     .oneoff-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .oneoff-hint { font-size: 0.75rem; color: #92400e; margin-top: 4px; }
 
@@ -631,7 +631,7 @@
     .cal-title-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .panel h3.cal-title { margin: 0; border: none; padding: 0; font-size: 1.12rem; }
     .year-select { width: auto !important; font-weight: bold; padding: 5px 8px !important; }
-    .sync-status { font-size: 0.8rem; color: #64748b !important; font-weight: normal; }
+    .sync-status { font-size: 0.8rem; color: #475569 !important; font-weight: normal; }
     .cal-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .action-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px 0; }
     #noInstBanner { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -643,7 +643,7 @@
     .action-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .action-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
     #recurringStrip { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    #recurringStrip .rc-lbl { font-size: 0.78rem; font-weight: bold; color: #64748b; }
+    #recurringStrip .rc-lbl { font-size: 0.78rem; font-weight: bold; color: #475569; }
     .rc-chip { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: bold; text-decoration: none; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; white-space: nowrap; }
     .rc-chip:hover { filter: brightness(0.96); }
     .rc-chip.rc-done { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
@@ -660,7 +660,7 @@
     .course-chip.is-cancelled { background: #f1f5f9 !important; border-left-color: #94a3b8 !important; outline: 1.5px dashed #94a3b8; outline-offset: 0; cursor: pointer; }
     .course-chip.is-cancelled .chip-title, .course-chip.is-cancelled .chip-topic,
     .course-chip.is-cancelled .chip-reimburse-time, .course-chip.is-cancelled .chip-actual-time,
-    .course-chip.is-cancelled .chip-instructor { color: #94a3b8; text-decoration: line-through; }
+    .course-chip.is-cancelled .chip-instructor { color: #64748b; text-decoration: line-through; }
     .chip-cancel-badge { display: inline-block; font-size: 0.7rem; font-weight: bold; padding: 0 5px; border-radius: 3px; background: #475569; color: #fff; margin-right: 3px; }
     .chip-cancel-reason { font-size: 0.74rem; font-weight: bold; color: #b91c1c; margin-top: 2px; }
     .course-chip.is-swapped { outline: 2px dashed #f97316; outline-offset: 0; }
@@ -711,6 +711,7 @@
     }
 
   </style>
+<link rel="stylesheet" href="readable.css">
   <script src="nav.js" defer></script>
 </head>
 <body>
@@ -1402,7 +1403,7 @@
     });
 
     if (visibleBlocks.length === 0) {
-      pool.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:0.83rem; padding:16px 8px; border:1px dashed #cbd5e1; border-radius:6px;">目前無待排積木，請於上方輸入課程後產生。</div>';
+      pool.innerHTML = '<div style="text-align:center; color:#64748b; font-size:0.83rem; padding:16px 8px; border:1px dashed #cbd5e1; border-radius:6px;">目前無待排積木，請於上方輸入課程後產生。</div>';
       return;
     }
 
@@ -1715,7 +1716,7 @@
     const pool = document.getElementById('reminderPool');
     if (!pool) return;
     if (reminderBlocks.length === 0) {
-      pool.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:0.82rem; padding:12px 8px; border:1px dashed #cbd5e1; border-radius:6px;">尚無提醒積木，可於上方輸入並自訂色彩新增。</div>';
+      pool.innerHTML = '<div style="text-align:center; color:#64748b; font-size:0.82rem; padding:12px 8px; border:1px dashed #cbd5e1; border-radius:6px;">尚無提醒積木，可於上方輸入並自訂色彩新增。</div>';
       return;
     }
     pool.innerHTML = reminderBlocks.map(r => `
@@ -2291,7 +2292,7 @@
       daysEl.innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => `<label style="margin-right:6px; cursor:pointer;"><input type="checkbox" ${assignState.days[d] ? 'checked' : ''} onchange="onAssignDayToggle(${d}, this.checked)">${WEEK_LABELS[d]}</label>`).join('');
     }
     if (list.length === 0) {
-      listEl.innerHTML = '<div style="padding:16px; text-align:center; color:#64748b;">沒有符合條件、尚未指派講師的課程</div>';
+      listEl.innerHTML = '<div style="padding:16px; text-align:center; color:#475569;">沒有符合條件、尚未指派講師的課程</div>';
     } else {
       listEl.innerHTML = list.map(c => {
         const p = c.course_date.split('-').map(Number);
@@ -2301,8 +2302,8 @@
           <span style="min-width:92px; font-weight:bold;">${p[1]}/${p[2]}（${WEEK_LABELS[dow]}）</span>
           <span style="color:#475569;">${escapeHtml(c.plan_type || '')}</span>
           <span>${escapeHtml(String(c.course_name || '').replace('｜', ' - '))}</span>
-          <span style="color:#64748b;">${escapeHtml(c.time_slot || '')}</span>
-          ${c.instructor_name ? `<span style="margin-left:auto; color:#64748b;">目前：${escapeHtml(c.instructor_name)}</span>` : ''}
+          <span style="color:#475569;">${escapeHtml(c.time_slot || '')}</span>
+          ${c.instructor_name ? `<span style="margin-left:auto; color:#475569;">目前：${escapeHtml(c.instructor_name)}</span>` : ''}
         </label>`;
       }).join('');
     }
@@ -2907,7 +2908,7 @@
 
     if (filtered.length === 0) {
       lastSummaryGroups = [];
-      container.innerHTML = '<div style="padding:10px; text-align:center; color:#64748b; font-size:0.88rem;">目前篩選條件下尚無排定課程。</div>';
+      container.innerHTML = '<div style="padding:10px; text-align:center; color:#475569; font-size:0.88rem;">目前篩選條件下尚無排定課程。</div>';
       return;
     }
 

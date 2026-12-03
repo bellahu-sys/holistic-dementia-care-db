@@ -1,0 +1,20 @@
+/* =====================================================================
+   readable.css　全站字體易讀設定（所有頁面共用）
+   用法：每一頁在自己的 <style> 之後、nav.js 之前加入
+         <link rel="stylesheet" href="readable.css">
+   字體規範（新增頁面請依此設計）：
+     1. 內文 16px 起；表格內容 15px 起；說明、提示等小字最小 14px（約 0.78rem）
+     2. 欄位名稱用深色粗體（#1e293b，粗體），不用淺灰
+     3. 說明文字顏色不淺於 #475569；淺灰 #94a3b8 只用在框線，不用在文字
+     4. 輸入框文字 16px，內距足夠，點選時有明顯外框
+     5. 每頁可用不同主色區分，但文字與背景要有足夠對比
+   以 rem 設定大小的頁面，字級會跟著下方 html 字級一起放大
+   ===================================================================== */
+html{font-size:18px;-webkit-text-size-adjust:100%}
+body{line-height:1.55}
+/* 按鈕、輸入框沒有另外指定字級時，跟內文一樣大（:where 不會蓋掉各頁自己的設定） */
+:where(button,input,select,textarea){font-size:inherit;font-family:inherit}
+input,select,textarea{color:#0f172a}
+input::placeholder,textarea::placeholder{color:#64748b}
+@media (max-width:760px){html{font-size:17px}}
+@media print{html{font-size:16px}}

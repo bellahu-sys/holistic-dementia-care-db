@@ -128,7 +128,7 @@
     '#lz-nav .lz-item.right>.lz-dd{left:auto;right:0}',
     '#lz-nav .lz-col{min-width:210px;padding:0 0 2px 0}',
     '#lz-nav .lz-col+.lz-col{border-left:1px solid #e2e8f0}',
-    '#lz-nav .lz-title{font-size:.78rem;color:#64748b;padding:5px 15px 3px 15px;font-weight:bold;background:#f8fafc}',
+    '#lz-nav .lz-title{font-size:.78rem;color:#475569;padding:5px 15px 3px 15px;font-weight:bold;background:#f8fafc}',
     '#lz-nav .lz-dd a{display:block;padding:8px 15px;color:#1e293b;text-decoration:none;font-size:.92rem;border-bottom:1px solid #f1f5f9;white-space:nowrap}',
     '#lz-nav .lz-dd a:hover{background:#f0fdfa;color:#2c5e4f;font-weight:bold}',
     '#lz-nav .lz-dd a.cur{color:#2c5e4f;font-weight:bold;background:#ecfdf5}',
