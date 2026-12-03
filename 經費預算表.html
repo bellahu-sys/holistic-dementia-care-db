@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="office-calendar.js"></script>
 <style>
-:root{--bg:#f5f6f4;--fg:#1f2a24;--mut:#6b756e;--line:#d9ddd8;--acc:#2f6b4f;--card:#fff;--lnk:#e6f2eb;--head:#dfeaf5}
+:root{--bg:#eef3fb;--fg:#0f172a;--mut:#475569;--line:#c7d3e6;--acc:#1e40af;--acc-dk:#1e3a8a;--card:#fff;--lnk:#e0ebff;--head:#dbe7fb}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--fg)}
 header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:var(--lz-nav-h,0px);z-index:5}
@@ -57,17 +57,17 @@ small{color:var(--mut)}
 .step-h b{font-size:14.5px;color:var(--acc)}
 .step .grid label{display:flex;flex-direction:column;justify-content:space-between;gap:3px;height:100%}
 .step-h small{flex:1 1 300px}
-.badge{background:var(--lnk);color:var(--acc);font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid #a7d7be;font-size:14px}
+.badge{background:var(--lnk);color:var(--acc);font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid #93b4f5;font-size:15px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
 .mcard{background:#fff;border:1px solid var(--line);border-radius:5px;padding:7px 9px;font-size:13px}
 .mcard-top{display:flex;justify-content:space-between;align-items:center;font-weight:600;color:var(--fg)}
 .mcard-top span{color:var(--acc)}
 .mcard-sub{font-size:12px;color:var(--mut);margin-top:4px;line-height:1.5;display:flex;flex-wrap:wrap;gap:4px}
 .hol{display:inline-block;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;border-radius:4px;padding:0 6px;cursor:pointer;font-size:12px}
-.hol.open{border-color:#a7d7be;background:var(--lnk);color:var(--acc)}
+.hol.open{border-color:#93b4f5;background:var(--lnk);color:var(--acc)}
 .hol.cus{border-color:#fde68a;background:#fffbeb;color:#92400e;cursor:default}
 .hol.mk{border-color:#bfdbfe;background:#eff6ff;color:#1e40af}
-.hol.mk.open{border-color:#a7d7be;background:var(--lnk);color:var(--acc)}
+.hol.mk.open{border-color:#93b4f5;background:var(--lnk);color:var(--acc)}
 .mcard.miss{border-color:#fca5a5;background:#fef2f2}
 .mcard-sub.warn{color:#b3261e;font-weight:600}
 .cal-warn{display:none;background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;padding:7px 11px;border-radius:6px;font-size:13.5px;font-weight:700;margin-bottom:8px}
@@ -86,6 +86,37 @@ small{color:var(--mut)}
 .chk li.bad{border-color:#fca5a5;background:#fef2f2;color:#991b1b;font-weight:600}
 .chk li.info{border-color:#fde68a;background:#fffbeb;color:#78350f}
 
+/* ===== 版面：經費預算表用深藍色系（經費實支為綠色系），字級放大 ===== */
+body{font-size:16px}
+header{background:var(--acc-dk);border-bottom:0;box-shadow:0 2px 6px rgba(15,23,42,.18)}
+.bar h1{font-size:19px;color:#fff;letter-spacing:1px}
+.bar nav a{color:#dbeafe;font-weight:600}
+.bar nav a:hover{color:#fff;text-decoration:underline}
+#st{font-weight:600}
+section,.panel{border-color:var(--line);border-top:4px solid var(--acc);box-shadow:0 2px 8px rgba(30,64,175,.06)}
+h2{font-size:18px;color:var(--acc-dk);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:12px}
+h3{font-size:16px;color:var(--acc-dk);background:var(--head);border-color:var(--line)}
+label{font-size:14.5px;color:#1e293b;font-weight:600}
+input,select{font-size:16px;padding:7px 9px;border-color:#b6c4da;color:#0f172a}
+input:focus,select:focus{outline:2px solid #93b4f5;outline-offset:0;border-color:var(--acc)}
+.step{background:#f8fbff;border-color:var(--line)}
+.step-h b{font-size:16px;color:var(--acc-dk)}
+.step-h small,.note{font-size:14px;color:var(--mut)}
+th{font-size:14.5px;background:#e8effb;color:var(--acc-dk)}
+td{font-size:15px}
+tr.sub td{background:#f3f7fe}
+tr.tot td{background:#fff4d6}
+button{font-size:15px}
+button.sm{font-size:14px}
+.mcard{font-size:14px;border-color:var(--line)}
+.mcard-sub{font-size:13.5px}
+.hol{font-size:13px}
+.ex-bar{font-size:14px}
+.intro{font-size:16.5px}
+.slot-sum{font-size:15px}
+.chk li{font-size:15px}
+.oc-bar{font-size:14px!important}
+@media print{header{background:#fff}.bar h1{color:#000}section,.panel{border-top:0;box-shadow:none}h2{border:0}}
 @media print{.pvn{display:block}header,.act,.noprint,.ord-col,.d{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.step{border:0;padding:0}.lk{background:transparent}}
 @media(max-width:600px){main{padding:8px}}
 </style>
@@ -144,7 +175,7 @@ small{color:var(--mut)}
   </div>
 </div>
 <div class="step">
-  <div class="step-h"><b>辦理規模</b><small>淺綠底色的格子是自動連動的數字；直接修改就改成手動輸入，清空格子就恢復自動。</small></div>
+  <div class="step-h"><b>辦理規模</b><small>淺藍底色的格子是自動連動的數字；直接修改就改成手動輸入，清空格子就恢復自動。</small></div>
   <div class="grid">
     <div><label>辦理人數（每時段）<input class="n" type="number" step="1" min="0" data-p="persons"></label></div>
     <div><label>每週開全日的天數（上、下午都開，最多 5 天）<input class="n" type="number" step="1" min="0" max="5" data-p="full"></label></div>
@@ -241,7 +272,7 @@ function defaults(){
 }
 let planName='版本 1',plans=[];
 let S,planId=null,snap={},timer=null,busy=false,again=false;
-const st=(t,bad)=>{const el=document.getElementById('st');el.textContent=t;el.style.color=bad?'#b3261e':'#6b756e';};
+const st=(t,bad)=>{const el=document.getElementById('st');el.textContent=t;el.style.color=bad?'#fecaca':'#dbeafe';};
 
 /* ==================== 雲端儲存 ==================== */
 const planDb=()=>({id:planId,name:planName,course_start:DC.start||null,course_end:DC.end||null,
