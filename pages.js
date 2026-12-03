@@ -1,0 +1,180 @@
+/*
+ * 全人關懷失智社區服務據點 雲端系統：頁面清單（全站唯一的名稱／說明／顏色／分區來源）
+ * （與老庄社區據點系統同一套寫法）
+ *
+ * 要改標籤、說明、顏色、頁面歸屬或新增頁面，只要改這個檔案：
+ *   首頁卡片、上方導覽列下拉選單、第二列快速切換列，都會自動跟著變。
+ *
+ * 零、site    ：系統名稱、瀏覽器暫存前綴（與老庄分開，避免同網域互相干擾）
+ * 一、colors  ：各區塊的顏色（首頁區塊與快速切換列共用）
+ * 二、pages   ：每一頁的檔名與說明
+ *                file  = 真實檔名
+ *                name  = 頁面名稱，一律等於檔名（不含 .html）；首頁卡片、導覽列、
+ *                        頁面大標題、瀏覽器分頁都用這個名稱，請勿另取別名
+ *                desc／badge = 首頁卡片說明與標籤
+ * 三、sections：首頁區塊與分頁，決定首頁卡片排列，也決定導覽列下拉選單內容
+ *                項目可寫頁面代號，或 { page: '代號', desc/badge: '此處專用文字' } 覆寫說明（名稱不可覆寫）
+ *                navHide: true 的分頁不會出現在導覽列（只是首頁的篩選檢視）
+ *                plan：此區還沒有頁面時，首頁顯示的規劃說明
+ * 四、quick   ：第二列快速切換列的分組（from 指定來源區塊或分頁，名稱自動帶入）
+ *
+ * 新增頁面的步驟：
+ *   1. 在 pages 加一行（代號: { file, desc, badge }）
+ *   2. 把代號放進 sections 對應區塊的 items
+ *   3. 新頁面 </head> 前加入：<script src="pages.js"></script> 與 <script src="nav.js" defer></script>
+ */
+window.LZ_REGISTRY = {
+
+  /* ===== 零、系統設定 ===== */
+  site: {
+    brand: '全人關懷失智社區服務據點 ｜ 雲端系統',
+    storePrefix: 'hd',        // 瀏覽器暫存名稱前綴
+    reminders: false,         // 共用提醒中心（reminders.js）尚未建立，先不顯示「提醒」按鈕
+    logout: true              // 導覽列顯示「登出」（本系統使用帳號密碼登入）
+  },
+
+  /* ===== 一、六個區塊的顏色 ===== */
+  colors: {
+    case:    { main: '#0f766e', dark: '#115e59', bg: '#f0fdfa', border: '#99f6e4', badgeBg: '#ccfbf1', badgeText: '#0f766e', hotBg: '#f0fdfa', hotBorder: '#5eead4', tint: '#fafffe' },
+    service: { main: '#b45309', dark: '#92400e', bg: '#fffbeb', border: '#fde68a', badgeBg: '#fef3c7', badgeText: '#92400e', hotBg: '#fffbeb', hotBorder: '#fcd34d', tint: '#fffefa' },
+    course:  { main: '#4338ca', dark: '#3730a3', bg: '#eef2ff', border: '#c7d2fe', badgeBg: '#e0e7ff', badgeText: '#3730a3', hotBg: '#eef2ff', hotBorder: '#a5b4fc', tint: '#fcfdff' },
+    staff:   { main: '#0284c7', dark: '#0369a1', bg: '#f0f9ff', border: '#bae6fd', badgeBg: '#e0f2fe', badgeText: '#0369a1', hotBg: '#f0f9ff', hotBorder: '#7dd3fc', tint: '#fafeff' },
+    fund:    { main: '#be123c', dark: '#9f1239', bg: '#fff1f2', border: '#fecdd3', badgeBg: '#ffe4e6', badgeText: '#9f1239', hotBg: '#fff1f2', hotBorder: '#fda4af', tint: '#fffcfd' },
+    system:  { main: '#475569', dark: '#334155', bg: '#f1f5f9', border: '#cbd5e1', badgeBg: '#e2e8f0', badgeText: '#334155', hotBg: '#f1f5f9', hotBorder: '#94a3b8', tint: '#fcfdfe' },
+  },
+
+  /* ===== 二、每一頁的名稱與說明 ===== */
+  pages: {
+    weekly:   { file: '四季週課表總覽.html', desc: '依 08:30–16:30 作息與週一至週五架構，規劃 Q1–Q4 每季（3個月）主題與詳細課程內容，即時同步雲端。', badge: '四季主題・週課表架構', hot: true },
+    calendar: { file: '年度課程安排行事曆.html', desc: '1–12 月跨月拖曳排課、上午／下午認知促進常態課一鍵鋪設、調課停課、右鍵貼上，以及各計畫排定日期總覽與一鍵複製。', badge: '課程安排' },
+    budget:   { file: '經費預算表.html', desc: '依申請書格式估算人事費、業務費、管理費與認知促進模組經費，修改後自動存入雲端，並記錄修改人員。', badge: '申請用・雲端即時儲存' },
+    equip:    { file: '設備材料.html', desc: '列出設備費（≥1萬元）與材料費（＜1萬元），標記優先購買等級並勾選列入計算，即時同步雲端。', badge: '採購試算・雲端即時儲存' },
+    capacity: { file: '服務量能記錄.html', desc: '每日登錄各時段出席人次，依 115 年須知自動試算服務費與照顧者課程費，並控管每月可動用的業務費。', badge: '服務費試算・雲端即時儲存', hot: true },
+  },
+
+  /* ===== 三、首頁區塊與分頁（也是導覽列下拉選單的來源） ===== */
+  sections: [
+    {
+      key: 'case', title: '一、個案與照顧者', short: '個案與照顧者', tag: '翡翠綠專區',
+      plan: '個案基本資料、失智程度與評估結果、照顧者資料、轉介與追蹤。',
+      tabs: [ { key: 'main', title: '', items: [] } ]
+    },
+    {
+      key: 'service', title: '二、服務與評估記錄', short: '服務與評估記錄', tag: '琥珀橘專區',
+      plan: '每日服務與出席、電話問安、健康管理、前後測評估、安全看視與事件記錄。',
+      tabs: [ { key: 'main', title: '', items: [] } ]
+    },
+    {
+      key: 'course', title: '三、課程與活動', short: '課程與活動', tag: '靛紫藍專區',
+      tabs: [ { key: 'main', title: '', items: [
+        'calendar',
+        'weekly',
+      ] } ]
+    },
+    {
+      key: 'staff', title: '四、人員與志工', short: '人員與志工', tag: '天青藍專區',
+      plan: '工作人員、志工、講師資料與出勤時數。',
+      tabs: [ { key: 'main', title: '', items: [] } ]
+    },
+    {
+      key: 'fund', title: '五、經費與核銷', short: '經費與核銷', tag: '玫瑰酒紅專區',
+      tabs: [ { key: 'main', title: '', items: [
+        'budget',
+        'equip',
+        'capacity',
+      ] } ]
+    },
+    {
+      key: 'system', title: '六、報表與系統', short: '報表與系統', tag: '石板灰專區',
+      plan: '政府報表、統計分析、資料修改紀錄與系統設定。',
+      tabs: [ { key: 'main', title: '', items: [] } ]
+    },
+  ],
+
+  /* ===== 四、第二列「快速切換」分組（還沒有頁面的區塊不必列） ===== */
+  quick: [
+    { key: 'course', title: '課程與活動', from: ['course'] },
+    { key: 'fund', title: '經費與核銷', from: ['fund'] }
+  ]
+};
+
+/* ===== 以下是讀取上面清單的小工具（一般不用改；與老庄版相同，另加：空區塊不進導覽列） ===== */
+(function (R) {
+  'use strict';
+
+  // 把清單裡的一個項目（頁面代號或覆寫物件）整理成完整資料
+  R.resolve = function (item) {
+    var o = (typeof item === 'string') ? { page: item } : item;
+    var p = R.pages[o.page];
+    if (!p) return null;
+    var name = String(p.file).replace(/\.html$/i, '');   // 名稱一律等於檔名
+    return {
+      key: o.page, file: p.file, name: name,
+      short: name,
+      desc: o.desc != null ? o.desc : p.desc,
+      badge: o.badge != null ? o.badge : p.badge,
+      hot: o.hot != null ? !!o.hot : !!p.hot,
+      variant: o.variant || p.variant || '',
+      homeHidden: !!p.homeHidden
+    };
+  };
+
+  // 檔名對照表：每一頁在首頁哪個區塊／分頁
+  R.fileIndex = function () {
+    var out = [], seen = {};
+    R.sections.forEach(function (s) {
+      s.tabs.forEach(function (t) {
+        if (t.navHide) return;
+        t.items.forEach(function (it) {
+          var r = R.resolve(it);
+          if (!r || seen[r.file]) return;
+          seen[r.file] = 1;
+          out.push({ file: r.file, name: r.name, where: (s.short || s.title) + (t.title ? '／' + t.title : ''), desc: r.desc || '' });
+        });
+      });
+    });
+    Object.keys(R.pages).forEach(function (k) {
+      var r = R.resolve(k);
+      if (r && !seen[r.file]) { seen[r.file] = 1; out.push({ file: r.file, name: r.name, where: '（未放在首頁）', desc: r.desc || '' }); }
+    });
+    return out;
+  };
+
+  R.section = function (key) {
+    for (var i = 0; i < R.sections.length; i++) if (R.sections[i].key === key) return R.sections[i];
+    return null;
+  };
+
+  // 上方導覽列下拉選單：每個區塊一個選單，每個（未隱藏的）分頁一欄；沒有頁面的區塊不顯示
+  R.navZones = function () {
+    return R.sections.map(function (s) {
+      return {
+        key: s.key, label: s.short || s.title, color: R.colors[s.key],
+        cols: s.tabs.filter(function (t) { return !t.navHide; }).map(function (t) {
+          return { title: t.title, items: t.items.map(R.resolve).filter(Boolean) };
+        }).filter(function (c) { return c.items.length; })
+      };
+    }).filter(function (z) { return z.cols.length; });
+  };
+
+  // 第二列快速切換：依 quick 設定組成；每個項目帶著來源區塊（顏色用）
+  R.quickGroups = function () {
+    return R.quick.map(function (g) {
+      var items = [], seen = {}, secs = [];
+      g.from.forEach(function (f) {
+        var parts = String(f).split(':'), s = R.section(parts[0]);
+        if (!s) return;
+        if (secs.indexOf(s.key) < 0) secs.push(s.key);
+        s.tabs.forEach(function (t) {
+          if (parts[1] ? t.key !== parts[1] : t.navHide) return;
+          t.items.forEach(function (it) {
+            var r = R.resolve(it);
+            if (!r || seen[r.file]) return;
+            seen[r.file] = 1; r.section = s.key; items.push(r);
+          });
+        });
+      });
+      return { key: g.key, label: g.title, sections: secs, color: R.colors[secs[0]], items: items };
+    }).filter(function (g) { return g.items.length; });
+  };
+})(window.LZ_REGISTRY);

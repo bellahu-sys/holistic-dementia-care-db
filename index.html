@@ -1,140 +1,284 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>全人關懷失智社區服務據點 ｜ 雲端系統首頁</title>
-<script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root{--p:#2c5e4f;--bg:#eef2f6;--bd:#cbd5e1;--tx:#1e293b}
-*{box-sizing:border-box;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
-body{margin:0;background:var(--bg);color:var(--tx)}
-.topbar{background:var(--p);color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:50;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-.brand{font-weight:bold;font-size:1.15rem;color:#fff;text-decoration:none}
-.menu{display:flex;gap:6px;flex-wrap:wrap}
-.menu a{color:#fff;text-decoration:none;padding:7px 12px;border-radius:5px;font-size:.93rem;font-weight:bold;background:rgba(255,255,255,.12)}
-.menu a:hover,.menu a.on{background:rgba(255,255,255,.28)}
-.wrap{max-width:1220px;margin:24px auto 50px;padding:0 16px}
-.hero{background:#fff;border:1px solid var(--bd);border-left:6px solid var(--p);border-radius:12px;padding:20px 24px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-.hero h1{margin:0;font-size:1.35rem;color:var(--p)}
-.hero p{margin:4px 0 0;font-size:.92rem;color:#475569}
-.jump{display:flex;flex-wrap:wrap;gap:8px}
-.jump a{text-decoration:none;font-size:.88rem;font-weight:bold;padding:6px 12px;border-radius:999px;border:1px solid var(--bd2);background:var(--bg2);color:var(--c)}
-.jump a:hover{box-shadow:0 3px 8px rgba(0,0,0,.08)}
-.sec{background:#fff;border:1px solid var(--bd2);border-left:6px solid var(--c);border-radius:12px;padding:0 20px 20px;margin-bottom:24px;box-shadow:0 3px 10px rgba(0,0,0,.05);scroll-margin-top:70px}
-.sec h2{margin:0 -20px 12px;padding:13px 20px;font-size:1.12rem;background:var(--bg2);color:var(--c);border-bottom:1px solid var(--bd2);border-radius:0 11px 0 0}
-.sec p{margin:0 0 12px;font-size:.9rem;color:#475569}
-.empty{border:1px dashed var(--bd);border-radius:8px;padding:16px;text-align:center;color:#94a3b8;font-size:.9rem}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-decoration:none;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;background:#fff;transition:transform .12s ease,border-color .12s ease,background .12s ease}
-.card:hover{border-color:var(--c);background:var(--bg2);transform:translateY(-1px)}
-.card b{display:block;color:var(--c);margin-bottom:4px;font-size:1rem}
-.card span{font-size:.88rem;color:#475569}
-.card i{font-style:normal;align-self:flex-start;font-size:.78rem;font-weight:bold;padding:2px 10px;border-radius:999px;background:var(--bg2);color:var(--c);border:1px solid var(--bd2)}
-.s1{--c:#0f766e;--bg2:#f0fdfa;--bd2:#99f6e4}
-.s2{--c:#b45309;--bg2:#fffbeb;--bd2:#fde68a}
-.s3{--c:#4338ca;--bg2:#eef2ff;--bd2:#c7d2fe}
-.s4{--c:#0284c7;--bg2:#f0f9ff;--bd2:#bae6fd}
-.s5{--c:#be123c;--bg2:#fff1f2;--bd2:#fecdd3}
-.s6{--c:#475569;--bg2:#f1f5f9;--bd2:#cbd5e1}
-</style>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="index.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全人關懷失智社區服務據點 ｜ 雲端系統首頁</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+  <style>
+    :root {
+      --primary: #2c5e4f;
+      --bg: #eef2f6;
+      --border: #cbd5e1;
+      --text: #1e293b;
+    }
+
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    .container { max-width: 1280px; margin: 16px auto 40px auto; padding: 0 16px; }
+    .hero-card {
+      background: #fff; border-radius: 12px; padding: 14px 20px;
+      border: 1px solid var(--border); border-left: 6px solid var(--primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .hero-title { margin: 0; font-size: 1.25rem; color: var(--primary); }
+    .hero-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+    .density-btn {
+      padding: 5px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: bold;
+      border: 1px solid var(--primary); background: #fff; color: var(--primary);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .density-btn:hover { background: #f0fdfa; }
+    .density-btn.is-compact { background: var(--primary); color: #fff; }
+
+    /* 區塊：顏色由 pages.js 的 colors 寫入 --c-* 變數（每區一組） */
+    .section-block {
+      border-radius: 12px; padding: 16px 18px 18px 18px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+      margin-bottom: 18px;
+      border: 1px solid var(--c-border, var(--border));
+      border-left: 6px solid var(--c-main, var(--primary));
+      background: var(--c-tint, #fff);
+      scroll-margin-top: 14px;
+    }
+    .section-title {
+      margin: -16px -18px 14px -18px;
+      padding: 11px 18px;
+      font-size: 1.08rem;
+      border-radius: 11px 11px 0 0;
+      display: flex; align-items: center; justify-content: space-between;
+      font-weight: bold;
+      background: var(--c-bg); color: var(--c-dark);
+      border-bottom: 1px solid var(--c-border);
+    }
+    .section-tag {
+      font-size: 0.78rem; padding: 2px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.75); font-weight: bold; color: var(--c-main);
+    }
+
+    /* 區塊內分頁（區塊有兩個以上分頁時才出現） */
+    .sec-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--c-border);
+    }
+    .sec-tab-btn {
+      padding: 6px 14px; border-radius: 7px; font-size: 0.9rem; font-weight: bold;
+      border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sec-tab-btn:hover { background: var(--c-bg); border-color: var(--c-main); color: var(--c-dark); }
+    .sec-tab-btn.active { background: var(--c-main); color: #fff; border-color: var(--c-main); box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .sec-panel { display: none; }
+    .sec-panel.active { display: block; }
+
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .module-card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      border: 1px solid #cbd5e1; border-radius: 9px; padding: 14px 16px;
+      background: #fff; text-decoration: none; color: var(--text);
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s, background-color 0.12s;
+    }
+    .module-card:hover {
+      transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+      border-color: var(--c-main); background: var(--c-bg);
+    }
+    .module-card.highlight-fee { background: var(--c-hot-bg); border-color: var(--c-hot-border); }
+    .module-name { font-weight: bold; font-size: 1rem; margin-bottom: 5px; color: var(--c-dark); }
+    .module-desc { font-size: 0.85rem; color: #475569; line-height: 1.45; }
+    .module-badge {
+      display: inline-block; margin-top: 10px; font-size: 0.76rem; font-weight: bold;
+      padding: 2px 9px; border-radius: 10px; align-self: flex-start;
+      color: var(--c-badge-text); background: var(--c-badge-bg);
+    }
+
+    /* 尚未建立頁面的區塊 */
+    .sec-empty {
+      border: 1px dashed var(--c-border); border-radius: 8px; padding: 12px 14px;
+      color: #64748b; font-size: 0.88rem; background: #fff;
+    }
+    .sec-empty b { color: var(--c-dark); }
+
+    /* 精簡卡片模式（大幅縮小卡片與區塊高度，方便一屏檢視全部功能） */
+    body.compact-mode .section-block { padding: 11px 14px 12px 14px; margin-bottom: 12px; }
+    body.compact-mode .section-title { margin: -11px -14px 10px -14px; padding: 8px 14px; font-size: 1rem; }
+    body.compact-mode .sec-tabs { margin-bottom: 10px; padding-bottom: 8px; gap: 6px; }
+    body.compact-mode .sec-tab-btn { padding: 5px 12px; font-size: 0.86rem; }
+    body.compact-mode .card-grid { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 8px; }
+    body.compact-mode .module-card { padding: 9px 12px; border-radius: 7px; justify-content: center; }
+    body.compact-mode .module-name { font-size: 0.94rem; margin-bottom: 0; }
+    body.compact-mode .module-desc,
+    body.compact-mode .module-badge { display: none; }
+    body.compact-mode .sec-empty { padding: 8px 12px; font-size: 0.84rem; }
+
+    .file-index { margin: 18px 0 30px 0; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; }
+    .file-index > summary { cursor: pointer; padding: 10px 16px; font-weight: bold; color: #334155; }
+    .file-index[open] > summary { border-bottom: 1px solid #e2e8f0; }
+    .file-index-body { padding: 8px 12px 12px 12px; overflow-x: auto; }
+    .file-index-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .file-index-table th, .file-index-table td { border-bottom: 1px solid #f1f5f9; padding: 5px 8px; text-align: left; vertical-align: top; }
+    .file-index-table th { background: #f8fafc; color: #475569; white-space: nowrap; }
+    .file-index-table td:first-child { white-space: nowrap; font-weight: bold; }
+    .file-index-table td:nth-child(2) { white-space: nowrap; color: #475569; }
+    .file-index-table .fi-desc { color: #64748b; }
+  </style>
 </head>
-<body>
-<div id="app" hidden>
-<nav class="topbar">
-  <a href="index.html" class="brand">全人關懷失智社區服務據點</a>
-  <div class="menu">
-    <a href="index.html" class="on">系統首頁</a>
-    <a href="四季週課表總覽.html">四季週課表總覽</a>
-    <a href="年度排課行事曆.html">年度排課行事曆</a>
-    <a href="經費預算表.html">經費預算表</a>
-    <a href="設備材料.html">設備與材料估算</a>
-    <a href="服務量能記錄.html">服務量能記錄</a>
-    <a href="#" onclick="logout();return false">登出</a>
-  </div>
-</nav>
-<div class="wrap">
-  <div class="hero">
+<body class="compact-mode">
+
+<div class="container">
+  <div class="hero-card">
     <div>
-      <h1>全人關懷失智社區服務據點</h1>
-      <p>雲端管理系統首頁</p>
+      <h1 class="hero-title">全人關懷失智社區服務據點雲端管理系統</h1>
     </div>
-    <div class="jump">
-      <a href="#sec-case" class="s1">一、個案與照顧者</a>
-      <a href="#sec-service" class="s2">二、服務與評估記錄</a>
-      <a href="#sec-course" class="s3">三、課程與活動</a>
-      <a href="#sec-staff" class="s4">四、人員與志工</a>
-      <a href="#sec-fund" class="s5">五、經費與核銷</a>
-      <a href="#sec-system" class="s6">六、報表與系統</a>
+    <div class="hero-controls">
+      <button type="button" id="densityToggleBtn" class="density-btn is-compact" onclick="toggleCardDensity()">目前：精簡卡片（點此顯示說明）</button>
     </div>
   </div>
 
-  <div id="sec-case" class="sec s1">
-    <h2>一、個案與照顧者</h2>
-    <p>個案基本資料、失智程度與評估結果、照顧者資料、轉介與追蹤。</p>
-    <div class="empty">此區頁面尚未建立</div>
-  </div>
+  <!-- 各區塊的卡片與分頁，全部由 pages.js 的清單自動產生（要改名稱、說明、順序請改 pages.js） -->
+  <div id="homeSections"></div>
 
-  <div id="sec-service" class="sec s2">
-    <h2>二、服務與評估記錄</h2>
-    <p>每日服務與出席、電話問安、健康管理、前後測評估、安全看視與事件記錄。</p>
-    <div class="empty">此區頁面尚未建立</div>
-  </div>
-
-  <div id="sec-course" class="sec s3">
-    <h2>三、課程與活動</h2>
-    <p>每季（三個月）主題規劃、認知促進、延緩失能、照顧者支持團體與照顧課程、年度行事曆。</p>
-    <div class="cards">
-      <a href="四季週課表總覽.html" class="card">
-        <div><b>四季週課表總覽</b><span>依 08:30–16:30 作息與週一至週五架構，規劃 Q1–Q4 每季（3個月）主題與詳細課程內容，即時同步雲端。</span></div>
-        <i>四季主題・週課表架構</i>
-      </a>
-      <a href="年度排課行事曆.html" class="card">
-        <div><b>年度排課行事曆</b><span>規劃每季（3個月）課程主題，拖曳排入認知促進、預防延緩模組（12週）與照顧者課程，即時同步雲端。</span></div>
-        <i>逐日月曆・雲端即時儲存</i>
-      </a>
-    </div>
-  </div>
-
-  <div id="sec-staff" class="sec s4">
-    <h2>四、人員與志工</h2>
-    <p>工作人員、志工、講師資料與出勤時數。</p>
-    <div class="empty">此區頁面尚未建立</div>
-  </div>
-
-  <div id="sec-fund" class="sec s5">
-    <h2>五、經費與核銷</h2>
-    <p>經費預算表、設備與材料採購估算、服務量能與服務費試算、經費核銷與各項支出記錄。</p>
-    <div class="cards">
-      <a href="經費預算表.html" class="card">
-        <div><b>經費預算表</b><span>依申請書格式估算人事費、業務費、管理費與認知促進模組經費，修改後自動存入雲端，並記錄修改人員。</span></div>
-        <i>申請用・雲端即時儲存</i>
-      </a>
-      <a href="設備材料.html" class="card">
-        <div><b>設備與材料採購估算</b><span>列出設備費（≥1萬元）與材料費（＜1萬元），標記優先購買等級並勾選列入計算，即時同步雲端。</span></div>
-        <i>採購試算・雲端即時儲存</i>
-      </a>
-      <a href="服務量能記錄.html" class="card">
-        <div><b>服務量能記錄</b><span>每日登錄各時段出席人次，依 115 年須知自動試算服務費與照顧者課程費，並控管每月可動用的業務費。</span></div>
-        <i>服務費試算・雲端即時儲存</i>
-      </a>
-    </div>
-  </div>
-
-  <div id="sec-system" class="sec s6">
-    <h2>六、報表與系統</h2>
-    <p>政府報表、統計分析、資料修改紀錄與系統設定。</p>
-    <div class="empty">此區頁面尚未建立</div>
-  </div>
+  <!-- 檔名對照表：由 pages.js 自動產生；頁面名稱一律等於檔名 -->
+  <details class="file-index" id="fileIndex">
+    <summary>檔名對照表（全部頁面與在首頁的位置）</summary>
+    <div class="file-index-body"><table class="file-index-table"><thead><tr><th>檔名</th><th>首頁位置</th><th>說明</th></tr></thead><tbody id="fileIndexBody"></tbody></table></div>
+  </details>
 </div>
-</div>
+
 <script>
+  const DENSITY_KEY = 'hd_card_density';
+
+  function toggleCardDensity() {
+    const isCompact = document.body.classList.toggle('compact-mode');
+    paintDensityBtn(isCompact);
+    try { localStorage.setItem(DENSITY_KEY, isCompact ? 'compact' : 'full'); } catch (e) {}
+  }
+  function paintDensityBtn(isCompact) {
+    const btn = document.getElementById('densityToggleBtn');
+    if (!btn) return;
+    btn.classList.toggle('is-compact', isCompact);
+    btn.textContent = isCompact ? '目前：精簡卡片（點此顯示說明）' : '目前：完整說明（點此精簡卡片）';
+  }
+
+  function mk(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function buildCard(r) {
+    const a = mk('a', 'module-card' + (r.hot ? ' highlight-fee' : ''));
+    a.href = r.file;
+    if (r.desc) a.title = r.desc;
+    const box = mk('div');
+    box.appendChild(mk('div', 'module-name', r.name));
+    box.appendChild(mk('div', 'module-desc', r.desc || ''));
+    a.appendChild(box);
+    a.appendChild(mk('span', 'module-badge', r.badge || ''));
+    return a;
+  }
+  function buildGrid(items) {
+    const g = mk('div', 'card-grid');
+    items.map(LZ_REGISTRY.resolve).filter(r => r && !r.homeHidden).forEach(r => g.appendChild(buildCard(r)));
+    return g;
+  }
+  function paintSection(box, c) {
+    if (!c) return;
+    const st = box.style;
+    st.setProperty('--c-main', c.main); st.setProperty('--c-dark', c.dark);
+    st.setProperty('--c-bg', c.bg); st.setProperty('--c-border', c.border);
+    st.setProperty('--c-badge-bg', c.badgeBg); st.setProperty('--c-badge-text', c.badgeText);
+    st.setProperty('--c-hot-bg', c.hotBg || c.bg); st.setProperty('--c-hot-border', c.hotBorder || c.border);
+    st.setProperty('--c-tint', c.tint || '#fff');
+  }
+
+  // 以 pages.js 的清單產生首頁各區塊（標題、分頁、卡片、顏色）
+  function renderHome() {
+    const R = window.LZ_REGISTRY;
+    const wrap = document.getElementById('homeSections');
+    if (!R) { wrap.appendChild(mk('p', '', '找不到 pages.js，請確認它和首頁放在同一個資料夾。')); return; }
+    R.sections.forEach(sec => {
+      const box = mk('div', 'section-block');
+      box.id = 'sec-' + sec.key;
+      paintSection(box, R.colors[sec.key]);
+      const h = mk('h2', 'section-title');
+      h.appendChild(mk('span', '', sec.title));
+      h.appendChild(mk('span', 'section-tag', sec.tag || ''));
+      box.appendChild(h);
+
+      const tabs = sec.tabs.filter(t => t.items.length);
+      if (!tabs.length) {
+        const e = mk('div', 'sec-empty');
+        e.appendChild(mk('b', '', '此區頁面尚未建立'));
+        if (sec.plan) e.appendChild(document.createTextNode('　規劃：' + sec.plan));
+        box.appendChild(e);
+      } else if (tabs.length === 1) {
+        box.appendChild(buildGrid(tabs[0].items));
+      } else {
+        const bar = mk('div', 'sec-tabs'); bar.setAttribute('role', 'tablist');
+        const panels = [];
+        tabs.forEach((t, i) => {
+          const b = mk('button', 'sec-tab-btn' + (i === 0 ? ' active' : ''), t.title);
+          b.type = 'button';
+          b.addEventListener('click', () => {
+            bar.querySelectorAll('.sec-tab-btn').forEach(x => x.classList.remove('active'));
+            panels.forEach(p => p.classList.remove('active'));
+            b.classList.add('active');
+            panels[i].classList.add('active');
+          });
+          bar.appendChild(b);
+          const p = mk('div', 'sec-panel' + (i === 0 ? ' active' : ''));
+          p.id = 'tab-' + sec.key + '-' + t.key;
+          p.appendChild(buildGrid(t.items));
+          panels.push(p);
+        });
+        box.appendChild(bar);
+        panels.forEach(p => box.appendChild(p));
+      }
+      wrap.appendChild(box);
+    });
+  }
+
+  function renderFileIndex() {
+    const R = window.LZ_REGISTRY;
+    const body = document.getElementById('fileIndexBody');
+    if (!R || !R.fileIndex || !body) return;
+    R.fileIndex().forEach(x => {
+      const tr = mk('tr');
+      const td1 = mk('td'); const a = mk('a', '', x.file); a.href = x.file; td1.appendChild(a);
+      tr.appendChild(td1);
+      tr.appendChild(mk('td', '', x.where));
+      tr.appendChild(mk('td', 'fi-desc', x.desc));
+      body.appendChild(tr);
+    });
+  }
+
+  (function initDensityPreference() {
+    try {
+      if (localStorage.getItem(DENSITY_KEY) === 'full') {
+        document.body.classList.remove('compact-mode');
+        paintDensityBtn(false);
+      }
+    } catch (e) {}
+  })();
+
+  renderHome();
+  renderFileIndex();
+
+  // 登入（沿用 config.js：帳號密碼登入，同一台電腦登入一次即可）
   (function () {
     const fail = m => document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;color:#b3261e;font-weight:bold">' + m + '</p>');
     if (typeof requireLogin === 'undefined') return fail('找不到 config.js，請確認 GitHub 上的檔名正好是 config.js（不是 config_1.js）。');
     if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請檢查網路後按 Ctrl+F5 重新整理。');
-    requireLogin().then(() => { document.getElementById('app').hidden = false; }).catch(e => fail('登入功能發生錯誤：' + (e.message || e)));
+    requireLogin().catch(e => fail('登入功能發生錯誤：' + (e.message || e)));
   })();
 </script>
 </body>

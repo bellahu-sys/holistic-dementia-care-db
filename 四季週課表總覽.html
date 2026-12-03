@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>四季週課表總覽｜全人關懷失智社區服務據點</title>
+<title>四季週課表總覽 ｜ 全人關懷失智社區服務據點</title>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -106,6 +106,8 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
   .course-cell{height:auto!important;min-height:125px!important}
 }
 </style>
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
 </head>
 <body>
 <div id="app" hidden>
@@ -114,20 +116,13 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
   <div class="menu">
     <a href="index.html">系統首頁</a>
     <a href="四季週課表總覽.html" class="on">四季週課表總覽</a>
-    <a href="年度排課行事曆.html">年度排課行事曆</a>
+    <a href="年度課程安排行事曆.html">年度課程安排行事曆</a>
     <a href="經費預算表.html">經費預算表</a>
     <a href="設備材料.html">設備與材料估算</a>
     <span id="syncStatus" class="status-pill">連線中…</span>
     <a href="#" onclick="logout();return false">登出</a>
   </div>
 </nav>
-
-<div class="subnav no-print">
-  <span class="subnav-lbl">三、課程與活動：</span>
-  <a href="四季週課表總覽.html" class="on">四季週課表總覽（固定作息＋每3個月主題週課表）</a>
-  <a href="年度排課行事曆.html">年度排課行事曆（逐日拖曳排課月曆）</a>
-  <a href="index.html#sec-course">返回課程與活動總覽</a>
-</div>
 
 <div class="wrap">
   <div class="panel">
@@ -138,7 +133,7 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
 
     <div class="top-bar no-print">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <h1>三、課程與活動｜四季週課表總覽</h1>
+        <h1>四季週課表總覽</h1>
         <select id="rocYearSelect" onchange="onYearChange()">
           <option value="115">115 年 (2026)</option>
           <option value="116">116 年 (2027)</option>

@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>經費預算表｜全人關懷失智社區服務據點</title>
+<title>經費預算表 ｜ 全人關懷失智社區服務據點</title>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root{--bg:#f5f6f4;--fg:#1f2a24;--mut:#6b756e;--line:#d9ddd8;--acc:#2f6b4f;--card:#fff;--lnk:#e6f2eb}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 "Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--fg)}
-header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:var(--lz-nav-h,0px);z-index:5}
 .bar{max-width:1200px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center}
 .bar h1{font-size:17px;margin:0}
 nav a{color:var(--acc);text-decoration:none;margin-right:14px;white-space:nowrap}
@@ -81,11 +81,13 @@ small.warn{color:#b3261e}
 @media print{.pvn{display:block}header,.act,.noprint,.ord-col{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.d{display:none}}
 @media(max-width:600px){main{padding:8px}}
 </style>
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
 </head>
 <body>
 <header><div class="bar">
-<h1>全人關懷失智社區服務據點｜經費預算表</h1>
-<nav><a href="index.html">系統首頁</a><a href="#params">基本參數</a><a href="#ap-calc">服務費公式試算</a><a href="#s-hr">人事費</a><a href="#s-op">業務費</a><a href="#s-ad">管理費</a><a href="#s-cg">認知促進模組</a><a href="#" onclick="logout();return false">登出</a></nav>
+<h1>經費預算表</h1>
+<nav><a href="#params">基本參數</a><a href="#ap-calc">服務費公式試算</a><a href="#s-hr">人事費</a><a href="#s-op">業務費</a><a href="#s-ad">管理費</a><a href="#s-cg">認知促進模組</a></nav>
 <span id="st" class="noprint"></span>
 </div></header>
 <main id="app" hidden>
