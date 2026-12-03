@@ -242,7 +242,7 @@ function staff(name,sal,ins){
     R('hr',name+'年終獎金','次',0,1,'',{bonusOf:s.id,bonus:1,na:1})];
 }
 function defaults(){
-  return {ac:{slots:10,cgs:0,cgp:10,terms:2,rate:310,bpsd:0},p:{months:10,persons:6,days:210,meal:55,bonus:1.5,nhi:2.11,ap:0,apc:0},self:{hr:0,op:0,ad:0,cg:0},rows:[
+  return {ac:{slots:10,cgs:0,cgp:10,terms:2,rate:310,bpsd:0,mMan:false,dMan:false},p:{months:10,persons:6,days:210,meal:55,bonus:1.5,nhi:2.11,ap:0,apc:0},self:{hr:0,op:0,ad:0,cg:0},rows:[
     ...staff('研究助理I(照服員)',35000,[3236,1757,2178]),
     R('op','講座鐘點費(外聘)','小時',1200,12,'鐘點費上限 1,200 元×12 小時'),
     R('op','餐費','批',0,1,'',{pf:1,na:1}),
@@ -262,7 +262,7 @@ let S,planId=null,snap={},timer=null,busy=false,again=false;
 const st=(t,bad)=>{const el=document.getElementById('st');el.textContent=t;el.style.color=bad?'#b3261e':'#6b756e';};
 
 // 照常服務的國定假日（_open）與試算單價、BPSD（_calc）一起存在 extra_days，不必新增資料庫欄位
-const extraDb=()=>Object.assign({},DC.extra,{_open:DC.open||{},_calc:{rate:num(S.ac.rate)||310,bpsd:num(S.ac.bpsd)}});
+const extraDb=()=>Object.assign({},DC.extra,{_open:DC.open||{},_calc:{rate:num(S.ac.rate)||310,bpsd:num(S.ac.bpsd),mMan:S.ac.mMan?1:0,dMan:S.ac.dMan?1:0}});
 const planDb=()=>({id:planId,name:planName,months:num(S.p.months),persons:num(S.p.persons),days:num(S.p.days),meal_price:num(S.p.meal),bonus_months:num(S.p.bonus),nhi_rate:num(S.p.nhi),approved_site:num(S.p.ap),approved_cog:num(S.p.apc),self_hr:num(S.self.hr),self_op:num(S.self.op),self_ad:num(S.self.ad),self_cg:num(S.self.cg),calc_slots:num(S.ac.slots),calc_cgs:num(S.ac.cgs),calc_cgp:num(S.ac.cgp),calc_terms:num(S.ac.terms),course_start:DC.start||null,course_end:DC.end||null,extra_days:extraDb()});
 const itemDb=(r,i)=>({id:r.id,plan_id:planId,section:r.sec,sort_order:i,item:r.item||'',unit:r.unit||'',price:num(r.price),qty:num(r.qty),note:r.note||'',qty_linked:!!r.qf,price_link:r.pf?'meal':r.bonusOf?'bonus':r.nhi?'nhi':null,bonus_of:S.rows.some(x=>x.id===r.bonusOf)?r.bonusOf:null,is_bonus:!!r.bonus,note_auto:!!r.na});
 const fromDb=d=>Object.assign({id:d.id,sec:d.section,item:d.item,unit:d.unit,price:d.price,qty:d.qty,note:d.note},d.qty_linked?{qf:1}:{},d.price_link==='meal'?{pf:1}:{},d.price_link==='bonus'?{bonusOf:d.bonus_of}:{},d.price_link==='nhi'?{nhi:1}:{},d.is_bonus?{bonus:1}:{},d.note_auto?{na:1}:{});
@@ -290,7 +290,7 @@ function applyPlanRow(p,items){
   const n=(v,d)=>v==null?d:v;
   const ex=Object.assign({},p.extra_days||{}),cc=ex._calc||{},op=ex._open||{};
   delete ex._calc;delete ex._open;
-  S={ac:{slots:n(p.calc_slots,10),cgs:n(p.calc_cgs,0),cgp:n(p.calc_cgp,10),terms:n(p.calc_terms,2),rate:n(cc.rate,310),bpsd:n(cc.bpsd,0)},p:{months:p.months,persons:p.persons,days:p.days,meal:p.meal_price,bonus:p.bonus_months,nhi:p.nhi_rate,ap:p.approved_site,apc:p.approved_cog},self:{hr:p.self_hr,op:p.self_op,ad:p.self_ad,cg:p.self_cg},rows:items.map(fromDb)};
+  S={ac:{slots:n(p.calc_slots,10),cgs:n(p.calc_cgs,0),cgp:n(p.calc_cgp,10),terms:n(p.calc_terms,2),rate:n(cc.rate,310),bpsd:n(cc.bpsd,0),mMan:!!cc.mMan,dMan:!!cc.dMan},p:{months:p.months,persons:p.persons,days:p.days,meal:p.meal_price,bonus:p.bonus_months,nhi:p.nhi_rate,ap:p.approved_site,apc:p.approved_cog},self:{hr:p.self_hr,op:p.self_op,ad:p.self_ad,cg:p.self_cg},rows:items.map(fromDb)};
   DC=DCDEF();
   if(p.course_start)DC.start=p.course_start;if(p.course_end)DC.end=p.course_end;DC.extra=ex;DC.open=op;
   snap={};snap.plan=JSON.stringify(planDb());
@@ -305,7 +305,18 @@ function renderVer(){
 function refreshUI(){
   document.getElementById('dc-start').value=DC.start;
   document.getElementById('dc-end').value=DC.end;
-  initParams();renderExtraTags();computeCourseDays(false);render();renderVer();
+  computeCourseDays(false);
+  const changed=syncAuto();
+  initParams();renderExtraTags();render();renderVer();
+  if(changed&&document.getElementById('op').value.trim())save();
+}
+// 「執行月數／服務天數」沒有手動改過時，一律跟行事曆同步
+function syncAuto(){
+  if(!DC.start||!DC.end||!CAL_MONTHS)return false;
+  let ch=false;
+  if(!S.ac.mMan&&num(S.p.months)!==CAL_MONTHS){S.p.months=CAL_MONTHS;ch=true;}
+  if(!S.ac.dMan&&num(S.p.days)!==CAL_DAYS){S.p.days=CAL_DAYS;ch=true;}
+  return ch;
 }
 async function loadPlan(pid){
   const c=getClient();
@@ -494,6 +505,7 @@ let DC=DCDEF();
 let WEEKS=[],CAL_DAYS=0,CAL_MONTHS=0;   // WEEKS：每個日曆週的服務天數（週一起算）
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function applyDC(m,t){
+  S.ac.mMan=false;S.ac.dMan=false;
   S.p.months=m;S.p.days=t;
   ['months','days'].forEach(k=>{const el=document.querySelector('input[data-p="'+k+'"]');if(el)el.value=S.p[k];});
   calc();refresh();
@@ -689,7 +701,13 @@ document.addEventListener('input',e=>{
     if(f==='note')delete r.na;
   }else if(el.dataset.self)S.self[el.dataset.self]=el.value;
   else if(el.dataset.ac)S.ac[el.dataset.ac]=el.value;
-  else if(el.dataset.p)S.p[el.dataset.p]=el.value;
+  else if(el.dataset.p){
+    const k=el.dataset.p;S.p[k]=el.value;
+    if(k==='months'||k==='days'){
+      const f=k==='months'?'mMan':'dMan';
+      if(el.value===''){S.ac[f]=false;syncAuto();}else S.ac[f]=true;
+    }
+  }
   else if(el.id==='op')sessionStorage.setItem(OPK,el.value);
   else return;
   calc();refresh();save();
