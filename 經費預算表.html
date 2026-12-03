@@ -49,6 +49,7 @@ button.ord:disabled{opacity:.3;cursor:not-allowed}
 small{color:var(--mut)}
 .note{font-size:13px;color:var(--mut);margin:0 0 10px}
 .qbox{display:flex;gap:4px}
+select.preset{width:auto;max-width:100%;border-color:var(--acc);color:var(--acc);font-weight:600;font-size:14px;padding:4px 8px;cursor:pointer}
 .qbox input[data-f="unit"]{width:56px;flex:none}
 
 /* 服務期間 */
@@ -465,6 +466,58 @@ function calc(){
   S.rows.forEach(r=>{if(r.pa==='nhi'&&!r.pm){r.price=Math.ceil(bs*num(P.nhi)/100);if(isAuto(r,'note'))r.note='計畫人員年終獎金 '+fmt(bs)+' 元 × '+P.nhi+'%';}});
 }
 
+/* ==================== 常用項目（含說明，一鍵加入） ==================== */
+const CARE_NOTE='每場參加滿 10 人 1,650 元；每多 1 人加 10%（最多 20 人＝3,300 元），每少 1 人減 10%，5 人（含）以下不予獎助。';
+const PRESETS={
+  need:[
+    ['據點服務費',()=>[R('need','據點服務費','人次',310,0,'',{qa:'visits',na:1})]],
+    ['預防及延緩失能照護',()=>[R('need','預防及延緩失能照護','期',36000,1,'',{qa:'terms',na:1})]],
+    ['照顧者課程費（同時加入概算表「一」）',()=>careRows()]
+  ],
+  svc:[
+    ['服務費',()=>[R('svc','服務費','',310,0,'依服務時段(包含上、下午)之活動人次，按次獎助失智據點服務費。',{qa:'visits',wa:'weeks'})]],
+    ['照顧者課程費（同時加入需求表）',()=>careRows()]
+  ],
+  cg:[
+    ['指導員',()=>[R('cg','指導員','時',1200,24*tN(),'每期12週，每週1次，每次2小時，共 '+tN()+' 期；上限：衛福部預防延緩失能指導員資格之師資或指導員1,200元/時。')]],
+    ['協助員',()=>[R('cg','協助員','時',500,12*tN(),'每期12小時，共 '+tN()+' 期；上限：不限為專業人員為原則，支付上限500元/小時。')]],
+    ['材料費',()=>[R('cg','材料費','批',1200,tN(),'材料包括：認知訓練教具、手作勞作及團康活動材料等（物品確實黏貼標籤，並於核銷時，檢附非消耗性物品清冊、照片）')]]
+  ],
+  hr:[],
+  op:[
+    ['講座鐘點費(外聘)',()=>[R('op','講座鐘點費(外聘)','小時',1200,12,'實施本計畫所需訓練研討活動之授課講演鐘點費，上限 1,200 元/小時')]],
+    ['講座鐘點費(內聘)',()=>[R('op','講座鐘點費(內聘)','小時',1000,4,'實施本計畫所需訓練研討活動之授課講演鐘點費，上限 1,000 元/小時')]],
+    ['餐費（依人次自動計算）',()=>[R('op','餐費','批',0,1,'',{pa:'meal',na:1})]],
+    ['材料費',()=>[R('op','材料費','批',20000,1,'實施本計畫所需消耗性物品、使用年限未及二年或單價未達一萬元之非消耗性物品')]],
+    ['文具紙張',()=>[R('op','文具紙張','批',2000,1,'本計畫所需油墨、碳粉夾、紙張、文具、文件資料夾等')]],
+    ['雜支',()=>[R('op','雜支','批',3000,1,'實施本計畫所需之雜項費用，如招牌、紅布條、茶水等')]]
+  ],
+  ad:[
+    ['水費（依月數自動）',()=>[R('ad','水費','月',400,0,'費用非失智單位單獨使用者，核銷時提供計算方式及檢附【分攤表】',{qa:'months'})]],
+    ['電費（依月數自動）',()=>[R('ad','電費','月',450,0,'費用非失智單位單獨使用者，核銷時提供計算方式及檢附【分攤表】',{qa:'months'})]],
+    ['二代健保補充保費（依年終自動）',()=>[R('ad','二代健保補充保費','批',0,1,'',{pa:'nhi',na:1})]],
+    ['加班費（依月數自動）',()=>[R('ad','加班費','月',1000,0,'依失智照護計畫經費編列基準及使用範圍編列計畫人員加班費',{qa:'months'})]]
+  ]
+};
+const tN=()=>Math.max(1,num(S.p.terms)||1);
+function careRows(){
+  return [R('need','照顧者課程費','場',1650,1,CARE_NOTE),R('svc','照顧者課程費','',1650,1,'預計辦理 1 場；'+CARE_NOTE)];
+}
+function presetHtml(k){
+  const L=PRESETS[k]||[];if(!L.length)return '';
+  return '<select class="preset" data-preset="'+k+'"><option value="">＋ 加入常用項目（含說明）</option>'
+    +L.map((x,i)=>{const has=S.rows.some(r=>r.sec===k&&r.item===x[0].replace(/（.*$/,''));return '<option value="'+i+'">'+esc(x[0])+(has?'　（已有）':'')+'</option>';}).join('')+'</select>';
+}
+function addPreset(k,i){
+  const P=PRESETS[k]&&PRESETS[k][i];if(!P)return;
+  P[1]().forEach(r=>{const last=S.rows.map(x=>x.sec).lastIndexOf(r.sec);S.rows.splice(last<0?S.rows.length:last+1,0,r);});
+  render();save();
+}
+document.addEventListener('change',e=>{
+  const el=e.target;if(!el.matches('select[data-preset]')||el.value==='')return;
+  addPreset(el.dataset.preset,+el.value);
+});
+
 /* ==================== 畫表格 ==================== */
 function cellHtml(f,w){
   if(f==='amt')return '<td class="n" data-t="amt"></td>';
@@ -489,7 +542,7 @@ function tableHtml(k,title,fmtKey,isNeed){
     +rows.map((r,i)=>rowHtml(r,i,rows.length,cols)).join('')
     +'<tr class="'+(isNeed?'tot':'sub')+'"><td class="ord-col"></td><td colspan="'+span+'" style="text-align:center">'+(isNeed?'合計':'小計')+'</td><td class="n" data-t="sub-'+k+'"></td><td colspan="'+(cols.length-span-1)+'"></td><td class="d"></td></tr>'
     +'</tbody></table></div>'
-    +'<div class="act noprint" style="margin:-8px 0 14px"><button type="button" class="sm" data-add="'+k+'">新增一列</button>'
+    +'<div class="act noprint" style="margin:-8px 0 14px"><button type="button" class="sm" data-add="'+k+'">新增一列</button>'+presetHtml(k)
     +(k==='hr'?'<button type="button" class="sm" data-staff>新增人員（薪資＋保險＋年終，共 5 列）</button>':'')+'</div>';
 }
 function render(){
