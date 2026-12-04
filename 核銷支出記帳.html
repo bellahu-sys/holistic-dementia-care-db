@@ -284,7 +284,12 @@ create policy "ledger_settings_auth" on public.expense_ledger_settings
 
 drop policy if exists "ledger_entries_auth" on public.expense_ledger_entries;
 create policy "ledger_entries_auth" on public.expense_ledger_entries
-  for all to authenticated using (true) with check (true);</pre>
+  for all to authenticated using (true) with check (true);
+
+-- 開放登入的使用者讀寫這兩張表（沒有這段會出現 permission denied）
+grant select, insert, update, delete on public.expense_ledger_settings to authenticated;
+grant select, insert, update, delete on public.expense_ledger_entries  to authenticated;
+grant usage, select on sequence public.expense_ledger_entries_id_seq to authenticated;</pre>
   </details>
 
 </div>
@@ -397,6 +402,10 @@ function handleDbError(err, what) {
   if (tableMissing(err)) {
     setStatus('尚未建立資料表', 'err');
     showMsg('Supabase 裡還沒有記帳用的資料表。請打開本頁最下方「建立資料表 SQL」，按「複製 SQL」，貼到 Supabase 的 SQL Editor 執行後，重新整理本頁。');
+    $('sqlCard').open = true;
+  } else if (err && (err.code === '42501' || /permission denied/i.test(String(err.message || '')))) {
+    setStatus('沒有讀寫權限', 'err');
+    showMsg('資料表已建立，但還沒開放讀寫權限。請打開本頁最下方「建立資料表 SQL」，按「複製 SQL」，貼到 Supabase 的 SQL Editor 再執行一次（可以重複執行），然後重新整理本頁。');
     $('sqlCard').open = true;
   } else {
     setStatus(what + '失敗', 'err');
