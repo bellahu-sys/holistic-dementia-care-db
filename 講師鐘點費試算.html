@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>講師鐘點費試算｜全人關懷失智社區服務據點</title>
+<style>
+  :root{
+    --main:#5b3a8c; --main-light:#efe8f8; --text:#1f1f1f; --line:#c9c2d6;
+    --warn:#b3261e; --ok:#1e6b34; --hl:#fff4c2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;font-size:16px;line-height:1.7;color:var(--text);background:#f6f4f9}
+  header{background:var(--main);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  header h1{margin:0;font-size:22px}
+  header a,header button{color:#fff;background:transparent;border:1px solid #fff;border-radius:6px;padding:6px 14px;font-size:16px;text-decoration:none;cursor:pointer;margin-left:6px}
+  main{max-width:1100px;margin:0 auto;padding:16px}
+  section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+  h2{margin:0 0 12px;font-size:20px;color:var(--main);border-left:5px solid var(--main);padding-left:10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 18px}
+  label{display:block;font-weight:700;color:#111}
+  input[type=number],select{width:100%;font-size:16px;padding:7px 9px;border:1px solid #9a90ad;border-radius:6px;margin-top:4px}
+  .chk{display:flex;align-items:center;gap:8px;font-weight:700}
+  .chk input{width:20px;height:20px}
+  .hint{font-size:14px;color:#333;margin-top:2px;font-weight:400}
+  table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:right}
+  th{background:var(--main-light);color:#111;font-weight:700;text-align:center}
+  td:first-child{text-align:center;font-weight:700}
+  tr.sel td{background:var(--hl)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .card{border:2px solid var(--line);border-radius:10px;padding:10px 14px;background:#fcfbfe}
+  .card .t{font-weight:700;font-size:15px}
+  .card .v{font-size:24px;font-weight:700;color:var(--main)}
+  .card.bad{border-color:var(--warn)} .card.bad .v{color:var(--warn)}
+  .card.good{border-color:var(--ok)} .card.good .v{color:var(--ok)}
+  .note{background:#faf7ff;border-left:4px solid var(--main);padding:10px 14px;margin-top:10px}
+  ol,ul{margin:6px 0;padding-left:24px}
+  .tblwrap{overflow-x:auto}
+  @media print{
+    header a,header button,.noprint{display:none!important}
+    body{background:#fff}
+    section{break-inside:avoid;border-color:#999}
+  }
+</style>
+<link rel="stylesheet" href="readable.css">
+</head>
+<body>
+<header>
+  <h1>講師鐘點費試算</h1>
+  <div>
+    <a href="index.html">回首頁</a>
+    <button type="button" onclick="window.print()">列印</button>
+  </div>
+</header>
+<main>
+
+<section>
+  <h2>一、講師費參數</h2>
+  <div class="grid">
+    <div><label>講師鐘點費（元／小時）</label><input type="number" id="rate" value="1000" min="0" step="100">
+      <div class="hint">內聘上限 1,000；外聘上限 2,000</div></div>
+    <div><label>每時段講師上課時數</label><input type="number" id="hrs" value="2" min="0" step="0.5">
+      <div class="hint">每時段服務至少 3 小時</div></div>
+    <div><label>全年上課週數</label><input type="number" id="weeks" value="49" min="0" max="53">
+      <div class="hint">已扣國定假日的大約週數</div></div>
+    <div><label>每週請講師的時段數</label>
+      <select id="mySlots"></select>
+      <div class="hint">表格會以黃色標示這一列</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>二、講師費金額表（每週 1～10 時段）</h2>
+  <div class="tblwrap"><table id="tbl1"></table></div>
+</section>
+
+<section>
+  <h2>三、不同鐘點費 × 時段數 全年金額對照</h2>
+  <div class="tblwrap"><table id="tbl2"></table></div>
+</section>
+
+<section>
+  <h2>四、據點服務費收入估算（講師費要從這筆錢支出）</h2>
+  <div class="grid">
+    <div><label>每週開設時段數</label><input type="number" id="openSlots" value="10" min="0" max="10">
+      <div class="hint">須知規定每週 5 全日＝10 時段</div></div>
+    <div><label>每時段平均出席人數</label><input type="number" id="attend" value="8" min="0" max="20" step="0.5">
+      <div class="hint">每班至少 6 人（偏遠 3 人）、最多 20 人</div></div>
+    <div><label>第 30～200 人次（元／人次）</label><input type="number" id="p1" value="310"></div>
+    <div><label>第 201 人次起（元／人次）</label><input type="number" id="p2" value="340"></div>
+    <div><label>照顧者課程全年次數</label><input type="number" id="cgTimes" value="0" min="0">
+      <div class="hint">滿 10 人每次 1,650 元</div></div>
+    <div><label>照顧者課程每次獎助（元）</label><input type="number" id="cgFee" value="1650"></div>
+    <div><label>全年人事費＋其他必要支出（元）</label><input type="number" id="otherCost" value="0" min="0" step="1000">
+      <div class="hint">照服員薪資、勞健保、餐費、材料等</div></div>
+    <div>
+      <label class="chk"><input type="checkbox" id="remote"> 偏遠地區</label>
+      <label class="chk"><input type="checkbox" id="conservative" checked> 每週前 29 人次不計（保守算法）</label>
+      <div class="hint">不勾＝達 30 人次後全部計入；實際算法請向衛生局確認</div>
+    </div>
+  </div>
+  <div class="cards" style="margin-top:14px" id="cards"></div>
+</section>
+
+<section>
+  <h2>五、延緩失能（認知促進模組）另外試算</h2>
+  <div class="grid">
+    <div><label>全年期數</label><select id="periods"><option>0</option><option>1</option><option>2</option><option selected>3</option></select>
+      <div class="hint">每據點每年最多 3 期</div></div>
+    <div><label>指導員鐘點費（元／小時）</label><input type="number" id="leadRate" value="1200"><div class="hint">上限 1,200</div></div>
+    <div><label>協助員鐘點費（元／小時）</label><input type="number" id="asRate" value="500"><div class="hint">上限 500</div></div>
+    <div><label>師資身分</label>
+      <select id="staffType">
+        <option value="1">外聘師資（全額）</option>
+        <option value="0.5">單位自聘有給職人員（折半）</option>
+        <option value="0">據點有給職、薪資由長照基金支應（不支付）</option>
+      </select></div>
+    <div><label class="chk" style="margin-top:28px"><input type="checkbox" id="useAs" checked> 加請協助員</label></div>
+  </div>
+  <div class="tblwrap"><table id="tbl3"></table></div>
+</section>
+
+<section>
+  <h2>六、規定摘要（115 年失智照護服務計畫申請作業須知）</h2>
+  <ol>
+    <li><b>講座鐘點費是可以編列的科目</b>，但定義是「實施本計畫所需<b>訓練研討活動</b>之授課演講鐘點費」，每節 50 分鐘；內聘每節上限 1,000 元，外聘國內專家學者上限 2,000 元（附件 8，第 55–56 頁）。</li>
+    <li><b>沒有另外撥講師費</b>：失智據點依服務時段實際參與人次獎勵，每週 29 人次以下不予獎勵，第 30～200 人次每人次 310 元，第 201 人次起 340 元（第 14–15 頁）。人事費、業務費、管理費都在這筆核定經費內核銷，講師費多編，人事與其他經費就要少編。</li>
+    <li>每週需開滿 5 全日（10 時段），每時段至少 3 小時，都要辦理認知促進或照顧者課程，並辦理共餐（第 19 頁）。日常課程需由符合資格的服務人員帶領。</li>
+    <li><b>延緩失能（認知促進模組）另外支付</b>：每期 12 週、每週 1 次、每次 2 小時，上限 36,000 元，一年最多 3 期；指導員上限 1,200 元／小時、協助員上限 500 元／小時；師資是據點有給職人員且薪資由長照基金支應時不支付鐘點費，自聘有給職人員則折半（附件 9，第 62 頁）。</li>
+  </ol>
+  <div class="note">講法建議：不是「講師費不能核銷」，而是「講師費沒有另外的錢，要從同一筆服務費裡扣，而且這個科目是給訓練研討活動用的，不是給每天的日常課程用的」。</div>
+</section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; };
+const fmt = n => Math.round(n).toLocaleString('zh-TW');
+
+(function initSelect(){
+  const s = $('mySlots');
+  for (let i = 0; i <= 10; i++) {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = i + ' 時段';
+    if (i === 5) o.selected = true;
+    s.appendChild(o);
+  }
+})();
+
+function income(){
+  const remote = $('remote').checked;
+  const minPer = remote ? 3 : 6;
+  const freeCnt = remote ? 14 : 29;
+  let attend = Math.min(num('attend'), 20);
+  if (attend < minPer) attend = 0;            // 未達每班最低人數，該班不列入
+  const weekly = attend * num('openSlots');   // 每週人次
+  let pay = 0;
+  if (weekly > freeCnt) {
+    if ($('conservative').checked) {
+      pay = Math.max(0, Math.min(weekly, 200) - freeCnt) * num('p1');
+    } else {
+      pay = Math.min(weekly, 200) * num('p1');
+    }
+    pay += Math.max(0, weekly - 200) * num('p2');
+  }
+  const yearSvc = pay * num('weeks');
+  const yearCg = num('cgTimes') * num('cgFee');
+  return { weekly, pay, yearSvc, yearCg, total: yearSvc + yearCg };
+}
+
+function render(){
+  const rate = num('rate'), hrs = num('hrs'), weeks = num('weeks');
+  const my = parseInt($('mySlots').value, 10);
+  const inc = income();
+
+  // 表一
+  let h = '<tr><th>每週時段</th><th>每週時數</th><th>每週金額</th><th>每月平均</th><th>全年金額</th><th>占服務費收入</th></tr>';
+  for (let i = 1; i <= 10; i++) {
+    const w = i * hrs * rate, y = w * weeks;
+    const pct = inc.total > 0 ? (y / inc.total * 100).toFixed(1) + '%' : '—';
+    h += `<tr class="${i === my ? 'sel' : ''}"><td>${i}</td><td>${i * hrs}</td><td>${fmt(w)}</td><td>${fmt(y / 12)}</td><td>${fmt(y)}</td><td>${pct}</td></tr>`;
+  }
+  $('tbl1').innerHTML = h;
+
+  // 表二
+  const rates = [500, 1000, 1200, 1500, 2000];
+  h = '<tr><th>每週時段</th>' + rates.map(r => `<th>${fmt(r)} 元/時</th>`).join('') + '</tr>';
+  for (let i = 1; i <= 10; i++) {
+    h += `<tr class="${i === my ? 'sel' : ''}"><td>${i}</td>` + rates.map(r => `<td>${fmt(i * hrs * r * weeks)}</td>`).join('') + '</tr>';
+  }
+  $('tbl2').innerHTML = h;
+
+  // 收入卡片
+  const lecture = my * hrs * rate * weeks;
+  const afterLec = inc.total - lecture;
+  const balance = afterLec - num('otherCost');
+  const pct = inc.total > 0 ? (lecture / inc.total * 100).toFixed(1) + '%' : '—';
+  $('cards').innerHTML = `
+    <div class="card"><div class="t">每週人次</div><div class="v">${fmt(inc.weekly)}</div></div>
+    <div class="card"><div class="t">每週服務費</div><div class="v">${fmt(inc.pay)}</div></div>
+    <div class="card"><div class="t">全年收入估算（含照顧者課程）</div><div class="v">${fmt(inc.total)}</div></div>
+    <div class="card ${lecture > inc.total * 0.3 ? 'bad' : ''}"><div class="t">全年講師費（每週 ${my} 時段）</div><div class="v">${fmt(lecture)}</div></div>
+    <div class="card ${lecture > inc.total * 0.3 ? 'bad' : ''}"><div class="t">講師費占收入</div><div class="v">${pct}</div></div>
+    <div class="card ${afterLec < 0 ? 'bad' : 'good'}"><div class="t">扣講師費後剩餘</div><div class="v">${fmt(afterLec)}</div></div>
+    <div class="card ${balance < 0 ? 'bad' : 'good'}"><div class="t">再扣人事等支出後結餘</div><div class="v">${fmt(balance)}</div></div>`;
+
+  // 表三 延緩失能
+  const p = parseInt($('periods').value, 10), k = parseFloat($('staffType').value);
+  const lead = num('leadRate') * 24 * k;
+  const as = $('useAs').checked ? num('asRate') * 24 : 0;
+  const per = lead + as, cap = 36000;
+  h = '<tr><th>項目</th><th>每期</th><th>全年（' + p + ' 期）</th></tr>';
+  h += `<tr><td>指導員鐘點費（24 小時）</td><td>${fmt(lead)}</td><td>${fmt(lead * p)}</td></tr>`;
+  h += `<tr><td>協助員鐘點費（24 小時）</td><td>${fmt(as)}</td><td>${fmt(as * p)}</td></tr>`;
+  h += `<tr><td>鐘點費合計</td><td>${fmt(per)}</td><td>${fmt(per * p)}</td></tr>`;
+  h += `<tr><td>政府支付上限</td><td>${fmt(cap)}</td><td>${fmt(cap * p)}</td></tr>`;
+  const left = cap - per;
+  h += `<tr><td>${left >= 0 ? '可用於材料等' : '超出上限需自付'}</td><td style="color:${left >= 0 ? 'var(--ok)' : 'var(--warn)'};font-weight:700">${fmt(Math.abs(left))}</td><td style="color:${left >= 0 ? 'var(--ok)' : 'var(--warn)'};font-weight:700">${fmt(Math.abs(left) * p)}</td></tr>`;
+  $('tbl3').innerHTML = h;
+}
+
+document.querySelectorAll('input,select').forEach(el => {
+  el.addEventListener('input', render);
+  el.addEventListener('change', render);
+});
+render();
+</script>
+</body>
+</html>
