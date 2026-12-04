@@ -413,6 +413,7 @@ async function init() {
   ldb = findClient();
   if (!ldb) { setStatus('無法連線', 'err'); showMsg('在 config.js 裡找不到 Supabase 連線設定，請把 config.js 傳給 Claude 對照。'); return; }
   try { const { data } = await ldb.auth.getUser(); userEmail = (data && data.user && data.user.email) || ''; } catch (e) {}
+  if (typeof currentUserName === 'function' && currentUserName()) userEmail = currentUserName();
 
   $('fDate').value = todayStr();
   bindEvents();

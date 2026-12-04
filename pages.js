@@ -52,6 +52,7 @@ window.LZ_REGISTRY = {
     equip:    { file: '設備材料.html', desc: '列出設備費（≥1萬元）與材料費（＜1萬元），標記優先購買等級並勾選列入計算，即時同步雲端。', badge: '採購試算・雲端即時儲存' },
     capacity: { file: '服務量能記錄.html', desc: '每日登錄各時段出席人次，依 115 年須知自動試算服務費與照顧者課程費，並控管每月可動用的業務費。', badge: '服務費試算・雲端即時儲存', hot: true },
     lecture:  { file: '講師鐘點費試算.html', desc: '依每週請講師的時段數試算鐘點費（每週、每月、全年），對照服務費收入與延緩失能模組上限，附 115 年須知規定摘要，可列印給主管。', badge: '鐘點費試算・可列印' },
+    audit:    { file: '資料修改紀錄.html', desc: '所有頁面的新增、修改、刪除都由資料庫自動記錄：誰、什麼時候、改了哪一頁、改前改後的內容，可依日期、頁面、修改人查詢。', badge: '稽核紀錄・自動記錄' },
     ledger:   { file: '核銷支出記帳.html', desc: '依市府核銷表格式每日記帳：人事費、業務費、管理費、認知促進模組分欄，自動加總核定經費、累計支用與剩餘，可匯出 Excel、列印，即時存入雲端。', badge: '核銷記帳・雲端即時儲存', hot: true },
   },
 
@@ -93,14 +94,17 @@ window.LZ_REGISTRY = {
     {
       key: 'system', title: '六、報表與系統', short: '報表與系統', tag: '石板灰專區',
       plan: '政府報表、統計分析、資料修改紀錄與系統設定。',
-      tabs: [ { key: 'main', title: '', items: [] } ]
+      tabs: [ { key: 'main', title: '', items: [
+        'audit',
+      ] } ]
     },
   ],
 
   /* ===== 四、第二列「快速切換」分組（還沒有頁面的區塊不必列） ===== */
   quick: [
     { key: 'course', title: '課程與活動', from: ['course'] },
-    { key: 'fund', title: '經費與核銷', from: ['fund'] }
+    { key: 'fund', title: '經費與核銷', from: ['fund'] },
+    { key: 'system', title: '報表與系統', from: ['system'] }
   ]
 };
 

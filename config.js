@@ -1,9 +1,19 @@
-﻿// 全人關懷失智社區服務據點｜連線與登入設定（所有頁面共用，金鑰只在此檔修改）
+// 全人關懷失智社區服務據點｜連線與登入設定（所有頁面共用，金鑰只在此檔修改）
 // 使用方式：頁面先載入本檔與 supabase-js，再呼叫 requireLogin()
 const SUPABASE_URL = 'https://suhgbmgiliivzbqzoitx.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Ov_J6Kyd77FOIvE_yNTebg_ZFJXybcB';
 
 let _sb = null;
+let _loginUser = null;   // 目前登入的帳號（登入後自動記住）
+
+// 目前登入者的名字：Supabase 帳號設定的 name，沒有設定就用登入 Email
+// 各頁面記錄「修改人」都用這個，不用再自己打名字
+function currentUserName() {
+  const u = _loginUser;
+  if (!u) return '';
+  const m = u.user_metadata || {};
+  return String(m.name || m.full_name || u.email || '').trim();
+}
 function getClient() {
   if (!_sb) _sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   return _sb;
@@ -17,7 +27,7 @@ async function requireLogin() {
   }
   const c = getClient();
   const { data } = await c.auth.getSession();
-  if (data.session) return data.session;
+  if (data.session) { _loginUser = data.session.user; return data.session; }
   return new Promise(resolve => {
     const inp = 'width:100%;padding:9px;margin-bottom:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:1rem';
     const mask = document.createElement('div');
@@ -35,6 +45,7 @@ async function requireLogin() {
       msg.textContent = '登入中…';
       const r = await c.auth.signInWithPassword({ email: form.e.value.trim(), password: form.p.value });
       if (r.error) { msg.textContent = '帳號或密碼錯誤'; return; }
+      _loginUser = r.data.user;
       mask.remove();
       resolve(r.data.session);
     };

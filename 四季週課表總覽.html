@@ -141,8 +141,8 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
           <option value="117">117 年 (2028)</option>
         </select>
         <div class="op-box">
-          <span style="font-weight:bold;color:var(--mut)">操作人：</span>
-          <input type="text" id="opInput" placeholder="填寫姓名" onchange="saveOperatorName()">
+          <span style="font-weight:bold;color:#334155">修改人：</span>
+          <input type="text" id="opInput" readonly title="依登入帳號自動帶入，不用打字" style="background:#f1f5f9;font-weight:bold;cursor:default">
         </div>
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap">
@@ -343,7 +343,7 @@ function saveOperatorName() {
     }
     await requireLogin();
     document.getElementById('app').hidden = false;
-    document.getElementById('opInput').value = sessionStorage.getItem(OPK) || '';
+    document.getElementById('opInput').value = (typeof currentUserName==='function'?currentUserName():'') || sessionStorage.getItem(OPK) || '';
 
     const m = new Date().getMonth() + 1;
     currentQuarter = m <= 3 ? 'Q1' : m <= 6 ? 'Q2' : m <= 9 ? 'Q3' : 'Q4';

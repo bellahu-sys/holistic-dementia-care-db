@@ -157,7 +157,7 @@ small{font-size:14px}
 <div class="panel" id="params">
 <h2>一、試算參數（填好這四步，下方「計算公式」會逐條算給你看）</h2>
 <p class="note noprint">淺綠底色的格子是自動連動的數字；直接修改就改成手動輸入。</p>
-<div class="noprint" style="max-width:280px"><label>操作人員姓名（記錄是誰修改，必填）<input id="op" placeholder="例：胡靜如"></label></div>
+<div class="noprint" style="max-width:280px"><label>修改人（依登入帳號自動記錄）<input id="op" readonly title="依登入帳號自動帶入，不用打字" style="background:#f1f5f9;font-weight:bold;cursor:default"></label></div>
 
 <div class="step">
   <div class="step-h">
@@ -436,7 +436,7 @@ async function init(){
   try{
     await requireLogin();
     document.getElementById('app').hidden=false;
-    document.getElementById('op').value=sessionStorage.getItem(OPK)||'';
+    document.getElementById('op').value=(typeof currentUserName==='function'?currentUserName():'')||sessionStorage.getItem(OPK)||'';
     st('讀取中…');
     CAL.mountBar(document.getElementById('cal-bar'),{
       getOperator:()=>document.getElementById('op').value,

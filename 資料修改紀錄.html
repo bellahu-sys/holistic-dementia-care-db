@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="資料修改紀錄.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>資料修改紀錄 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --primary: #475569; --dark: #334155; --bg: #f1f5f9; --border: #cbd5e1; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; }
+    .container { max-width: 1400px; margin: 16px auto 40px auto; padding: 0 14px; }
+    .hero { background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--primary); border-radius: 12px;
+      padding: 12px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .hero h1 { margin: 0; font-size: 1.3rem; color: var(--dark); }
+    .status { font-weight: bold; font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; }
+    .status.ok { background: #dcfce7; color: #166534; } .status.err { background: #fee2e2; color: #b91c1c; } .status.busy { background: #fef3c7; color: #92400e; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+    .filters .f { display: flex; flex-direction: column; gap: 4px; }
+    label { font-weight: bold; font-size: 15px; color: #0f172a; }
+    input, select { font-size: 16px; padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 7px; background: #fff; color: #0f172a; }
+    .btn { font-size: 15px; font-weight: bold; padding: 7px 14px; border-radius: 7px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff; }
+    .btn.light { background: #fff; color: var(--dark); }
+    .hint { font-size: 14px; color: #334155; margin-top: 8px; }
+    .msg { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 7px 8px; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; color: #1e293b; position: sticky; top: 0; white-space: nowrap; }
+    td.t { white-space: nowrap; }
+    .act { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: bold; font-size: 14px; white-space: nowrap; }
+    .act.新增 { background: #dcfce7; color: #166534; } .act.修改 { background: #e0f2fe; color: #075985; } .act.刪除 { background: #fee2e2; color: #b91c1c; }
+    .chg { margin: 0; padding-left: 18px; }
+    .chg li { margin: 1px 0; }
+    .old { color: #b91c1c; text-decoration: line-through; }
+    .new { color: #166534; font-weight: bold; }
+    details summary { cursor: pointer; color: #334155; font-size: 14px; }
+    pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px; border-radius: 6px; font-size: 13px; white-space: pre-wrap; word-break: break-all; max-height: 300px; overflow: auto; }
+    .wrap { overflow: auto; max-height: 72vh; }
+    @media print { .filters, .hint, details { display: none !important; } .wrap { max-height: none; overflow: visible; } }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <h1>資料修改紀錄</h1>
+    <span id="status" class="status">連線中…</span>
+  </div>
+  <div id="msg" class="msg"></div>
+
+  <div class="card">
+    <div class="filters">
+      <div class="f"><label for="dFrom">從</label><input type="date" id="dFrom"></div>
+      <div class="f"><label for="dTo">到</label><input type="date" id="dTo"></div>
+      <div class="f"><label for="pageSel">頁面</label><select id="pageSel"><option value="">全部頁面</option></select></div>
+      <div class="f"><label for="actSel">動作</label>
+        <select id="actSel"><option value="">全部</option><option>新增</option><option>修改</option><option>刪除</option></select></div>
+      <div class="f"><label for="whoSel">修改人</label><select id="whoSel"><option value="">全部</option></select></div>
+      <div class="f"><label for="kw">搜尋內容</label><input type="text" id="kw" placeholder="例：紙杯、講師名字" style="width:190px"></div>
+      <button type="button" class="btn" onclick="load()">查詢</button>
+      <button type="button" class="btn light" onclick="window.print()">列印</button>
+    </div>
+    <div class="hint">紀錄由資料庫自動寫入，網頁無法修改或刪除，可以當作稽核證明。一次最多顯示 1,000 筆，查不到時請縮小日期範圍。</div>
+  </div>
+
+  <div class="card">
+    <div id="summary" style="margin-bottom:8px;font-weight:bold"></div>
+    <div class="wrap"><table id="tbl"></table></div>
+  </div>
+</div>
+
+<script>
+/* 資料表 → 頁面名稱（新增頁面時在這裡補一行） */
+const TABLE_PAGE = {
+  budget_need_plans: '經費預算表（版本）', budget_need_items: '經費預算表',
+  budget_plans: '經費實支（版本）', budget_items: '經費實支',
+  equipment_materials: '設備材料',
+  sc_kv: '服務量能記錄',
+  course_schedules: '年度課程安排行事曆', daily_work_checklists: '年度課程安排行事曆（每日工作）',
+  annual_schedule_themes: '每季主題', quarterly_weekly_schedules: '四季週課表總覽',
+  expense_ledger_settings: '核銷支出記帳（設定）', expense_ledger_entries: '核銷支出記帳',
+  office_calendar_years: '辦公日曆', instructors: '講師資料'
+};
+/* 常見欄位的中文名稱（沒列到的顯示原本欄位名） */
+const FIELD = {
+  item: '項目', name: '名稱', unit: '單位', price: '單價', qty: '數量', qty2: '週數', note: '備註', amount: '金額',
+  entry_date: '日期', voucher_no: '憑證編號', col_key: '科目', columns: '科目設定', voucher_prefix: '憑證前綴',
+  course_date: '日期', course_name: '課程名稱', plan_type: '類別', time_slot: '時段', actual_time_slot: '實際時間',
+  instructor_name: '講師', category: '分類', content: '內容', instructor: '講師', theme_title: '主題', theme_goal: '目標',
+  selected: '列入計算', priority: '優先順序', spec: '規格', sort_order: '排序', section: '區塊', params: '參數',
+  course_start: '開始日', course_end: '結束日', v: '內容', k: '資料代號', year: '年度'
+};
+const SKIP = new Set(['updated_at', 'updated_by', 'created_at', 'created_by', 'id', 'plan_id', 'link']);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+let rows = [];
+let db = null;
+
+function setStatus(t, c) { const s = $('status'); s.textContent = t; s.className = 'status' + (c ? ' ' + c : ''); }
+function showMsg(t) { const m = $('msg'); m.style.display = t ? 'block' : 'none'; m.textContent = t || ''; }
+function pageName(t) { return TABLE_PAGE[t] || t; }
+function short(v) {
+  if (v == null || v === '') return '（空白）';
+  let s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+  return s.length > 80 ? s.slice(0, 80) + '…' : s;
+}
+function changes(r) {
+  const o = r.old_data || {}, n = r.new_data || {};
+  if (r.action === '修改') {
+    return Object.keys(n).filter(k => !SKIP.has(k) && JSON.stringify(o[k]) !== JSON.stringify(n[k]))
+      .map(k => `<li>${esc(FIELD[k] || k)}：<span class="old">${esc(short(o[k]))}</span> → <span class="new">${esc(short(n[k]))}</span></li>`);
+  }
+  const d = r.action === '新增' ? n : o;
+  return Object.keys(d).filter(k => !SKIP.has(k) && d[k] != null && d[k] !== '' && d[k] !== 0 && d[k] !== false)
+    .slice(0, 6).map(k => `<li>${esc(FIELD[k] || k)}：${esc(short(d[k]))}</li>`);
+}
+
+async function init() {
+  if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); return; }
+  try { await requireLogin(); } catch (e) { setStatus('登入錯誤', 'err'); showMsg(e.message || e); return; }
+  db = getClient();
+  const today = new Date(), from = new Date(); from.setDate(from.getDate() - 30);
+  $('dFrom').value = ymd(from); $('dTo').value = ymd(today);
+  Object.entries(TABLE_PAGE).forEach(([t, p]) => $('pageSel').insertAdjacentHTML('beforeend', `<option value="${t}">${esc(p)}</option>`));
+  ['actSel', 'whoSel', 'pageSel'].forEach(id => $(id).addEventListener('change', id === 'pageSel' ? load : render));
+  $('kw').addEventListener('input', render);
+  await load();
+}
+
+async function load() {
+  setStatus('讀取中…', 'busy');
+  let q = db.from('audit_log').select('*').order('changed_at', { ascending: false }).limit(1000);
+  if ($('dFrom').value) q = q.gte('changed_at', new Date($('dFrom').value + 'T00:00:00').toISOString());
+  if ($('dTo').value) q = q.lt('changed_at', new Date(new Date($('dTo').value + 'T00:00:00').getTime() + 86400000).toISOString());
+  if ($('pageSel').value) q = q.eq('table_name', $('pageSel').value);
+  const { data, error } = await q;
+  if (error) {
+    setStatus('讀取失敗', 'err');
+    showMsg(/audit_log|does not exist|Could not find/i.test(error.message) ? '還沒有建立修改紀錄表，請先到 Supabase 的 SQL Editor 執行建立修改紀錄的 SQL。' : '讀取失敗：' + error.message);
+    return;
+  }
+  showMsg('');
+  rows = data || [];
+  const who = [...new Set(rows.map(r => r.changed_by).filter(Boolean))].sort();
+  const prev = $('whoSel').value;
+  $('whoSel').innerHTML = '<option value="">全部</option>' + who.map(w => `<option>${esc(w)}</option>`).join('');
+  if (who.includes(prev)) $('whoSel').value = prev;
+  setStatus('已讀取 ' + rows.length + ' 筆', 'ok');
+  render();
+}
+
+function render() {
+  const act = $('actSel').value, who = $('whoSel').value, kw = $('kw').value.trim().toLowerCase();
+  const list = rows.filter(r => (!act || r.action === act) && (!who || r.changed_by === who) &&
+    (!kw || JSON.stringify([r.old_data, r.new_data]).toLowerCase().includes(kw)));
+  $('summary').textContent = `共 ${list.length} 筆` + (list.length !== rows.length ? `（篩選自 ${rows.length} 筆）` : '');
+  let h = '<thead><tr><th>時間</th><th>頁面</th><th>動作</th><th>修改人</th><th>改了什麼</th></tr></thead><tbody>';
+  if (!list.length) h += '<tr><td colspan="5" style="text-align:center;padding:20px">這段期間沒有修改紀錄</td></tr>';
+  list.forEach(r => {
+    const t = new Date(r.changed_at);
+    const ch = changes(r);
+    h += `<tr><td class="t">${t.getFullYear() - 1911}/${pad(t.getMonth() + 1)}/${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}</td>` +
+      `<td>${esc(pageName(r.table_name))}</td><td><span class="act ${esc(r.action)}">${esc(r.action)}</span></td>` +
+      `<td>${esc(r.changed_by || '')}</td>` +
+      `<td>${ch.length ? '<ul class="chg">' + ch.join('') + '</ul>' : '（只更新了時間）'}` +
+      `<details><summary>看完整內容</summary><pre>${esc(JSON.stringify({ 改之前: r.old_data, 改之後: r.new_data }, null, 2))}</pre></details></td></tr>`;
+  });
+  $('tbl').innerHTML = h + '</tbody>';
+}
+
+init();
+</script>
+</body>
+</html>
