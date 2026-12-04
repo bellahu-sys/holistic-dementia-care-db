@@ -149,6 +149,17 @@
     .meal-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; padding: 8px 12px; background: #e0e7ff; border: 1px solid #a5b4fc; border-radius: 8px; }
     .meal-box[hidden] { display: none; }
     .meal-box input { width: 90px; text-align: right; }
+    .share-box { margin-top: 10px; padding: 10px 12px; background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 8px; }
+    .share-box[hidden] { display: none; }
+    .share-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin-bottom: 8px; }
+    .share-head b { color: #065f46; font-size: 16px; }
+    .share-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px 12px; align-items: end; }
+    .share-grid .f { display: flex; flex-direction: column; gap: 4px; }
+    .share-grid input, .share-grid select { width: 100%; }
+    .share-grid input[inputmode] { text-align: right; }
+    .share-out { padding: 7px 9px; background: #fff; border: 1px solid #a7f3d0; border-radius: 7px; text-align: right; font-weight: bold; }
+    .share-out.big { color: #065f46; font-size: 18px; }
+    .share-full { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-weight: normal; }
     .apply-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; padding: 8px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; }
     .ledger tr.apply td { background: #eef2ff; color: #3730a3; }
     .ledger tr.apply td.fix { background: #eef2ff; }
@@ -243,6 +254,23 @@
       <label for="mPrice">單價</label><input type="text" id="mPrice" inputmode="numeric" autocomplete="off">
       <span>元 ＝</span><b id="mTotal">0</b><span>元</span>
       <span class="hint" style="margin:0">填好會自動算金額，並放進同單價的餐費欄；沒有這個單價的欄位會問你要不要新增。</span>
+    </div>
+    <div class="share-box" id="shareBox" hidden>
+      <div class="share-head"><b id="shareTitle">水電分攤試算</b>
+        <span class="hint" style="margin:0">場地不是失智據點單獨使用時，只能核銷據點用掉的比例；填好會自動算金額，儲存後可列印分攤表附在核銷資料。</span></div>
+      <div class="share-grid">
+        <div class="f"><label for="sPeriod">帳單期間</label><input type="text" id="sPeriod" placeholder="例：115年4月、4/1–5/31"></div>
+        <div class="f"><label for="sBill">帳單總金額（元）</label><input type="text" id="sBill" inputmode="numeric" autocomplete="off"></div>
+        <div class="f"><label for="sMethod">分攤方式</label>
+          <select id="sMethod"><option value="hours">依使用時數</option><option value="area">依使用面積</option><option value="other">其他比例</option></select></div>
+        <div class="f"><label for="sPart" id="sPartLbl">據點使用時數</label><input type="text" id="sPart" inputmode="decimal" autocomplete="off"></div>
+        <div class="f"><label for="sWhole" id="sWholeLbl">場地全部使用時數</label><input type="text" id="sWhole" inputmode="decimal" autocomplete="off"></div>
+        <div class="f"><label>分攤比例</label><div class="share-out" id="sRatio">—</div></div>
+        <div class="f"><label>可核銷金額</label><div class="share-out big" id="sAmt">—</div></div>
+        <div class="f"><label>&nbsp;</label><button type="button" class="btn sm" onclick="previewShare()">預覽分攤表</button></div>
+      </div>
+      <div class="hint" id="sFormula" style="margin-top:6px"></div>
+      <label class="share-full"><input type="checkbox" id="sSolo"> 場地只有失智據點使用（不用分攤，帳單全額核銷）</label>
     </div>
     <div class="hint" id="colHint"></div>
   </div>
@@ -397,6 +425,7 @@ let editingId = null;
 let editCols = [];     // 設定畫面暫存（按儲存才寫入）
 let applyAmt = null;   // 申請數：{ 科目代號: 金額 }，沒選版本時為 null
 let applyPlans = [];
+let hasDetailCol = true;  // 資料表有沒有 detail 欄位（存分攤資料用）
 
 const $ = id => document.getElementById(id);
 const parseNum = v => Number(String(v == null ? '' : v).replace(/[^\d]/g, '')) || 0;
@@ -453,6 +482,7 @@ async function init() {
   bindLedgerEditing();
   renderSample();
   bindMeal();
+  bindShare();
   $('applySel').addEventListener('change', onApplyChange);
   await loadApplyPlans();
   await loadYears();
@@ -647,6 +677,9 @@ async function saveEntry() {
     amount: parseNum($('fAmount').value),
     note: $('fNote').value.trim()
   };
+  const det = shareDetail();
+  if (det && hasDetailCol) row.detail = det;
+  else if (hasDetailCol && editingId) row.detail = null;
   if (!row.entry_date) return alert('請填支出日期');
   if (!row.item) return alert('請填項目（摘要）');
   if (!row.col_key) return alert('請選擇科目');
@@ -665,6 +698,13 @@ async function saveEntry() {
     res = await ldb.from('expense_ledger_entries')
       .insert({ ...row, created_by: userEmail, updated_by: userEmail }).select().single();
   }
+  if (res.error && 'detail' in row && /detail/.test(res.error.message || '')) {
+    hasDetailCol = false; delete row.detail;
+    res = editingId
+      ? await ldb.from('expense_ledger_entries').update({ ...row, updated_at: new Date().toISOString(), updated_by: userEmail }).eq('id', editingId).select().single()
+      : await ldb.from('expense_ledger_entries').insert({ ...row, created_by: userEmail, updated_by: userEmail }).select().single();
+    if (!res.error) showMsg('這一筆已儲存，但分攤資料沒有存到（資料表少了 detail 欄位），所以之後不能列印分攤表。請到 Supabase 的 SQL Editor 執行新增 detail 欄位的 SQL。');
+  }
   $('saveBtn').disabled = false;
   if (res.error) return handleDbError(res.error, '儲存');
   if (editingId) entries = entries.map(e => e.id === editingId ? res.data : e);
@@ -676,6 +716,7 @@ async function saveEntry() {
   $('fDate').value = keepDate;
   $('fCol').value = keepCol;
   toggleMealBox();
+  toggleShareBox();
   paintMonthSel();
   paintItemHistory();
   renderLedger();
@@ -694,6 +735,7 @@ function resetForm(focus) {
   $('fVoucher').value = '';
   $('fNote').value = '';
   $('mQty').value = ''; $('mPrice').value = ''; $('mTotal').textContent = '0';
+  ['sPeriod', 'sBill', 'sPart', 'sWhole'].forEach(id => $(id).value = ''); $('sSolo').checked = false; shareFilled = false;
   if (!$('fDate').value) $('fDate').value = todayStr();
   suggestVoucher(false);
   updateColHint();
@@ -714,6 +756,8 @@ function editEntry(id) {
   $('fVoucher').value = e.voucher_no || '';
   $('fNote').value = e.note || '';
   toggleMealBox();
+  fillShareFrom(e.detail);
+  toggleShareBox();
   updateColHint();
   $('entryCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('fItem').focus();
@@ -809,7 +853,7 @@ function renderLedger() {
     });
     r += `<td class="num total-col" id="t-${id}">${!isNew && Number(e.amount) ? fmt(e.amount) : ''}</td>` +
       `<td class="ed note"><input class="cell txt" data-kind="note" value="${esc(e.note)}">${!isNew && idx === undefined ? '<b style="color:#b91c1c">（科目已不存在）</b>' : ''}</td>` +
-      `<td class="ops ops-col no-print">${isNew ? '' : `<button type="button" class="btn sm red" onclick="deleteEntry(${e.id})">刪</button>`}</td></tr>`;
+      `<td class="ops ops-col no-print">${isNew ? '' : (e.detail && e.detail.type === 'share' ? `<button type="button" class="btn sm" onclick="printShare(${e.id})" title="列印這一筆的分攤表">分攤表</button>` : '') + `<button type="button" class="btn sm red" onclick="deleteEntry(${e.id})">刪</button>`}</td></tr>`;
     return r;
   };
   if (!list.length && entries.length) h += `<tr class="empty-row"><td class="fix"></td><td colspan="${span}">沒有符合篩選條件的支出</td></tr>`;
@@ -1099,6 +1143,115 @@ async function approvedFromApply() {
   settings.columns.forEach(c => { c.approved = applyAmt[c.key] || 0; });
   await saveColumnsInline();
   renderLedger();
+}
+
+/* ================= 水電分攤 ================= */
+let shareFilled = false;
+const num2 = v => Number(String(v == null ? '' : v).replace(/[^\d.]/g, '')) || 0;
+const UNIT = { hours: ['據點使用時數', '場地全部使用時數', '小時'], area: ['據點使用面積（坪）', '場地全部面積（坪）', '坪'], other: ['據點比例（份）', '全部（份）', '份'] };
+function shareKind(key) {
+  const c = settings && settings.columns.find(x => x.key === key);
+  if (!c) return '';
+  return c.name.includes('水費') ? '水費' : c.name.includes('電費') ? '電費' : '';
+}
+function toggleShareBox() {
+  const kind = shareKind($('fCol').value);
+  $('shareBox').hidden = !kind;
+  if (!kind) return;
+  $('shareTitle').textContent = kind + '分攤試算';
+  if (!shareFilled && !$('sWhole').value) {
+    // 帶入同科目上一筆的分攤方式與時數／面積
+    const last = entries.filter(e => e.col_key === $('fCol').value && e.detail && e.detail.type === 'share')
+      .sort((a, b) => String(b.entry_date).localeCompare(String(a.entry_date)))[0];
+    if (last) { const d = last.detail; $('sMethod').value = d.method; $('sPart').value = d.part; $('sWhole').value = d.whole; $('sSolo').checked = !!d.solo; }
+  }
+  paintShareLabels(); calcShare(false);
+}
+function paintShareLabels() {
+  const u = UNIT[$('sMethod').value] || UNIT.hours;
+  $('sPartLbl').textContent = u[0]; $('sWholeLbl').textContent = u[1];
+  const solo = $('sSolo').checked;
+  ['sMethod', 'sPart', 'sWhole'].forEach(id => $(id).disabled = solo);
+}
+function shareNumbers() {
+  const bill = parseNum($('sBill').value), solo = $('sSolo').checked;
+  const part = num2($('sPart').value), whole = num2($('sWhole').value);
+  const ratio = solo ? 1 : (whole > 0 ? Math.min(part / whole, 1) : 0);
+  return { bill, solo, part, whole, ratio, amt: Math.round(bill * ratio), method: $('sMethod').value };
+}
+function calcShare(fill) {
+  const n = shareNumbers(), u = UNIT[n.method] || UNIT.hours;
+  const ok = n.bill > 0 && (n.solo || (n.whole > 0 && n.part > 0));
+  $('sRatio').textContent = ok || n.solo ? (Math.round(n.ratio * 10000) / 100) + '%' : '—';
+  $('sAmt').textContent = ok ? fmt(n.amt) + ' 元' : '—';
+  $('sFormula').textContent = !ok ? (n.whole && n.part > n.whole ? '據點使用量不能大於全部使用量。' : '')
+    : n.solo ? `場地僅供失智據點使用，帳單 ${fmt(n.bill)} 元全額核銷。`
+    : `計算方式：帳單 ${fmt(n.bill)} 元 × 據點 ${n.part} ${u[2]} ÷ 全部 ${n.whole} ${u[2]}（${Math.round(n.ratio * 10000) / 100}%）＝ ${fmt(n.amt)} 元（四捨五入到元）`;
+  if (fill && ok) {
+    $('fAmount').value = fmt(n.amt);
+    const kind = shareKind($('fCol').value), it = $('fItem').value.trim();
+    const auto = `${kind}-${$('sPeriod').value.trim() || '帳單'}${n.solo ? '' : `(分攤${Math.round(n.ratio * 10000) / 100}%)`}`;
+    if (!it || new RegExp('^' + kind + '-').test(it)) $('fItem').value = auto;
+    updateColHint();
+  }
+}
+function shareDetail() {
+  if ($('shareBox').hidden) return null;
+  const n = shareNumbers();
+  if (!(n.bill > 0)) return null;
+  return { type: 'share', kind: shareKind($('fCol').value), period: $('sPeriod').value.trim(), bill: n.bill,
+    method: n.method, part: n.part, whole: n.whole, solo: n.solo, ratio: n.ratio, amount: n.amt };
+}
+function fillShareFrom(d) {
+  ['sPeriod', 'sBill', 'sPart', 'sWhole'].forEach(id => $(id).value = ''); $('sSolo').checked = false;
+  shareFilled = false;
+  if (!d || d.type !== 'share') return;
+  $('sPeriod').value = d.period || ''; $('sBill').value = fmt(d.bill); $('sMethod').value = d.method || 'hours';
+  $('sPart').value = d.part || ''; $('sWhole').value = d.whole || ''; $('sSolo').checked = !!d.solo;
+  shareFilled = true;
+}
+function bindShare() {
+  $('fCol').addEventListener('change', toggleShareBox);
+  $('sBill').addEventListener('input', () => { moneyInput($('sBill')); shareFilled = true; calcShare(true); });
+  ['sPart', 'sWhole', 'sPeriod'].forEach(id => $(id).addEventListener('input', () => { shareFilled = true; calcShare(true); }));
+  ['sMethod', 'sSolo'].forEach(id => $(id).addEventListener('change', () => { paintShareLabels(); calcShare(true); }));
+}
+function shareSheetHtml(d, e) {
+  const u = UNIT[d.method] || UNIT.hours, pct = Math.round(d.ratio * 10000) / 100 + '%';
+  const mName = d.solo ? '不分攤（場地僅供失智據點使用）' : { hours: '依使用時數比例', area: '依使用面積比例', other: '依約定比例' }[d.method];
+  const row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+  const site = (window.LZ_REGISTRY && LZ_REGISTRY.site && LZ_REGISTRY.site.brand || '全人關懷失智社區服務據點').split('｜')[0].trim();
+  return `<!DOCTYPE html><html lang="zh-Hant-TW"><head><meta charset="UTF-8"><title>${esc(d.kind)}分攤表</title><style>
+    body{font-family:"Microsoft JhengHei",sans-serif;margin:24px;color:#000;font-size:16px}
+    h1{text-align:center;font-size:22px;margin:0 0 4px} .sub{text-align:center;margin:0 0 18px}
+    table{width:100%;border-collapse:collapse} th,td{border:1px solid #000;padding:9px 10px;text-align:left}
+    th{width:32%;background:#f2f2f2} .sign{display:flex;justify-content:space-between;margin-top:46px}
+    .sign div{width:30%;border-top:1px solid #000;padding-top:6px;text-align:center} @page{size:A4;margin:16mm}</style></head><body>
+    <h1>${esc(site)}　${esc(d.kind)}分攤表</h1><p class="sub">${curYear} 年度　失智照護服務計畫</p><table>
+    ${row('費用類別', esc(d.kind))}${row('帳單期間', esc(d.period || ''))}${row('帳單總金額', fmt(d.bill) + ' 元')}
+    ${row('分攤方式', mName)}
+    ${d.solo ? '' : row(u[0], esc(d.part) + ' ' + u[2]) + row(u[1], esc(d.whole) + ' ' + u[2])}
+    ${row('分攤比例', d.solo ? '100%' : `${esc(d.part)} ÷ ${esc(d.whole)} ＝ ${pct}`)}
+    ${row('計算方式', d.solo ? `${fmt(d.bill)} 元全額核銷` : `${fmt(d.bill)} 元 × ${pct} ＝ ${fmt(d.amount)} 元（四捨五入到元）`)}
+    ${row('本計畫核銷金額', '<b>' + fmt(d.amount) + ' 元</b>')}
+    ${e ? row('憑證編號', esc(e.voucher_no || '')) + row('支出日期', e.entry_date ? `${Number(String(e.entry_date).slice(0, 4)) - 1911} 年 ${Number(String(e.entry_date).slice(5, 7))} 月 ${Number(String(e.entry_date).slice(8, 10))} 日` : '') : ''}
+    ${e && e.note ? row('備註', esc(e.note)) : ''}</table>
+    <div class="sign"><div>製表人</div><div>會計</div><div>負責人</div></div>
+    <script>window.onload=()=>window.print()<\/script></body></html>`;
+}
+function openSheet(html) {
+  const w = window.open('', '_blank');
+  if (!w) return alert('瀏覽器擋住了新視窗，請允許本網站開啟彈出視窗後再試一次。');
+  w.document.write(html); w.document.close();
+}
+function previewShare() {
+  const d = shareDetail();
+  if (!d || !d.amount) return alert('請先填帳單總金額和使用時數（或面積）');
+  openSheet(shareSheetHtml(d, { voucher_no: $('fVoucher').value, entry_date: $('fDate').value, note: $('fNote').value }));
+}
+function printShare(id) {
+  const e = entries.find(x => x.id === id);
+  if (e && e.detail) openSheet(shareSheetHtml(e.detail, e));
 }
 
 /* ================= 餐費：份數 × 單價 ================= */
