@@ -138,6 +138,22 @@
     .ledger .hedit { outline: none; cursor: text; border-radius: 4px; padding: 1px 2px; }
     .ledger .hedit:hover { background: rgba(255,255,255,.6); }
     .ledger .hedit:focus { background: #fff; outline: 2px solid var(--primary); }
+    .ledger thead th { position: sticky; }
+    .ledger thead tr.r2 th { padding-right: 14px; }
+    .ledger .hbtn { border: 1px solid rgba(0,0,0,.25); background: rgba(255,255,255,.85); color: #334155; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .ledger .hbtn.add { margin-left: 8px; font-size: 13px; padding: 0 6px; }
+    .ledger .hbtn.del { position: absolute; top: 2px; right: 2px; font-size: 12px; line-height: 1; padding: 1px 4px; color: #b91c1c; opacity: .35; }
+    .ledger thead th:hover .hbtn.del { opacity: 1; }
+    .ledger .hbtn:hover { background: #fff; color: #0f172a; }
+    .ledger thead tr.r1 th > .hedit { display: inline-block; }
+    .meal-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; padding: 8px 12px; background: #e0e7ff; border: 1px solid #a5b4fc; border-radius: 8px; }
+    .meal-box[hidden] { display: none; }
+    .meal-box input { width: 90px; text-align: right; }
+    .apply-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; padding: 8px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .ledger tr.apply td { background: #eef2ff; color: #3730a3; }
+    .ledger tr.apply td.fix { background: #eef2ff; }
+    .ledger tr.cut td { background: #fdf2f8; color: #9d174d; }
+    .ledger tr.cut td.fix { background: #fdf2f8; }
     .sample-notes { margin: 0 0 12px 0; padding-left: 22px; line-height: 1.7; }
     table.ledger.sample td { padding: 4px 6px; }
 
@@ -220,11 +236,25 @@
         <button type="button" class="btn gray" onclick="suggestVoucher(true)">帶入下一個憑證號</button>
       </div>
     </div>
+    <div class="meal-box" id="mealBox" hidden>
+      <b>餐費試算</b>
+      <label for="mQty">份數</label><input type="text" id="mQty" inputmode="numeric" autocomplete="off">
+      <span>×</span>
+      <label for="mPrice">單價</label><input type="text" id="mPrice" inputmode="numeric" autocomplete="off">
+      <span>元 ＝</span><b id="mTotal">0</b><span>元</span>
+      <span class="hint" style="margin:0">填好會自動算金額，並放進同單價的餐費欄；沒有這個單價的欄位會問你要不要新增。</span>
+    </div>
     <div class="hint" id="colHint"></div>
   </div>
 
   <!-- 總表 -->
   <div class="card">
+    <div class="apply-bar no-print">
+      <label for="applySel">申請數來源（經費預算表的版本）</label>
+      <select id="applySel"><option value="">不顯示申請數</option></select>
+      <button type="button" class="btn sm" onclick="approvedFromApply()">核定經費＝申請數</button>
+      <span class="hint" id="applyHint" style="margin:0"></span>
+    </div>
     <div class="toolbar">
       <label for="monthSel">月份</label>
       <select id="monthSel"><option value="">全年</option></select>
@@ -238,6 +268,7 @@
         <option value="date">依日期</option>
         <option value="voucher">依憑證編號</option>
       </select>
+      <button type="button" class="btn sm gray" onclick="addGroupInline()">新增大類</button>
       <span class="sp"></span>
       <button type="button" class="btn sm" onclick="exportCsv()">匯出 Excel (CSV)</button>
       <button type="button" class="btn sm" onclick="window.print()">列印</button>
@@ -245,7 +276,7 @@
     <div class="table-wrap">
       <table class="ledger" id="ledger"></table>
     </div>
-    <div class="hint">表格可以像 Excel 一樣直接點格子修改，改完按 Enter 或點別處就會存到雲端：表頭的大類、科目名稱，黃色「核定經費」列，以及每一筆的項目、日期、憑證、金額、備註都能改。金額填到別的科目欄，這一筆就會移到那個科目。最下面淺綠色空白列可直接新增一筆（填項目＋在科目欄填金額）。「累計支用」「剩餘」「執行率」是全年度累計，剩餘變紅色代表超過核定經費。</div>
+    <div class="hint">上方可選經費預算表的版本，表格會多出「申請數」和「核刪」兩列對照（核刪＝申請－核定，紅字代表核定比申請多）。表格可以像 Excel 一樣直接點格子修改；大類旁的「＋科目」可新增科目欄，滑到科目名稱上會出現「×」可刪除（已有記帳的科目不能刪），「新增大類」在上方工具列。改完按 Enter 或點別處就會存到雲端：表頭的大類、科目名稱，黃色「核定經費」列，以及每一筆的項目、日期、憑證、金額、備註都能改。金額填到別的科目欄，這一筆就會移到那個科目。最下面淺綠色空白列可直接新增一筆（填項目＋在科目欄填金額）。「累計支用」「剩餘」「執行率」是全年度累計，剩餘變紅色代表超過核定經費。</div>
   </div>
 
   <!-- 市府範例（只供參考，不存資料庫） -->
@@ -364,6 +395,8 @@ let settings = null;   // { year, voucher_prefix, columns: [...] }
 let entries = [];
 let editingId = null;
 let editCols = [];     // 設定畫面暫存（按儲存才寫入）
+let applyAmt = null;   // 申請數：{ 科目代號: 金額 }，沒選版本時為 null
+let applyPlans = [];
 
 const $ = id => document.getElementById(id);
 const parseNum = v => Number(String(v == null ? '' : v).replace(/[^\d]/g, '')) || 0;
@@ -419,6 +452,9 @@ async function init() {
   bindEvents();
   bindLedgerEditing();
   renderSample();
+  bindMeal();
+  $('applySel').addEventListener('change', onApplyChange);
+  await loadApplyPlans();
   await loadYears();
 }
 
@@ -513,6 +549,8 @@ async function loadYear(y) {
   if (e.error) return handleDbError(e.error, '讀取支出');
   entries = e.data || [];
   showMsg('');
+  $('applySel').value = settings.apply_plan_id && applyPlans.some(p => p.id === settings.apply_plan_id) ? settings.apply_plan_id : '';
+  await loadApply($('applySel').value);
   setStatus('已同步', 'ok');
   paintColSelects();
   paintMonthSel();
@@ -637,6 +675,7 @@ async function saveEntry() {
   resetForm(false);
   $('fDate').value = keepDate;
   $('fCol').value = keepCol;
+  toggleMealBox();
   paintMonthSel();
   paintItemHistory();
   renderLedger();
@@ -654,6 +693,7 @@ function resetForm(focus) {
   $('fAmount').value = '';
   $('fVoucher').value = '';
   $('fNote').value = '';
+  $('mQty').value = ''; $('mPrice').value = ''; $('mTotal').textContent = '0';
   if (!$('fDate').value) $('fDate').value = todayStr();
   suggestVoucher(false);
   updateColHint();
@@ -673,6 +713,7 @@ function editEntry(id) {
   $('fCol').value = e.col_key;
   $('fVoucher').value = e.voucher_no || '';
   $('fNote').value = e.note || '';
+  toggleMealBox();
   updateColHint();
   $('entryCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('fItem').focus();
@@ -717,18 +758,26 @@ function renderLedger() {
   const colIdx = {}; cols.forEach((c, i) => colIdx[c.key] = i);
   const bgLight = {}; groups.forEach((g, i) => g.cols.forEach(c => bgLight[c.key] = groupColor(g.name, i, true)));
   const span = cols.length + 5;
+  const usedKeys = new Set(entries.map(e => e.col_key));
 
   let h = '<thead><tr class="r1">';
   h += '<th class="fix base" rowspan="2">項目</th><th class="base" rowspan="2">日期</th><th class="base" rowspan="2">憑證編號</th>';
   groups.forEach((g, i) => {
-    h += `<th colspan="${g.cols.length}" style="background:${groupColor(g.name, i)}"><div class="hedit" contenteditable="true" spellcheck="false" data-kind="group" data-group="${esc(g.name)}" title="點一下可修改大類名稱">${esc(g.name)}</div></th>`;
+    h += `<th colspan="${g.cols.length}" style="background:${groupColor(g.name, i)}"><div class="hedit" contenteditable="true" spellcheck="false" data-kind="group" data-group="${esc(g.name)}" title="點一下可修改大類名稱">${esc(g.name)}</div><button type="button" class="hbtn add no-print" onclick="addColInline('${esc(g.name).replace(/'/g, '&#39;')}')" title="在「${esc(g.name)}」最後面新增一個科目欄">＋科目</button></th>`;
   });
   h += '<th rowspan="2" style="background:#fca5a5">總計</th><th class="base" rowspan="2">備註</th><th class="base ops-col no-print" rowspan="2">刪除</th></tr><tr class="r2">';
   groups.forEach((g, i) => g.cols.forEach(c => {
-    h += `<th style="background:${groupColor(g.name, i, true)}"><div class="hedit" contenteditable="true" spellcheck="false" data-kind="colname" data-key="${esc(c.key)}" title="點一下可修改科目名稱">${esc(c.name)}</div></th>`;
+    h += `<th style="background:${groupColor(g.name, i, true)}"><div class="hedit" contenteditable="true" spellcheck="false" data-kind="colname" data-key="${esc(c.key)}" title="點一下可修改科目名稱">${esc(c.name)}</div>${usedKeys.has(c.key) ? '' : `<button type="button" class="hbtn del no-print" onclick="delColInline('${esc(c.key)}')" title="刪除這個科目欄（還沒有記帳才能刪）">×</button>`}</th>`;
   }));
   h += '</tr></thead><tbody>';
 
+  // 申請數（經費預算表）與核刪
+  const sumRow0 = (cls, label, prefix) => {
+    let r = `<tr class="sum ${cls}"><td class="fix">${label}</td><td></td><td></td>`;
+    cols.forEach(c => { r += `<td class="num" id="s-${prefix}-${esc(c.key)}"></td>`; });
+    return r + `<td class="num" id="s-${prefix}-total"></td><td></td><td class="ops-col no-print"></td></tr>`;
+  };
+  if (applyAmt) h += sumRow0('apply', '申請數（經費預算表）', 'apply') + sumRow0('cut', '核刪（申請－核定）', 'cut');
   // 核定經費（可直接改）
   h += '<tr class="sum approved"><td class="fix">核定經費</td><td></td><td></td>';
   cols.forEach(c => { h += `<td class="ed"><input class="cell" data-kind="approved" data-key="${esc(c.key)}" inputmode="numeric" value="${fmt(c.approved)}"></td>`; });
@@ -795,6 +844,16 @@ function refreshSums() {
     set('s-remain-' + c.key, fmt(r), r < 0);
     set('s-rate-' + c.key, rate(u, c.approved));
   });
+  if (applyAmt) {
+    let pT = 0;
+    cols.forEach(c => {
+      const p = applyAmt[c.key] || 0, cut = p - Number(c.approved || 0); pT += p;
+      set('s-apply-' + c.key, p ? fmt(p) : '');
+      set('s-cut-' + c.key, cut ? fmt(cut) : '', cut < 0);
+    });
+    set('s-apply-total', fmt(pT));
+    set('s-cut-total', fmt(pT - aT), pT - aT < 0);
+  }
   set('s-used-total', fmt(uT));
   set('s-remain-total', fmt(aT - uT), aT - uT < 0);
   set('s-rate-total', rate(uT, aT));
@@ -864,7 +923,7 @@ function bindLedgerEditing() {
     if (t.dataset.kind === 'colname') {
       const c = settings.columns.find(x => x.key === t.dataset.key);
       if (c) c.name = val;
-      saveColumnsInline();
+      saveColumnsInline(true);
     } else {
       const old = t.dataset.group;
       settings.columns.forEach(c => { if (c.group === old) c.group = val; });
@@ -967,7 +1026,153 @@ async function saveColumnsInline(regroup) {
   paintColSelects();
   paintSettings();
   updateColHint();
+  if (regroup && applyAmt && $('applySel').value) await loadApply($('applySel').value);
   if (regroup) renderLedger(); else refreshSums();
+}
+
+/* ================= 申請數：連動經費預算表 ================= */
+const SEC_GROUP = { hr: '人事費', op: '業務費', ad: '管理費', cg: '認知促進模組', eq: '設備費' };
+const KW = ['薪資', '勞保', '健保', '勞退', '年終', '鐘點費', '外聘', '內聘', '餐費', '材料費', '文具', '雜支', '水費', '電費', '補充保費', '加班', '指導員', '協助員'];
+function keywordsOf(t) {
+  t = String(t || '').replace(/二代健保/g, '補充保費').replace(/退休金|離職儲金/g, '勞退');
+  if (t.includes('補充保費')) t = t.replace(/健保/g, '');
+  return new Set(KW.filter(k => t.includes(k)));
+}
+// 預算項目對應到哪一個科目欄：同大類裡，名稱關鍵字重疊最多的那一欄
+function matchColumn(sec, item) {
+  const group = SEC_GROUP[sec];
+  if (!group) return null;
+  const cols = settings.columns.filter(c => c.group === group || (sec === 'eq' && c.group.includes('設備')));
+  if (!cols.length) return null;
+  const want = keywordsOf(item);
+  let best = null, score = 0;
+  cols.forEach(c => {
+    const have = keywordsOf(c.name);
+    const n = [...want].filter(k => have.has(k)).length;
+    if (n > score) { best = c; score = n; }
+  });
+  if (!best && sec === 'eq' && cols.length === 1) best = cols[0];
+  return best ? best.key : null;
+}
+async function loadApplyPlans() {
+  const { data, error } = await ldb.from('budget_need_plans').select('id,name,created_at').order('created_at');
+  if (error) { $('applyHint').textContent = '讀不到經費預算表（' + error.message + '）'; applyPlans = []; return; }
+  applyPlans = data || [];
+  $('applySel').innerHTML = '<option value="">不顯示申請數</option>' +
+    applyPlans.map(p => `<option value="${esc(p.id)}">${esc(p.name || '版本')}</option>`).join('');
+}
+async function loadApply(planId) {
+  applyAmt = null;
+  $('applyHint').textContent = '';
+  if (!planId) return;
+  const { data, error } = await ldb.from('budget_need_items').select('section,item,price,qty').eq('plan_id', planId);
+  if (error) { $('applyHint').textContent = '讀取經費預算表失敗：' + error.message; return; }
+  applyAmt = {};
+  const miss = [];
+  (data || []).forEach(r => {
+    if (!SEC_GROUP[r.section]) return;               // 需求表、服務費是收入，不算
+    const amt = Math.round(Number(r.price || 0) * Number(r.qty || 0));
+    if (!amt) return;
+    const key = matchColumn(r.section, r.item);
+    if (key) applyAmt[key] = (applyAmt[key] || 0) + amt;
+    else miss.push(`${r.item}（${fmt(amt)}）`);
+  });
+  $('applyHint').textContent = miss.length
+    ? '這些預算項目找不到對應的科目欄，沒有算進申請數：' + miss.join('、') + '。可在表頭改科目名稱或「＋科目」新增後，重新選一次版本。'
+    : '經費預算表的人事、業務、管理、認知促進模組、設備費都已對應到科目欄。';
+}
+async function onApplyChange() {
+  const pid = $('applySel').value;
+  await loadApply(pid);
+  renderLedger();
+  const { error } = await ldb.from('expense_ledger_settings').update({ apply_plan_id: pid || null }).eq('year', curYear);
+  if (error) {
+    showMsg('申請數已顯示，但沒辦法記住你選的版本：資料表少了一個欄位，請到 Supabase 的 SQL Editor 執行新增 apply_plan_id 欄位的 SQL。');
+    return;
+  }
+  settings.apply_plan_id = pid || null;
+  setStatus('已儲存', 'ok');
+}
+async function approvedFromApply() {
+  if (!applyAmt) return alert('請先在左邊選擇經費預算表的版本');
+  if (!confirm('把每個科目的核定經費改成跟申請數一樣？\n（收到核定公文後，再把被刪減的項目改成公文上的數字）')) return;
+  settings.columns.forEach(c => { c.approved = applyAmt[c.key] || 0; });
+  await saveColumnsInline();
+  renderLedger();
+}
+
+/* ================= 餐費：份數 × 單價 ================= */
+const mealPrice = c => { const m = String(c.name).match(/(\d+)\s*\)?\s*$/); return m ? Number(m[1]) : null; };
+function isMealCol(key) { const c = settings && settings.columns.find(x => x.key === key); return !!(c && c.name.includes('餐費')); }
+function toggleMealBox() {
+  const show = isMealCol($('fCol').value);
+  $('mealBox').hidden = !show;
+  if (show && !$('mPrice').value) {
+    const p = mealPrice(settings.columns.find(x => x.key === $('fCol').value));
+    if (p) $('mPrice').value = fmt(p);
+  }
+}
+function calcMeal() {
+  const q = parseNum($('mQty').value), p = parseNum($('mPrice').value), t = q * p;
+  $('mTotal').textContent = fmt(t);
+  if (q && p) {
+    $('fAmount').value = fmt(t);
+    const it = $('fItem').value.trim();
+    if (!it || /^餐費-\d+份$/.test(it)) $('fItem').value = `餐費-${q}份`;
+  }
+  updateColHint();
+}
+async function mealPriceChanged() {
+  const p = parseNum($('mPrice').value);
+  if (!p) return;
+  const meals = settings.columns.filter(c => c.name.includes('餐費'));
+  const hit = meals.find(c => mealPrice(c) === p);
+  if (hit) { $('fCol').value = hit.key; updateColHint(); return; }
+  const name = `餐費${meals.length + 1}(${p})`;
+  if (!confirm(`還沒有單價 ${p} 元的餐費欄，要新增一欄「${name}」嗎？`)) return;
+  const last = meals.length ? settings.columns.indexOf(meals[meals.length - 1]) : settings.columns.map(c => c.group).lastIndexOf('業務費');
+  const key = newColKey();
+  settings.columns.splice(last < 0 ? settings.columns.length : last + 1, 0, { key, group: meals.length ? meals[0].group : '業務費', name, approved: 0 });
+  await saveColumnsInline(true);
+  $('fCol').value = key;
+  updateColHint();
+}
+function bindMeal() {
+  $('fCol').addEventListener('change', toggleMealBox);
+  ['mQty', 'mPrice'].forEach(id => $(id).addEventListener('input', () => { moneyInput($(id)); calcMeal(); }));
+  $('mPrice').addEventListener('change', mealPriceChanged);
+}
+
+// 表格上直接新增／刪除科目欄
+function newColKey() {
+  let n = 1; const keys = new Set(settings.columns.map(c => c.key));
+  while (keys.has('c' + String(n).padStart(2, '0'))) n++;
+  return 'c' + String(n).padStart(2, '0');
+}
+async function addColInline(group) {
+  const name = (prompt(`在「${group}」新增一個科目欄，名稱是？`) || '').trim();
+  if (!name) return;
+  const at = settings.columns.map(c => c.group).lastIndexOf(group);
+  settings.columns.splice(at < 0 ? settings.columns.length : at + 1, 0, { key: newColKey(), group, name, approved: 0 });
+  await saveColumnsInline(true);
+}
+async function addGroupInline() {
+  const g = (prompt('新大類名稱（例：設備費）') || '').trim();
+  if (!g) return;
+  if (settings.columns.some(c => c.group === g)) return addColInline(g);
+  const name = (prompt(`「${g}」底下第一個科目欄的名稱？`, g) || '').trim();
+  if (!name) return;
+  settings.columns.push({ key: newColKey(), group: g, name, approved: 0 });
+  await saveColumnsInline(true);
+}
+async function delColInline(key) {
+  const c = settings.columns.find(x => x.key === key);
+  if (!c) return;
+  if (entries.some(e => e.col_key === key)) return alert(`「${c.name}」已經有記帳資料，不能刪除。可以改名稱，或先把那幾筆移到別的科目。`);
+  if (settings.columns.length <= 1) return alert('至少要保留一個科目欄');
+  if (!confirm(`刪除科目欄「${c.group}－${c.name}」？（核定經費 ${fmt(c.approved)} 元會一起移除）`)) return;
+  settings.columns = settings.columns.filter(x => x.key !== key);
+  await saveColumnsInline(true);
 }
 
 /* ================= 匯出 CSV（Excel 可直接開） ================= */
@@ -981,6 +1186,11 @@ function exportCsv() {
   r1.push('總計', '備註'); rows.push(r1);
   rows.push(['項目', '日期', '憑證編號', ...cols.map(c => c.name), '', '']);
   const aT = cols.reduce((s, c) => s + Number(c.approved || 0), 0);
+  if (applyAmt) {
+    const pT = cols.reduce((s, c) => s + (applyAmt[c.key] || 0), 0);
+    rows.push(['申請數（經費預算表）', '', '', ...cols.map(c => applyAmt[c.key] || 0), pT, '']);
+    rows.push(['核刪（申請－核定）', '', '', ...cols.map(c => (applyAmt[c.key] || 0) - Number(c.approved || 0)), pT - aT, '']);
+  }
   rows.push(['核定經費', '', '', ...cols.map(c => Number(c.approved || 0)), aT, '']);
   const sub = ['核定小計', '', ''];
   groups.forEach(g => g.cols.forEach((c, i) => sub.push(i === 0 ? g.cols.reduce((s, x) => s + Number(x.approved || 0), 0) : '')));
