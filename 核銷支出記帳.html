@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="核銷支出記帳.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>核銷支出記帳 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #9a3412;      /* 本頁主色：磚紅 */
+      --primary-dark: #7c2d12;
+      --primary-bg: #fff7ed;
+      --bg: #f3f4f6;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --danger: #b91c1c;
+      --ok: #166534;
+    }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; }
+    .container { max-width: 1500px; margin: 16px auto 40px auto; padding: 0 14px; }
+
+    .hero {
+      background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--primary);
+      border-radius: 12px; padding: 12px 18px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .hero h1 { margin: 0; font-size: 1.3rem; color: var(--primary-dark); }
+    .hero-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .status { font-weight: bold; font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; color: #1e293b; }
+    .status.ok { background: #dcfce7; color: var(--ok); }
+    .status.err { background: #fee2e2; color: var(--danger); }
+    .status.busy { background: #fef3c7; color: #92400e; }
+
+    .card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 14px;
+    }
+    .card > h2 { margin: 0 0 10px 0; font-size: 1.1rem; color: var(--primary-dark); }
+    details.card > summary { cursor: pointer; font-weight: bold; font-size: 1.05rem; color: var(--primary-dark); }
+    details.card[open] > summary { margin-bottom: 12px; }
+
+    label { font-weight: bold; color: #0f172a; font-size: 15px; }
+    input, select, textarea {
+      font-size: 16px; padding: 7px 9px; border: 1px solid #94a3b8; border-radius: 7px;
+      background: #fff; color: #0f172a;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
+    .btn {
+      font-size: 15px; font-weight: bold; padding: 7px 14px; border-radius: 7px; cursor: pointer;
+      border: 1px solid var(--primary); background: #fff; color: var(--primary);
+    }
+    .btn:hover { background: var(--primary-bg); }
+    .btn.main { background: var(--primary); color: #fff; }
+    .btn.main:hover { background: var(--primary-dark); }
+    .btn.gray { border-color: #64748b; color: #334155; }
+    .btn.red { border-color: var(--danger); color: var(--danger); }
+    .btn.sm { padding: 3px 9px; font-size: 14px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* 記帳表單 */
+    .form-grid { display: grid; grid-template-columns: 150px 1fr 190px 260px 140px; gap: 10px 12px; align-items: end; }
+    .form-grid .f { display: flex; flex-direction: column; gap: 4px; }
+    .form-grid .f.wide { grid-column: span 3; }
+    .form-grid input, .form-grid select { width: 100%; }
+    .form-actions { display: flex; gap: 8px; flex-wrap: wrap; grid-column: span 2; }
+    .hint { font-size: 14px; color: #334155; margin-top: 4px; min-height: 20px; }
+    .hint.warn { color: var(--danger); font-weight: bold; }
+    .editing-bar { display: none; background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; padding: 6px 10px; border-radius: 7px; margin-bottom: 10px; font-weight: bold; }
+    .editing .editing-bar { display: block; }
+
+    @media (max-width: 1000px) {
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .form-grid .f.wide, .form-actions { grid-column: span 2; }
+    }
+
+    /* 篩選列 */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .toolbar .sp { flex: 1; }
+
+    /* 總表 */
+    .table-wrap { overflow: auto; max-height: 75vh; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; }
+    table.ledger { border-collapse: separate; border-spacing: 0; font-size: 15px; min-width: 100%; }
+    .ledger th, .ledger td {
+      border-right: 1px solid #94a3b8; border-bottom: 1px solid #94a3b8;
+      padding: 4px 6px; white-space: nowrap;
+    }
+    .ledger thead th { position: sticky; z-index: 3; font-weight: bold; color: #0f172a; text-align: center; }
+    .ledger thead tr.r1 th { top: 0; height: 30px; }
+    .ledger thead tr.r2 th { top: 30px; white-space: normal; min-width: 76px; max-width: 96px; line-height: 1.25; font-size: 14px; }
+    .ledger th.fix, .ledger td.fix { position: sticky; left: 0; z-index: 2; background: #fff; min-width: 230px; max-width: 300px; white-space: normal; }
+    .ledger thead th.fix { z-index: 5; background: #e5e7eb; }
+    .ledger th.base { background: #e5e7eb; }
+    .ledger td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .ledger td.voucher { font-size: 14px; }
+    .ledger td.date { text-align: center; font-size: 14px; }
+    .ledger td.note { min-width: 120px; white-space: normal; font-size: 14px; }
+    .ledger tr.sum td { font-weight: bold; }
+    .ledger tr.approved td { background: #fef08a; }
+    .ledger tr.subtotal td { background: #fef9c3; color: #b91c1c; font-size: 16px; }
+    .ledger tr.used td { background: #e0f2fe; }
+    .ledger tr.remain td { background: #f0fdf4; }
+    .ledger tr.rate td { background: #f8fafc; }
+    .ledger tr.filtered td { background: #f1f5f9; border-top: 2px solid #475569; }
+    .ledger tr.sum td.fix { background: inherit; }
+    .ledger tr.approved td.fix { background: #fef08a; }
+    .ledger tr.subtotal td.fix { background: #fef9c3; }
+    .ledger tr.used td.fix { background: #e0f2fe; }
+    .ledger tr.remain td.fix { background: #f0fdf4; }
+    .ledger tr.rate td.fix { background: #f8fafc; }
+    .ledger tr.filtered td.fix { background: #f1f5f9; }
+    .ledger td.neg { color: var(--danger) !important; background: #fee2e2 !important; }
+    .ledger tr.entry:hover td { background: #fff7ed; }
+    .ledger tr.entry.month-start td { border-top: 2px solid #475569; }
+    .ledger td.total-col { background: #fff1f2; font-weight: bold; }
+    .ledger td.ops { text-align: center; }
+    .ledger td.ops .btn { margin: 0 2px; }
+    .empty-row td { text-align: center; color: #334155; padding: 20px; }
+
+    /* 設定 */
+    table.cols { border-collapse: collapse; font-size: 15px; width: 100%; }
+    .cols th, .cols td { border: 1px solid #cbd5e1; padding: 4px 6px; }
+    .cols th { background: #f1f5f9; }
+    .cols input { width: 100%; font-size: 15px; padding: 4px 6px; }
+    .cols td.ord { white-space: nowrap; text-align: center; }
+    .set-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
+
+    /* SQL */
+    pre.sql { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow: auto; font-size: 14px; max-height: 360px; font-family: Consolas, monospace; }
+    .msg-box { background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; display: none; }
+
+    @media print {
+      @page { size: A3 landscape; margin: 8mm; }
+      body { background: #fff; }
+      .no-print, .hero-ctrl, details.card, #entryCard, .toolbar { display: none !important; }
+      .card { border: none; padding: 0; }
+      .table-wrap { max-height: none; overflow: visible; border: none; }
+      .ledger thead th, .ledger th.fix, .ledger td.fix { position: static; }
+      .ledger { font-size: 11px; }
+      .ledger .ops-col { display: none; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+
+  <div class="hero">
+    <h1>核銷支出記帳</h1>
+    <div class="hero-ctrl">
+      <label for="yearSel">年度</label>
+      <select id="yearSel"></select>
+      <button type="button" class="btn sm gray" onclick="addYear()">新增年度</button>
+      <span id="status" class="status">連線中…</span>
+    </div>
+  </div>
+
+  <div id="msgBox" class="msg-box"></div>
+
+  <!-- 每日記帳 -->
+  <div class="card" id="entryCard">
+    <h2>每日記帳</h2>
+    <div class="editing-bar" id="editingBar">正在修改既有的一筆支出，改完按「更新這一筆」；不改請按「取消修改」。</div>
+    <div class="form-grid">
+      <div class="f">
+        <label for="fDate">支出日期</label>
+        <input type="date" id="fDate">
+      </div>
+      <div class="f wide">
+        <label for="fItem">項目（摘要）</label>
+        <input type="text" id="fItem" list="itemHistory" placeholder="例：材料費-紙杯、講座鐘點費-王小明(外聘)2小時(4/16)">
+        <datalist id="itemHistory"></datalist>
+      </div>
+      <div class="f">
+        <label for="fAmount">金額（元）</label>
+        <input type="number" id="fAmount" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="f">
+        <label for="fCol">科目</label>
+        <select id="fCol"></select>
+      </div>
+      <div class="f">
+        <label for="fVoucher">憑證編號</label>
+        <input type="text" id="fVoucher" placeholder="例：210203427-42">
+      </div>
+      <div class="f" style="grid-column: span 2;">
+        <label for="fNote">備註</label>
+        <input type="text" id="fNote">
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn main" id="saveBtn" onclick="saveEntry()">儲存這一筆</button>
+        <button type="button" class="btn gray" id="cancelEditBtn" style="display:none" onclick="resetForm(true)">取消修改</button>
+        <button type="button" class="btn gray" onclick="suggestVoucher(true)">帶入下一個憑證號</button>
+      </div>
+    </div>
+    <div class="hint" id="colHint"></div>
+  </div>
+
+  <!-- 總表 -->
+  <div class="card">
+    <div class="toolbar">
+      <label for="monthSel">月份</label>
+      <select id="monthSel"><option value="">全年</option></select>
+      <label for="colFilter">科目</label>
+      <select id="colFilter"><option value="">全部科目</option></select>
+      <label for="kw">搜尋</label>
+      <input type="text" id="kw" placeholder="項目、憑證、備註" style="width:180px">
+      <label for="sortSel">排列</label>
+      <select id="sortSel">
+        <option value="col">依科目（同市府表）</option>
+        <option value="date">依日期</option>
+        <option value="voucher">依憑證編號</option>
+      </select>
+      <span class="sp"></span>
+      <button type="button" class="btn sm" onclick="exportCsv()">匯出 Excel (CSV)</button>
+      <button type="button" class="btn sm" onclick="window.print()">列印</button>
+    </div>
+    <div class="table-wrap">
+      <table class="ledger" id="ledger"></table>
+    </div>
+    <div class="hint">「累計支用」「剩餘」「執行率」都是全年度累計；最底下「目前篩選合計」只算畫面上列出的筆數。剩餘變紅色代表已超過核定經費。</div>
+  </div>
+
+  <!-- 科目與核定經費設定 -->
+  <details class="card" id="settingsCard">
+    <summary>科目與核定經費設定（每年核定後填一次）</summary>
+    <div class="set-row">
+      <label for="voucherPrefix">憑證編號前綴</label>
+      <input type="text" id="voucherPrefix" placeholder="例：210203427-" style="width:200px">
+      <span class="hint" style="margin:0">設定後，按「帶入下一個憑證號」會自動接續最大號碼。</span>
+    </div>
+    <table class="cols" id="colsTable"></table>
+    <div class="set-row" style="margin-top:10px">
+      <button type="button" class="btn sm" onclick="addColumn()">新增科目欄</button>
+      <span class="sp"></span>
+      <button type="button" class="btn main" onclick="saveSettings()">儲存設定</button>
+    </div>
+    <div class="hint">大類相同的欄位會合併成同一個大標題（例：人事費、業務費）。已經有記帳資料的科目不能刪除，可以改名稱或金額。</div>
+  </details>
+
+  <!-- 資料表 SQL -->
+  <details class="card no-print" id="sqlCard">
+    <summary>建立資料表 SQL（第一次使用時，到 Supabase 的 SQL Editor 執行）</summary>
+    <button type="button" class="btn sm" onclick="copySql()" id="copySqlBtn">複製 SQL</button>
+    <pre class="sql" id="sqlText">-- 核銷支出記帳：科目設定（每年一筆）
+create table if not exists public.expense_ledger_settings (
+  year            int primary key,
+  voucher_prefix  text default '',
+  columns         jsonb not null default '[]'::jsonb,
+  updated_at      timestamptz default now(),
+  updated_by      text
+);
+
+-- 核銷支出記帳：每一筆支出
+create table if not exists public.expense_ledger_entries (
+  id          bigint generated always as identity primary key,
+  year        int not null,
+  entry_date  date not null,
+  item        text not null,
+  voucher_no  text,
+  col_key     text not null,
+  amount      numeric(12,0) not null default 0,
+  note        text,
+  created_at  timestamptz default now(),
+  created_by  text,
+  updated_at  timestamptz default now(),
+  updated_by  text
+);
+create index if not exists expense_ledger_entries_year_idx
+  on public.expense_ledger_entries (year, entry_date);
+
+-- 權限：登入後才能讀寫，未登入的人看不到
+alter table public.expense_ledger_settings enable row level security;
+alter table public.expense_ledger_entries  enable row level security;
+
+drop policy if exists "ledger_settings_auth" on public.expense_ledger_settings;
+create policy "ledger_settings_auth" on public.expense_ledger_settings
+  for all to authenticated using (true) with check (true);
+
+drop policy if exists "ledger_entries_auth" on public.expense_ledger_entries;
+create policy "ledger_entries_auth" on public.expense_ledger_entries
+  for all to authenticated using (true) with check (true);</pre>
+  </details>
+
+</div>
+
+<script>
+/* ================= 預設科目（依市府核銷表） ================= */
+const DEFAULT_COLUMNS = [
+  { key: 'c01', group: '人事費', name: '研究助理薪資1+2', approved: 566532 },
+  { key: 'c02', group: '人事費', name: '勞保1+2',        approved: 47187 },
+  { key: 'c03', group: '人事費', name: '健保1+2',        approved: 28269 },
+  { key: 'c04', group: '人事費', name: '勞退1+2',        approved: 34614 },
+  { key: 'c05', group: '人事費', name: '年終1+2',        approved: 70817 },
+  { key: 'c06', group: '業務費', name: '講座鐘點費(外聘)', approved: 21600 },
+  { key: 'c07', group: '業務費', name: '講座鐘點費(內聘)', approved: 4000 },
+  { key: 'c08', group: '業務費', name: '餐費1(55)',      approved: 90750 },
+  { key: 'c09', group: '業務費', name: '餐費2(65)',      approved: 780 },
+  { key: 'c10', group: '業務費', name: '餐費3(80)',      approved: 12800 },
+  { key: 'c11', group: '業務費', name: '材料費1(批)',    approved: 76477 },
+  { key: 'c12', group: '業務費', name: '材料費2(椅)',    approved: 11235 },
+  { key: 'c13', group: '業務費', name: '材料費3(桌)',    approved: 11574 },
+  { key: 'c14', group: '業務費', name: '材料費4(投影筆)', approved: 1490 },
+  { key: 'c15', group: '業務費', name: '文具紙張',        approved: 15000 },
+  { key: 'c16', group: '業務費', name: '雜支',           approved: 3250 },
+  { key: 'c17', group: '管理費', name: '水費',           approved: 3600 },
+  { key: 'c18', group: '管理費', name: '電費',           approved: 4050 },
+  { key: 'c19', group: '管理費', name: '補充保費',        approved: 1495 },
+  { key: 'c20', group: '管理費', name: '加班費',         approved: 13500 },
+  { key: 'c21', group: '認知促進模組', name: '指導員',    approved: 57600 },
+  { key: 'c22', group: '認知促進模組', name: '材料費',    approved: 14400 }
+];
+const GROUP_COLORS = {
+  '人事費': '#fdba8c', '業務費': '#a5b4fc', '管理費': '#a7f3d0', '認知促進模組': '#fde68a'
+};
+const GROUP_COLORS_LIGHT = {
+  '人事費': '#ffedd5', '業務費': '#e0e7ff', '管理費': '#dcfce7', '認知促進模組': '#fef9c3'
+};
+const FALLBACK_COLORS = ['#c4b5fd', '#fbcfe8', '#bae6fd', '#d9f99d'];
+
+/* ================= 狀態 ================= */
+let ldb = null;
+let userEmail = '';
+let years = [];
+let curYear = null;
+let settings = null;   // { year, voucher_prefix, columns: [...] }
+let entries = [];
+let editingId = null;
+let editCols = [];     // 設定畫面暫存（按儲存才寫入）
+
+const $ = id => document.getElementById(id);
+const fmt = n => (Math.round(Number(n) || 0)).toLocaleString('en-US');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function rocYearOf(dateStr) { return Number(String(dateStr).slice(0, 4)) - 1911; }
+function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function showMsg(html) { const m = $('msgBox'); if (!html) { m.style.display = 'none'; return; } m.innerHTML = html; m.style.display = 'block'; }
+
+/* ================= 取得 Supabase 連線（沿用 config.js） ================= */
+function findClient() {
+  const looks = v => v && typeof v.from === 'function' && v.auth && typeof v.auth.getSession === 'function';
+  const names = ['sb', 'supabaseClient', 'db', 'client', '_supabase', 'supa', 'SB', 'supabaseDb'];
+  for (const n of names) {
+    try { const v = eval(n); if (looks(v)) return v; } catch (e) {}
+  }
+  for (const k of Object.keys(window)) {
+    try { if (looks(window[k])) return window[k]; } catch (e) {}
+  }
+  const pick = arr => { for (const n of arr) { try { const v = eval(n); if (v) return v; } catch (e) {} } return null; };
+  const cfg = pick(['CONFIG', 'APP_CONFIG', 'SUPABASE_CONFIG']) || {};
+  const url = pick(['SUPABASE_URL', 'supabaseUrl', 'SB_URL']) || cfg.SUPABASE_URL || cfg.supabaseUrl || cfg.url;
+  const key = pick(['SUPABASE_ANON_KEY', 'SUPABASE_KEY', 'supabaseKey', 'supabaseAnonKey', 'SB_KEY']) || cfg.SUPABASE_ANON_KEY || cfg.SUPABASE_KEY || cfg.supabaseKey || cfg.anonKey || cfg.key;
+  if (url && key && window.supabase && window.supabase.createClient) return window.supabase.createClient(url, key);
+  return null;
+}
+
+/* ================= 初始化 ================= */
+async function init() {
+  if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); showMsg('找不到 config.js，請確認它和本頁放在同一個資料夾。'); return; }
+  if (typeof supabase === 'undefined') { setStatus('程式庫載入失敗', 'err'); showMsg('Supabase 程式庫載入失敗，請檢查網路後按 Ctrl+F5 重新整理。'); return; }
+  try { await requireLogin(); } catch (e) { setStatus('登入錯誤', 'err'); showMsg('登入功能發生錯誤：' + esc(e.message || e)); return; }
+  ldb = findClient();
+  if (!ldb) { setStatus('無法連線', 'err'); showMsg('在 config.js 裡找不到 Supabase 連線設定，請把 config.js 傳給 Claude 對照。'); return; }
+  try { const { data } = await ldb.auth.getUser(); userEmail = (data && data.user && data.user.email) || ''; } catch (e) {}
+
+  $('fDate').value = todayStr();
+  bindEvents();
+  await loadYears();
+}
+
+function bindEvents() {
+  $('yearSel').addEventListener('change', () => loadYear(Number($('yearSel').value)));
+  ['monthSel', 'colFilter', 'sortSel'].forEach(id => $(id).addEventListener('change', renderLedger));
+  $('kw').addEventListener('input', renderLedger);
+  $('fCol').addEventListener('change', updateColHint);
+  $('fAmount').addEventListener('input', updateColHint);
+  $('fAmount').addEventListener('keydown', e => { if (e.key === 'Enter') saveEntry(); });
+  $('fNote').addEventListener('keydown', e => { if (e.key === 'Enter') saveEntry(); });
+  try { const s = localStorage.getItem('ledger_sort'); if (s) $('sortSel').value = s; } catch (e) {}
+  $('sortSel').addEventListener('change', () => { try { localStorage.setItem('ledger_sort', $('sortSel').value); } catch (e) {} });
+}
+
+function tableMissing(err) {
+  const msg = (err && (err.message || '')) + '';
+  return err && (err.code === '42P01' || err.code === 'PGRST205' || /does not exist|Could not find the table/i.test(msg));
+}
+function handleDbError(err, what) {
+  console.error(err);
+  if (tableMissing(err)) {
+    setStatus('尚未建立資料表', 'err');
+    showMsg('Supabase 裡還沒有記帳用的資料表。請打開本頁最下方「建立資料表 SQL」，按「複製 SQL」，貼到 Supabase 的 SQL Editor 執行後，重新整理本頁。');
+    $('sqlCard').open = true;
+  } else {
+    setStatus(what + '失敗', 'err');
+    showMsg(what + '失敗：' + esc(err.message || err));
+  }
+}
+
+async function loadYears() {
+  setStatus('讀取中…', 'busy');
+  const { data, error } = await ldb.from('expense_ledger_settings').select('year').order('year', { ascending: false });
+  if (error) return handleDbError(error, '讀取年度');
+  years = (data || []).map(r => r.year);
+  if (!years.length) {
+    const y = rocYearOf(todayStr());
+    const ok = await createYearSettings(y, DEFAULT_COLUMNS, '');
+    if (!ok) return;
+    years = [y];
+  }
+  paintYearSel();
+  let saved = null;
+  try { saved = Number(localStorage.getItem('ledger_year')); } catch (e) {}
+  await loadYear(years.includes(saved) ? saved : years[0]);
+}
+
+function paintYearSel() {
+  const sel = $('yearSel');
+  sel.innerHTML = years.sort((a, b) => b - a).map(y => `<option value="${y}">${y} 年度</option>`).join('');
+  if (curYear) sel.value = curYear;
+}
+
+async function createYearSettings(year, columns, prefix) {
+  const { error } = await ldb.from('expense_ledger_settings').insert({
+    year, columns, voucher_prefix: prefix || '', updated_by: userEmail
+  });
+  if (error) { handleDbError(error, '建立年度'); return false; }
+  return true;
+}
+
+async function addYear() {
+  const v = prompt('要新增哪一個年度？（民國年，例如 116）', curYear ? curYear + 1 : rocYearOf(todayStr()));
+  if (!v) return;
+  const y = Number(v);
+  if (!Number.isInteger(y) || y < 100 || y > 200) { alert('請輸入民國年，例如 116'); return; }
+  if (years.includes(y)) { alert(y + ' 年度已經存在'); return; }
+  const base = settings ? settings.columns.map(c => ({ ...c })) : DEFAULT_COLUMNS;
+  const keepAmt = confirm('新年度要沿用目前年度的科目。\n要一併沿用核定金額嗎？\n（按「確定」沿用金額，按「取消」金額先歸零，之後再填）');
+  if (!keepAmt) base.forEach(c => c.approved = 0);
+  setStatus('建立中…', 'busy');
+  const ok = await createYearSettings(y, base, settings ? settings.voucher_prefix : '');
+  if (!ok) return;
+  years.push(y);
+  paintYearSel();
+  await loadYear(y);
+}
+
+async function loadYear(y) {
+  curYear = y;
+  $('yearSel').value = y;
+  try { localStorage.setItem('ledger_year', y); } catch (e) {}
+  setStatus('讀取中…', 'busy');
+  const s = await ldb.from('expense_ledger_settings').select('*').eq('year', y).single();
+  if (s.error) return handleDbError(s.error, '讀取設定');
+  settings = s.data;
+  if (!Array.isArray(settings.columns) || !settings.columns.length) settings.columns = DEFAULT_COLUMNS.map(c => ({ ...c }));
+  const e = await ldb.from('expense_ledger_entries').select('*').eq('year', y).order('entry_date').order('id');
+  if (e.error) return handleDbError(e.error, '讀取支出');
+  entries = e.data || [];
+  showMsg('');
+  setStatus('已同步', 'ok');
+  paintColSelects();
+  paintMonthSel();
+  paintItemHistory();
+  paintSettings();
+  resetForm(false);
+  renderLedger();
+}
+
+/* ================= 下拉選單 ================= */
+function groupsOf(cols) {
+  const out = [];
+  cols.forEach(c => {
+    let g = out.find(x => x.name === c.group);
+    if (!g) { g = { name: c.group, cols: [] }; out.push(g); }
+    g.cols.push(c);
+  });
+  return out;
+}
+function groupColor(name, i, light) {
+  const m = light ? GROUP_COLORS_LIGHT : GROUP_COLORS;
+  return m[name] || FALLBACK_COLORS[i % FALLBACK_COLORS.length];
+}
+function paintColSelects() {
+  const groups = groupsOf(settings.columns);
+  const opts = groups.map(g => `<optgroup label="${esc(g.name)}">` +
+    g.cols.map(c => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join('') + '</optgroup>').join('');
+  const prev = $('fCol').value;
+  $('fCol').innerHTML = '<option value="">請選擇科目</option>' + opts;
+  if (prev && settings.columns.some(c => c.key === prev)) $('fCol').value = prev;
+  const pf = $('colFilter').value;
+  $('colFilter').innerHTML = '<option value="">全部科目</option>' + opts;
+  if (pf && settings.columns.some(c => c.key === pf)) $('colFilter').value = pf;
+}
+function paintMonthSel() {
+  const prev = $('monthSel').value;
+  const months = [...new Set(entries.map(e => String(e.entry_date).slice(0, 7)))].sort();
+  $('monthSel').innerHTML = '<option value="">全年</option>' +
+    months.map(m => `<option value="${m}">${Number(m.slice(0, 4)) - 1911} 年 ${Number(m.slice(5, 7))} 月</option>`).join('');
+  if (months.includes(prev)) $('monthSel').value = prev;
+}
+function paintItemHistory() {
+  const items = [...new Set(entries.map(e => e.item).filter(Boolean))].slice(-200);
+  $('itemHistory').innerHTML = items.map(i => `<option value="${esc(i)}">`).join('');
+}
+
+/* ================= 統計 ================= */
+function usedByCol(excludeId) {
+  const m = {};
+  entries.forEach(e => { if (e.id === excludeId) return; m[e.col_key] = (m[e.col_key] || 0) + Number(e.amount || 0); });
+  return m;
+}
+function updateColHint() {
+  const key = $('fCol').value;
+  const h = $('colHint');
+  if (!key) { h.textContent = ''; h.className = 'hint'; return; }
+  const col = settings.columns.find(c => c.key === key);
+  const used = usedByCol(editingId)[key] || 0;
+  const amt = Number($('fAmount').value || 0);
+  const remain = Number(col.approved || 0) - used;
+  const after = remain - amt;
+  h.className = 'hint' + (after < 0 ? ' warn' : '');
+  h.textContent = `「${col.group}－${col.name}」核定 ${fmt(col.approved)}，已支用 ${fmt(used)}，剩餘 ${fmt(remain)}` +
+    (amt ? `；記這筆後剩 ${fmt(after)}` : '') + (after < 0 ? '　（超過核定經費！）' : '');
+}
+
+/* ================= 憑證編號 ================= */
+function suggestVoucher(force) {
+  const prefix = (settings && settings.voucher_prefix) || '';
+  if (!prefix) { if (force) alert('請先在「科目與核定經費設定」填寫憑證編號前綴，例如 210203427-'); return; }
+  if (!force && $('fVoucher').value) return;
+  let max = 0;
+  entries.forEach(e => {
+    const v = String(e.voucher_no || '');
+    if (v.startsWith(prefix)) { const n = parseInt(v.slice(prefix.length), 10); if (n > max) max = n; }
+  });
+  $('fVoucher').value = prefix + (max + 1);
+}
+
+/* ================= 新增／修改／刪除 ================= */
+async function saveEntry() {
+  if (!settings) return;
+  const row = {
+    year: curYear,
+    entry_date: $('fDate').value,
+    item: $('fItem').value.trim(),
+    voucher_no: $('fVoucher').value.trim(),
+    col_key: $('fCol').value,
+    amount: Math.round(Number($('fAmount').value)),
+    note: $('fNote').value.trim()
+  };
+  if (!row.entry_date) return alert('請填支出日期');
+  if (!row.item) return alert('請填項目（摘要）');
+  if (!row.col_key) return alert('請選擇科目');
+  if (!$('fAmount').value || !(row.amount > 0)) return alert('請填金額');
+  const dupe = row.voucher_no && entries.find(e => e.voucher_no === row.voucher_no && e.id !== editingId);
+  if (dupe && !confirm(`憑證編號 ${row.voucher_no} 已經用在「${dupe.item}」，確定還是要儲存嗎？`)) return;
+
+  $('saveBtn').disabled = true;
+  setStatus('儲存中…', 'busy');
+  let res;
+  if (editingId) {
+    res = await ldb.from('expense_ledger_entries')
+      .update({ ...row, updated_at: new Date().toISOString(), updated_by: userEmail })
+      .eq('id', editingId).select().single();
+  } else {
+    res = await ldb.from('expense_ledger_entries')
+      .insert({ ...row, created_by: userEmail, updated_by: userEmail }).select().single();
+  }
+  $('saveBtn').disabled = false;
+  if (res.error) return handleDbError(res.error, '儲存');
+  if (editingId) entries = entries.map(e => e.id === editingId ? res.data : e);
+  else entries.push(res.data);
+  setStatus('已儲存', 'ok');
+  const keepDate = row.entry_date;
+  const keepCol = row.col_key;
+  resetForm(false);
+  $('fDate').value = keepDate;
+  $('fCol').value = keepCol;
+  paintMonthSel();
+  paintItemHistory();
+  renderLedger();
+  suggestVoucher(false);
+  updateColHint();
+  $('fItem').focus();
+}
+
+function resetForm(focus) {
+  editingId = null;
+  $('entryCard').classList.remove('editing');
+  $('saveBtn').textContent = '儲存這一筆';
+  $('cancelEditBtn').style.display = 'none';
+  $('fItem').value = '';
+  $('fAmount').value = '';
+  $('fVoucher').value = '';
+  $('fNote').value = '';
+  if (!$('fDate').value) $('fDate').value = todayStr();
+  suggestVoucher(false);
+  updateColHint();
+  if (focus) $('fItem').focus();
+}
+
+function editEntry(id) {
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  $('entryCard').classList.add('editing');
+  $('saveBtn').textContent = '更新這一筆';
+  $('cancelEditBtn').style.display = '';
+  $('fDate').value = e.entry_date;
+  $('fItem').value = e.item || '';
+  $('fAmount').value = Number(e.amount || 0);
+  $('fCol').value = e.col_key;
+  $('fVoucher').value = e.voucher_no || '';
+  $('fNote').value = e.note || '';
+  updateColHint();
+  $('entryCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('fItem').focus();
+}
+
+async function deleteEntry(id) {
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  if (!confirm(`確定刪除這一筆？\n${e.entry_date}　${e.item}　${fmt(e.amount)} 元`)) return;
+  setStatus('刪除中…', 'busy');
+  const { error } = await ldb.from('expense_ledger_entries').delete().eq('id', id);
+  if (error) return handleDbError(error, '刪除');
+  entries = entries.filter(x => x.id !== id);
+  if (editingId === id) resetForm(false);
+  setStatus('已刪除', 'ok');
+  paintMonthSel();
+  renderLedger();
+  updateColHint();
+}
+
+/* ================= 總表 ================= */
+function filteredEntries() {
+  const m = $('monthSel').value, c = $('colFilter').value, kw = $('kw').value.trim().toLowerCase();
+  let list = entries.filter(e =>
+    (!m || String(e.entry_date).startsWith(m)) &&
+    (!c || e.col_key === c) &&
+    (!kw || [e.item, e.voucher_no, e.note].some(v => String(v || '').toLowerCase().includes(kw))));
+  const sort = $('sortSel').value;
+  const order = {}; settings.columns.forEach((col, i) => order[col.key] = i);
+  const vnum = v => { const n = parseInt(String(v || '').replace(/.*-/, ''), 10); return isNaN(n) ? 1e9 : n; };
+  const byDate = (a, b) => String(a.entry_date).localeCompare(String(b.entry_date)) || a.id - b.id;
+  if (sort === 'date') list.sort(byDate);
+  else if (sort === 'voucher') list.sort((a, b) => vnum(a.voucher_no) - vnum(b.voucher_no) || String(a.voucher_no || '').localeCompare(String(b.voucher_no || '')) || byDate(a, b));
+  else list.sort((a, b) => ((order[a.col_key] ?? 999) - (order[b.col_key] ?? 999)) || byDate(a, b));
+  return list;
+}
+
+function renderLedger() {
+  if (!settings) return;
+  const cols = settings.columns;
+  const groups = groupsOf(cols);
+  const used = usedByCol(null);
+  const approvedTotal = cols.reduce((s, c) => s + Number(c.approved || 0), 0);
+  const usedTotal = cols.reduce((s, c) => s + (used[c.key] || 0), 0);
+  const colIdx = {}; cols.forEach((c, i) => colIdx[c.key] = i);
+  const bgLight = {}; groups.forEach((g, i) => g.cols.forEach(c => bgLight[c.key] = groupColor(g.name, i, true)));
+
+  let h = '<thead><tr class="r1">';
+  h += '<th class="fix base" rowspan="2">項目</th><th class="base" rowspan="2">日期</th><th class="base" rowspan="2">憑證編號</th>';
+  groups.forEach((g, i) => { h += `<th colspan="${g.cols.length}" style="background:${groupColor(g.name, i)}">${esc(g.name)}</th>`; });
+  h += '<th rowspan="2" style="background:#fca5a5">總計</th><th class="base" rowspan="2">備註</th><th class="base ops-col no-print" rowspan="2">操作</th></tr><tr class="r2">';
+  groups.forEach((g, i) => g.cols.forEach(c => { h += `<th style="background:${groupColor(g.name, i, true)}">${esc(c.name)}</th>`; }));
+  h += '</tr></thead><tbody>';
+
+  const sumRow = (cls, label, cellFn, totalVal, totalNeg) => {
+    let r = `<tr class="sum ${cls}"><td class="fix">${label}</td><td></td><td></td>`;
+    cols.forEach(c => { const v = cellFn(c); r += `<td class="num${v.neg ? ' neg' : ''}">${v.text}</td>`; });
+    r += `<td class="num${totalNeg ? ' neg' : ''}">${totalVal}</td><td></td><td class="ops-col no-print"></td></tr>`;
+    return r;
+  };
+  h += sumRow('approved', '核定經費', c => ({ text: fmt(c.approved) }), fmt(approvedTotal));
+  // 核定小計（同大類合併）
+  h += '<tr class="sum subtotal"><td class="fix">核定小計</td><td></td><td></td>';
+  groups.forEach(g => { h += `<td class="num" colspan="${g.cols.length}" style="text-align:center">${fmt(g.cols.reduce((s, c) => s + Number(c.approved || 0), 0))}</td>`; });
+  h += `<td class="num">${fmt(approvedTotal)}</td><td></td><td class="ops-col no-print"></td></tr>`;
+  h += sumRow('used', '累計支用', c => ({ text: used[c.key] ? fmt(used[c.key]) : '' }), fmt(usedTotal));
+  h += sumRow('remain', '剩餘', c => { const r = Number(c.approved || 0) - (used[c.key] || 0); return { text: fmt(r), neg: r < 0 }; },
+    fmt(approvedTotal - usedTotal), approvedTotal - usedTotal < 0);
+  h += sumRow('rate', '執行率', c => ({ text: Number(c.approved) ? Math.round((used[c.key] || 0) / Number(c.approved) * 1000) / 10 + '%' : '' }),
+    approvedTotal ? Math.round(usedTotal / approvedTotal * 1000) / 10 + '%' : '');
+
+  const list = filteredEntries();
+  if (!list.length) {
+    h += `<tr class="empty-row"><td class="fix" colspan="1"></td><td colspan="${cols.length + 5}">${entries.length ? '沒有符合篩選條件的支出' : '還沒有任何支出，從上方「每日記帳」開始輸入。'}</td></tr>`;
+  }
+  let lastMonth = null;
+  const filtSum = {};
+  let filtTotal = 0;
+  const sortByDate = $('sortSel').value === 'date';
+  list.forEach(e => {
+    const ym = String(e.entry_date).slice(0, 7);
+    const ms = sortByDate && lastMonth !== null && ym !== lastMonth;
+    lastMonth = ym;
+    const amt = Number(e.amount || 0);
+    filtSum[e.col_key] = (filtSum[e.col_key] || 0) + amt;
+    filtTotal += amt;
+    const d = String(e.entry_date);
+    let r = `<tr class="entry${ms ? ' month-start' : ''}"><td class="fix">${esc(e.item)}</td>` +
+      `<td class="date">${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}</td><td class="voucher">${esc(e.voucher_no)}</td>`;
+    const idx = colIdx[e.col_key];
+    cols.forEach((c, i) => { r += i === idx ? `<td class="num" style="background:${bgLight[c.key]}">${fmt(amt)}</td>` : '<td></td>'; });
+    r += `<td class="num total-col">${fmt(amt)}</td><td class="note">${esc(e.note)}${idx === undefined ? '<b style="color:#b91c1c">（科目已不存在）</b>' : ''}</td>` +
+      `<td class="ops ops-col no-print"><button type="button" class="btn sm" onclick="editEntry(${e.id})">改</button>` +
+      `<button type="button" class="btn sm red" onclick="deleteEntry(${e.id})">刪</button></td></tr>`;
+    h += r;
+  });
+  if (list.length && list.length !== entries.length) {
+    h += sumRow('filtered', `目前篩選合計（${list.length} 筆）`, c => ({ text: filtSum[c.key] ? fmt(filtSum[c.key]) : '' }), fmt(filtTotal));
+  }
+  h += '</tbody>';
+  $('ledger').innerHTML = h;
+}
+
+/* ================= 匯出 CSV（Excel 可直接開） ================= */
+function exportCsv() {
+  if (!settings) return;
+  const cols = settings.columns, groups = groupsOf(cols), used = usedByCol(null);
+  const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = [];
+  const r1 = ['科目', '', ''];
+  groups.forEach(g => g.cols.forEach((c, i) => r1.push(i === 0 ? g.name : '')));
+  r1.push('總計', '備註'); rows.push(r1);
+  rows.push(['項目', '日期', '憑證編號', ...cols.map(c => c.name), '', '']);
+  const aT = cols.reduce((s, c) => s + Number(c.approved || 0), 0);
+  rows.push(['核定經費', '', '', ...cols.map(c => Number(c.approved || 0)), aT, '']);
+  const sub = ['核定小計', '', ''];
+  groups.forEach(g => g.cols.forEach((c, i) => sub.push(i === 0 ? g.cols.reduce((s, x) => s + Number(x.approved || 0), 0) : '')));
+  sub.push(aT, ''); rows.push(sub);
+  const uT = cols.reduce((s, c) => s + (used[c.key] || 0), 0);
+  rows.push(['累計支用', '', '', ...cols.map(c => used[c.key] || ''), uT, '']);
+  rows.push(['剩餘', '', '', ...cols.map(c => Number(c.approved || 0) - (used[c.key] || 0)), aT - uT, '']);
+  filteredEntries().forEach(e => {
+    rows.push([e.item, e.entry_date, e.voucher_no || '', ...cols.map(c => c.key === e.col_key ? Number(e.amount) : ''), Number(e.amount), e.note || '']);
+  });
+  const csv = '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const m = $('monthSel').value;
+  a.download = `核銷支出記帳_${curYear}年度${m ? '_' + (Number(m.slice(5, 7))) + '月' : ''}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ================= 設定 ================= */
+function paintSettings() {
+  editCols = settings.columns.map(c => ({ ...c }));
+  $('voucherPrefix').value = settings.voucher_prefix || '';
+  paintColsTable();
+}
+function paintColsTable() {
+  const usedKeys = new Set(entries.map(e => e.col_key));
+  let h = '<thead><tr><th style="width:90px">順序</th><th style="width:22%">大類</th><th>科目名稱</th><th style="width:16%">核定金額</th><th style="width:70px">刪除</th></tr></thead><tbody>';
+  editCols.forEach((c, i) => {
+    h += `<tr><td class="ord"><button type="button" class="btn sm gray" onclick="moveCol(${i},-1)" ${i === 0 ? 'disabled' : ''}>上</button>` +
+      `<button type="button" class="btn sm gray" onclick="moveCol(${i},1)" ${i === editCols.length - 1 ? 'disabled' : ''}>下</button></td>` +
+      `<td><input value="${esc(c.group)}" list="groupList" oninput="editCols[${i}].group=this.value"></td>` +
+      `<td><input value="${esc(c.name)}" oninput="editCols[${i}].name=this.value"></td>` +
+      `<td><input type="number" min="0" step="1" value="${Number(c.approved || 0)}" oninput="editCols[${i}].approved=Number(this.value||0);paintSetTotal()"></td>` +
+      `<td style="text-align:center"><button type="button" class="btn sm red" onclick="removeCol(${i})" ${usedKeys.has(c.key) ? 'disabled title="已有記帳資料，不能刪除"' : ''}>刪</button></td></tr>`;
+  });
+  h += `<tr><td></td><td></td><td style="text-align:right;font-weight:bold">核定經費合計</td><td id="setTotal" style="font-weight:bold;text-align:right"></td><td></td></tr></tbody>`;
+  const groupNames = [...new Set(editCols.map(c => c.group).concat(Object.keys(GROUP_COLORS)))];
+  h += '<datalist id="groupList">' + groupNames.map(g => `<option value="${esc(g)}">`).join('') + '</datalist>';
+  $('colsTable').innerHTML = h;
+  paintSetTotal();
+}
+function paintSetTotal() { const t = $('setTotal'); if (t) t.textContent = fmt(editCols.reduce((s, c) => s + Number(c.approved || 0), 0)); }
+function moveCol(i, d) { const j = i + d; if (j < 0 || j >= editCols.length) return; [editCols[i], editCols[j]] = [editCols[j], editCols[i]]; paintColsTable(); }
+function removeCol(i) { if (!confirm(`刪除科目「${editCols[i].name}」？（按「儲存設定」後才生效）`)) return; editCols.splice(i, 1); paintColsTable(); }
+function addColumn() {
+  let n = 1; const keys = new Set(editCols.map(c => c.key).concat(settings.columns.map(c => c.key)));
+  while (keys.has('c' + String(n).padStart(2, '0'))) n++;
+  const last = editCols[editCols.length - 1];
+  editCols.push({ key: 'c' + String(n).padStart(2, '0'), group: last ? last.group : '業務費', name: '新科目', approved: 0 });
+  paintColsTable();
+}
+async function saveSettings() {
+  for (const c of editCols) {
+    c.group = String(c.group || '').trim(); c.name = String(c.name || '').trim();
+    if (!c.group || !c.name) return alert('每一列的大類與科目名稱都要填');
+  }
+  // 同大類的欄位排在一起，表頭才能合併
+  const order = []; editCols.forEach(c => { if (!order.includes(c.group)) order.push(c.group); });
+  const cols = order.flatMap(g => editCols.filter(c => c.group === g));
+  const usedKeys = new Set(entries.map(e => e.col_key));
+  const missing = [...usedKeys].filter(k => !cols.some(c => c.key === k));
+  if (missing.length) return alert('有已記帳的科目被刪除了，請重新整理頁面再試一次。');
+  setStatus('儲存中…', 'busy');
+  const { data, error } = await ldb.from('expense_ledger_settings')
+    .update({ columns: cols, voucher_prefix: $('voucherPrefix').value.trim(), updated_at: new Date().toISOString(), updated_by: userEmail })
+    .eq('year', curYear).select().single();
+  if (error) return handleDbError(error, '儲存設定');
+  settings = data;
+  setStatus('設定已儲存', 'ok');
+  paintSettings();
+  paintColSelects();
+  renderLedger();
+  suggestVoucher(false);
+  updateColHint();
+}
+
+/* ================= 複製 SQL ================= */
+async function copySql() {
+  const text = $('sqlText').textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+    document.execCommand('copy'); t.remove();
+  }
+  $('copySqlBtn').textContent = '已複製';
+  setTimeout(() => $('copySqlBtn').textContent = '複製 SQL', 2000);
+}
+
+init();
+</script>
+</body>
+</html>
