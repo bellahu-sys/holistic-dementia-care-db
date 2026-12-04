@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
+<meta name="lz-file" content="講師鐘點費試算.html">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>講師鐘點費試算｜全人關懷失智社區服務據點</title>
 <style>
@@ -43,13 +44,16 @@
     section{break-inside:avoid;border-color:#999}
   }
 </style>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
 </head>
 <body>
 <header>
   <h1>講師鐘點費試算</h1>
   <div>
-    <a href="index.html">回首頁</a>
     <button type="button" onclick="window.print()">列印</button>
   </div>
 </header>
@@ -225,6 +229,12 @@ document.querySelectorAll('input,select').forEach(el => {
   el.addEventListener('change', render);
 });
 render();
+
+// 登入（沿用 config.js）
+(function () {
+  if (typeof requireLogin === 'undefined' || typeof supabase === 'undefined') return;
+  requireLogin().catch(e => console.error(e));
+})();
 </script>
 </body>
 </html>
