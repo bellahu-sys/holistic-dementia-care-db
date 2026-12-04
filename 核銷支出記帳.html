@@ -127,8 +127,6 @@
     .cols td.ord { white-space: nowrap; text-align: center; }
     .set-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
 
-    /* SQL */
-    pre.sql { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow: auto; font-size: 14px; max-height: 360px; font-family: Consolas, monospace; }
     .msg-box { background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; display: none; }
 
     @media print {
@@ -178,7 +176,7 @@
       </div>
       <div class="f">
         <label for="fAmount">金額（元）</label>
-        <input type="number" id="fAmount" min="0" step="1" inputmode="numeric">
+        <input type="text" id="fAmount" inputmode="numeric" autocomplete="off" style="text-align:right">
       </div>
       <div class="f">
         <label for="fCol">科目</label>
@@ -243,54 +241,6 @@
     <div class="hint">大類相同的欄位會合併成同一個大標題（例：人事費、業務費）。已經有記帳資料的科目不能刪除，可以改名稱或金額。</div>
   </details>
 
-  <!-- 資料表 SQL -->
-  <details class="card no-print" id="sqlCard">
-    <summary>建立資料表 SQL（第一次使用時，到 Supabase 的 SQL Editor 執行）</summary>
-    <button type="button" class="btn sm" onclick="copySql()" id="copySqlBtn">複製 SQL</button>
-    <pre class="sql" id="sqlText">-- 核銷支出記帳：科目設定（每年一筆）
-create table if not exists public.expense_ledger_settings (
-  year            int primary key,
-  voucher_prefix  text default '',
-  columns         jsonb not null default '[]'::jsonb,
-  updated_at      timestamptz default now(),
-  updated_by      text
-);
-
--- 核銷支出記帳：每一筆支出
-create table if not exists public.expense_ledger_entries (
-  id          bigint generated always as identity primary key,
-  year        int not null,
-  entry_date  date not null,
-  item        text not null,
-  voucher_no  text,
-  col_key     text not null,
-  amount      numeric(12,0) not null default 0,
-  note        text,
-  created_at  timestamptz default now(),
-  created_by  text,
-  updated_at  timestamptz default now(),
-  updated_by  text
-);
-create index if not exists expense_ledger_entries_year_idx
-  on public.expense_ledger_entries (year, entry_date);
-
--- 權限：登入後才能讀寫，未登入的人看不到
-alter table public.expense_ledger_settings enable row level security;
-alter table public.expense_ledger_entries  enable row level security;
-
-drop policy if exists "ledger_settings_auth" on public.expense_ledger_settings;
-create policy "ledger_settings_auth" on public.expense_ledger_settings
-  for all to authenticated using (true) with check (true);
-
-drop policy if exists "ledger_entries_auth" on public.expense_ledger_entries;
-create policy "ledger_entries_auth" on public.expense_ledger_entries
-  for all to authenticated using (true) with check (true);
-
--- 開放登入的使用者讀寫這兩張表（沒有這段會出現 permission denied）
-grant select, insert, update, delete on public.expense_ledger_settings to authenticated;
-grant select, insert, update, delete on public.expense_ledger_entries  to authenticated;
-grant usage, select on sequence public.expense_ledger_entries_id_seq to authenticated;</pre>
-  </details>
 
 </div>
 
@@ -339,6 +289,17 @@ let editingId = null;
 let editCols = [];     // 設定畫面暫存（按儲存才寫入）
 
 const $ = id => document.getElementById(id);
+const parseNum = v => Number(String(v == null ? '' : v).replace(/[^\d]/g, '')) || 0;
+// 金額輸入框：邊打邊加千分位逗號，游標維持在原本的數字位置
+function moneyInput(el) {
+  const pos = el.selectionStart == null ? el.value.length : el.selectionStart;
+  const before = el.value.slice(0, pos).replace(/\D/g, '').length;
+  const d = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  el.value = d ? Number(d).toLocaleString('en-US') : '';
+  let i = 0, c = 0;
+  while (i < el.value.length && c < before) { if (/\d/.test(el.value[i])) c++; i++; }
+  try { el.setSelectionRange(i, i); } catch (e) {}
+}
 const fmt = n => (Math.round(Number(n) || 0)).toLocaleString('en-US');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function todayStr() {
@@ -386,7 +347,7 @@ function bindEvents() {
   ['monthSel', 'colFilter', 'sortSel'].forEach(id => $(id).addEventListener('change', renderLedger));
   $('kw').addEventListener('input', renderLedger);
   $('fCol').addEventListener('change', updateColHint);
-  $('fAmount').addEventListener('input', updateColHint);
+  $('fAmount').addEventListener('input', () => { moneyInput($('fAmount')); updateColHint(); });
   $('fAmount').addEventListener('keydown', e => { if (e.key === 'Enter') saveEntry(); });
   $('fNote').addEventListener('keydown', e => { if (e.key === 'Enter') saveEntry(); });
   try { const s = localStorage.getItem('ledger_sort'); if (s) $('sortSel').value = s; } catch (e) {}
@@ -401,12 +362,10 @@ function handleDbError(err, what) {
   console.error(err);
   if (tableMissing(err)) {
     setStatus('尚未建立資料表', 'err');
-    showMsg('Supabase 裡還沒有記帳用的資料表。請打開本頁最下方「建立資料表 SQL」，按「複製 SQL」，貼到 Supabase 的 SQL Editor 執行後，重新整理本頁。');
-    $('sqlCard').open = true;
+    showMsg('Supabase 裡還沒有記帳用的資料表，請到 Supabase 的 SQL Editor 執行建立資料表的 SQL，再重新整理本頁。');
   } else if (err && (err.code === '42501' || /permission denied/i.test(String(err.message || '')))) {
     setStatus('沒有讀寫權限', 'err');
-    showMsg('資料表已建立，但還沒開放讀寫權限。請打開本頁最下方「建立資料表 SQL」，按「複製 SQL」，貼到 Supabase 的 SQL Editor 再執行一次（可以重複執行），然後重新整理本頁。');
-    $('sqlCard').open = true;
+    showMsg('資料表已建立，但還沒開放讀寫權限，請到 Supabase 的 SQL Editor 執行授權（grant）的 SQL，再重新整理本頁。');
   } else {
     setStatus(what + '失敗', 'err');
     showMsg(what + '失敗：' + esc(err.message || err));
@@ -532,7 +491,7 @@ function updateColHint() {
   if (!key) { h.textContent = ''; h.className = 'hint'; return; }
   const col = settings.columns.find(c => c.key === key);
   const used = usedByCol(editingId)[key] || 0;
-  const amt = Number($('fAmount').value || 0);
+  const amt = parseNum($('fAmount').value);
   const remain = Number(col.approved || 0) - used;
   const after = remain - amt;
   h.className = 'hint' + (after < 0 ? ' warn' : '');
@@ -562,7 +521,7 @@ async function saveEntry() {
     item: $('fItem').value.trim(),
     voucher_no: $('fVoucher').value.trim(),
     col_key: $('fCol').value,
-    amount: Math.round(Number($('fAmount').value)),
+    amount: parseNum($('fAmount').value),
     note: $('fNote').value.trim()
   };
   if (!row.entry_date) return alert('請填支出日期');
@@ -625,7 +584,7 @@ function editEntry(id) {
   $('cancelEditBtn').style.display = '';
   $('fDate').value = e.entry_date;
   $('fItem').value = e.item || '';
-  $('fAmount').value = Number(e.amount || 0);
+  $('fAmount').value = fmt(e.amount);
   $('fCol').value = e.col_key;
   $('fVoucher').value = e.voucher_no || '';
   $('fNote').value = e.note || '';
@@ -776,7 +735,7 @@ function paintColsTable() {
       `<button type="button" class="btn sm gray" onclick="moveCol(${i},1)" ${i === editCols.length - 1 ? 'disabled' : ''}>下</button></td>` +
       `<td><input value="${esc(c.group)}" list="groupList" oninput="editCols[${i}].group=this.value"></td>` +
       `<td><input value="${esc(c.name)}" oninput="editCols[${i}].name=this.value"></td>` +
-      `<td><input type="number" min="0" step="1" value="${Number(c.approved || 0)}" oninput="editCols[${i}].approved=Number(this.value||0);paintSetTotal()"></td>` +
+      `<td><input type="text" inputmode="numeric" style="text-align:right" value="${fmt(c.approved)}" oninput="moneyInput(this);editCols[${i}].approved=parseNum(this.value);paintSetTotal()"></td>` +
       `<td style="text-align:center"><button type="button" class="btn sm red" onclick="removeCol(${i})" ${usedKeys.has(c.key) ? 'disabled title="已有記帳資料，不能刪除"' : ''}>刪</button></td></tr>`;
   });
   h += `<tr><td></td><td></td><td style="text-align:right;font-weight:bold">核定經費合計</td><td id="setTotal" style="font-weight:bold;text-align:right"></td><td></td></tr></tbody>`;
@@ -820,17 +779,6 @@ async function saveSettings() {
   updateColHint();
 }
 
-/* ================= 複製 SQL ================= */
-async function copySql() {
-  const text = $('sqlText').textContent;
-  try { await navigator.clipboard.writeText(text); }
-  catch (e) {
-    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
-    document.execCommand('copy'); t.remove();
-  }
-  $('copySqlBtn').textContent = '已複製';
-  setTimeout(() => $('copySqlBtn').textContent = '複製 SQL', 2000);
-}
 
 init();
 </script>
