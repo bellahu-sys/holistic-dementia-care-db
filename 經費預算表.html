@@ -120,6 +120,11 @@ button.sm{font-size:14px}
 @media print{header{background:#fff}.bar h1{color:#000}section,.panel{border-top:0;box-shadow:none}h2{border:0}}
 @media print{.pvn{display:block}header,.act,.noprint,.ord-col,.d{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.step{border:0;padding:0}.lk{background:transparent}}
 @media(max-width:600px){main{padding:8px}}
+/* 滑鼠移到格子上顯示完整內容 */
+#celltip{position:fixed;z-index:60;display:none;max-width:min(560px,92vw);background:#0f172a;color:#fff;font-size:15px;line-height:1.75;padding:9px 12px;border-radius:7px;box-shadow:0 6px 18px rgba(15,23,42,.28);white-space:pre-wrap;word-break:break-word;pointer-events:none}
+#celltip small{display:block;color:#93c5fd;font-size:12.5px;margin-bottom:3px}
+input.calc-on{background:#fffbea!important;outline:2px solid #f59e0b!important}
+@media print{#celltip{display:none!important}}
 </style>
 <link rel="stylesheet" href="readable.css">
 <script src="pages.js"></script>
@@ -204,6 +209,7 @@ button.sm{font-size:14px}
 <!-- ===== 三、經費概算表 ===== -->
 <section id="est">
 <h2>三、經費概算表</h2>
+<p class="note noprint">數字格可以像 Excel 一樣直接打算式，例如在材料費單價打 <b>20000-1270</b>、<b>=1200*12</b>、<b>45206+500</b>，按 Enter 或點別處就自動算好並存檔（× ÷ ＋ － 全形符號也可以）。說明太長被切掉時，滑鼠移到說明格上就會顯示完整內容。</p>
 <div id="est-box"></div>
 <div class="tw"><table><tbody><tr class="tot"><td class="ord-col" style="width:54px"></td><td style="text-align:center">總計（一＋（二））</td><td class="n" style="width:140px" id="t-all"></td><td></td></tr></tbody></table></div>
 <div class="act noprint">
@@ -240,6 +246,21 @@ const AUTO={price:'pa',qty:'qa',qty2:'wa',note:'na'};
 const id=()=>'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const num=v=>parseFloat(String(v==null?'':v).replace(/,/g,''))||0;
 const NUMF={price:1,qty:1,qty2:1};
+/* ===== 像 Excel 一樣在數字格打算式：20000-1270、=1200*12、(400+450)*10 ===== */
+// 回傳：'' 空白；數字字串＝算得出來；null＝還沒打完或看不懂（先不更新）
+function normExpr(s){
+  return String(s==null?'':s).trim()
+    .replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+    .replace(/＋/g,'+').replace(/[－−–—]/g,'-').replace(/[×＊xX]/g,'*').replace(/[÷／]/g,'/')
+    .replace(/（/g,'(').replace(/）/g,')').replace(/．/g,'.').replace(/[,，\s]/g,'').replace(/^[=＝]/,'');
+}
+function evalNum(s){
+  const t=normExpr(s);
+  if(t==='')return '';
+  if(!/^[0-9.+\-*/()]+$/.test(t))return null;
+  try{const v=Function('"use strict";return ('+t+')')();return (typeof v==='number'&&isFinite(v))?String(Math.round(v*100)/100):null;}catch(e){return null;}
+}
+const isExpr=s=>/[+\-*/()]/.test(normExpr(s).replace(/^-/,''));
 // 輸入格顯示用：加千分位，保留最多 2 位小數；空白維持空白
 const fmtIn=v=>{if(v==null||v==='')return '';const t=String(v).replace(/,/g,'');if(t===''||isNaN(t))return String(v);return Number(t).toLocaleString('en-US',{maximumFractionDigits:2});};
 const fmt=v=>Math.round(v||0).toLocaleString('en-US');
@@ -753,10 +774,12 @@ document.addEventListener('input',e=>{
   const el=e.target,tr=el.closest('tr[data-id]');
   if(el.dataset.f&&tr){
     const r=S.rows.find(x=>x.id===tr.dataset.id),f=el.dataset.f;if(!r)return;
-    r[f]=NUMF[f]?el.value.replace(/,/g,''):el.value;
+    if(NUMF[f]){const v=evalNum(el.value);el.classList.toggle('calc-on',isExpr(el.value));if(v===null)return;r[f]=v;}
+    else r[f]=el.value;
+    if(f==='note'||f==='item')showTip(el,true);
     if(MAN[f]&&r[AUTO[f]])r[MAN[f]]=el.value!=='';   // 改了自動格＝手動；清空＝恢復自動
   }else if(el.dataset.p){
-    const k=el.dataset.p;S.p[k]=el.value.replace(/,/g,'');
+    const k=el.dataset.p,v=evalNum(el.value);el.classList.toggle('calc-on',isExpr(el.value));if(v===null)return;S.p[k]=v;
     const m={months:'mMan',days:'dMan',weeks:'wMan'}[k];
     if(m){if(el.value===''){S.p[m]=false;syncAuto();}else S.p[m]=true;}
   }
@@ -765,7 +788,53 @@ document.addEventListener('input',e=>{
   calc();refresh();save();
 });
 // 離開格子時補上自動數字（清空恢復自動的情況）
-document.addEventListener('focusout',e=>{if(e.target.matches('input[data-f],input[data-p]'))setTimeout(()=>{initParams();refresh();},0);});
+document.addEventListener('focusout',e=>{
+  const el=e.target;
+  if(!el.matches('input[data-f],input[data-p]'))return;
+  if(el.classList.contains('calc-on')){
+    el.classList.remove('calc-on');
+    const v=evalNum(el.value);
+    if(v===null)st('算式看不懂：「'+el.value+'」，已保留原本的數字',1);
+    else if(v!=='')st(el.value.replace(/^\s*[=＝]/,'')+' ＝ '+fmtIn(v)+'（已算好並存檔）');
+  }
+  hideTip();
+  setTimeout(()=>{initParams();refresh();},0);
+});
+// 在數字格按 Enter：直接把算式換成結果
+document.addEventListener('keydown',e=>{
+  const el=e.target;
+  if(e.key!=='Enter'||e.isComposing||!el.matches('input[data-p],input.n[data-f]'))return;
+  e.preventDefault();
+  if(!isExpr(el.value))return;
+  const v=evalNum(el.value);
+  if(v===null){st('算式看不懂：「'+el.value+'」，請檢查',1);return;}
+  st(el.value.replace(/^\s*[=＝]/,'')+' ＝ '+fmtIn(v)+'（已算好並存檔）');
+  el.value=fmtIn(v);el.classList.remove('calc-on');
+});
+/* ===== 說明、項目太長時：滑鼠移上去（或正在輸入時）顯示完整內容 ===== */
+const tipEl=document.createElement('div');tipEl.id='celltip';document.body.appendChild(tipEl);
+function showTip(el,force){
+  const txt=el.value||'';
+  if(!txt||el.scrollWidth<=el.clientWidth+1){hideTip();return;}
+  const tr=el.closest('tr[data-id]'),r=tr&&S.rows.find(x=>x.id===tr.dataset.id);
+  tipEl.innerHTML=(r&&el.dataset.f==='note'&&r.item?'<small>'+esc(r.item)+'</small>':'')+esc(txt);
+  tipEl.style.display='block';
+  const b=el.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;
+  let left=Math.min(b.left,window.innerWidth-w-10);left=Math.max(10,left);
+  let top=b.bottom+6;if(top+h>window.innerHeight-8)top=Math.max(8,b.top-h-6);
+  tipEl.style.left=left+'px';tipEl.style.top=top+'px';
+}
+function hideTip(){tipEl.style.display='none';}
+document.addEventListener('mouseover',e=>{
+  const el=e.target.closest&&e.target.closest('input[data-f="note"],input[data-f="item"]');
+  if(el)showTip(el,el===document.activeElement);
+});
+document.addEventListener('mouseout',e=>{
+  const el=e.target.closest&&e.target.closest('input[data-f="note"],input[data-f="item"]');
+  if(el&&el!==document.activeElement)hideTip();
+});
+document.addEventListener('focusin',e=>{if(e.target.matches('input[data-f="note"],input[data-f="item"]'))showTip(e.target,true);});
+window.addEventListener('scroll',hideTip,true);
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const tr=b.closest('tr[data-id]');
