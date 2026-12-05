@@ -5,6 +5,7 @@
  * 選單與快速切換列的名稱、順序、顏色，全部來自 pages.js（window.LZ_REGISTRY）。
  * 要改標籤或增減頁面，只改 pages.js，不必改本檔。
  * 若某一頁不想顯示，可在 <body> 加上 data-lz-nav="off"。
+ * 導覽列會自動載入 text-mode.js（文字模式按鈕）；pages.js 的 site.textMode: false 可整站關閉。
  */
 (function () {
   'use strict';
@@ -311,6 +312,14 @@
       rs.src = 'reminders.js';
       rs.setAttribute('data-lz-remind', '1');
       document.head.appendChild(rs);
+    }
+
+    // 載入共用文字模式（導覽列「文字模式」按鈕：輸入框換成純文字，方便複製貼到文件）
+    if (SITE.textMode !== false && !window.__lzTextMode && !document.querySelector('script[data-lz-textmode]')) {
+      var ts = document.createElement('script');
+      ts.src = 'text-mode.js';
+      ts.setAttribute('data-lz-textmode', '1');
+      document.head.appendChild(ts);
     }
 
     hideOldBars();
