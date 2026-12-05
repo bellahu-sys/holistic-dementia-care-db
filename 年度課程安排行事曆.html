@@ -7,6 +7,7 @@
   <title>年度課程安排行事曆 ｜ 全人關懷失智社區服務據點</title>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="share.js"></script>
   <style>
     :root {
       --primary: #2c5e4f;
@@ -710,6 +711,21 @@
       .calendar-grid td { height: auto !important; min-height: 82px !important; break-inside: avoid; }
     }
 
+    /* ===== 唯讀分享檢視（網址帶 ?share=）：隱藏所有修改用的區塊 ===== */
+    body.lz-viewer .left-dock-panel,
+    body.lz-viewer .action-btns,
+    body.lz-viewer .add-day-btn,
+    body.lz-viewer .chip-copy-btn,
+    body.lz-viewer #noInstBanner,
+    body.lz-viewer #recurringStrip,
+    body.lz-viewer .owner-only { display: none !important; }
+    body.lz-viewer .page-wrap,
+    body.lz-viewer .page-wrap.left-collapsed { grid-template-columns: 1fr !important; }
+    body.lz-viewer .calendar-grid td,
+    body.lz-viewer .course-chip,
+    body.lz-viewer .reminder-chip { cursor: default; }
+    body.lz-viewer .sticky-month-banner strong::after { content: '（唯讀）'; font-weight: normal; color: #64748b; }
+
   </style>
 <link rel="stylesheet" href="readable.css">
   <script src="nav.js" defer></script>
@@ -840,6 +856,7 @@
         <span id="syncStatus" class="sync-status"></span>
       </div>
       <div class="no-print cal-actions">
+        <a class="btn btn-outline btn-sm owner-only" href="分享連結管理.html?page=calendar" style="text-decoration:none; display:inline-block;" title="產生給老闆或其他人看的唯讀連結：不用登入、只能看不能改">分享唯讀連結</a>
         <button type="button" class="btn btn-outline btn-sm" onclick="printCalendarNow()">列印</button>
         <button type="button" class="btn btn-outline btn-sm" onclick="downloadCalendarWordDoc()">下載 Word</button>
       </div>
@@ -997,6 +1014,8 @@
 <script>
   // 連線與登入沿用 config.js（全人據點使用帳號密碼登入）
   const supabaseClient = getClient();
+  // 唯讀分享檢視：網址帶 ?share=分享碼（由「分享連結管理」產生），不需登入、不能修改
+  const VIEW = !!(window.LZ_SHARE && LZ_SHARE.isViewer);
 
   const TW_HOLIDAYS = {
     '2026-01-01': '元旦',
@@ -1096,7 +1115,9 @@
   }
 
   (async function initPage() {
-    if (typeof requireLogin === 'function') await requireLogin();
+    if (VIEW) {
+      try { await LZ_SHARE.open('calendar'); } catch (e) { return; }
+    } else if (typeof requireLogin === 'function') await requireLogin();
     // 預設顯示「今天」所在的年度與月份；由提醒視窗連入時，可用 ?roc=115&month=12 指定
     const now = new Date();
     const qs = new URLSearchParams(location.search);
@@ -1143,7 +1164,7 @@
       reminderBlocks = [...DEFAULT_REMINDER_BLOCKS];
     }
 
-    const { data: instData } = await supabaseClient.from('instructors').select('name').eq('status', '服務中');
+    const { data: instData } = VIEW ? { data: null } : await supabaseClient.from('instructors').select('name').eq('status', '服務中');
     if (instData) {
       document.getElementById('instructorDatalist').innerHTML = instData.map(i => `<option value="${i.name}">`).join('');
     }
@@ -1162,7 +1183,7 @@
     await loadYearCourses();
 
     // 由「提醒」視窗連入時，直接開啟批次指派講師視窗
-    if (location.hash === '#assign') openAssignModal();
+    if (!VIEW && location.hash === '#assign') openAssignModal();
   })();
 
   function saveCoursePlansLocal() {
@@ -2463,6 +2484,25 @@
   async function loadYearCourses() {
     const adYear = currentRocYear + 1911;
     setStatus('正在讀取雲端課表...');
+    if (VIEW) {
+      // 唯讀檢視：透過資料庫分享函式讀取（只回傳本年度課表與調課停課紀錄）
+      try {
+        const d = await LZ_SHARE.call('share_calendar', { p_year: currentRocYear }) || {};
+        yearCourses = d.courses || [];
+        courseChanges = {};
+        (d.changes || []).forEach(r => { try { courseChanges[String(r.scope_key)] = JSON.parse(r.note || '{}'); } catch (e) {} });
+      } catch (e) {
+        setStatus('讀取失敗：' + (e.message || e), true);
+        return;
+      }
+      const cn = yearCourses.filter(isCancelled).length;
+      setStatus(`${currentRocYear} 年度課表（共 ${yearCourses.length} 堂${cn ? `，其中停課 ${cn} 堂` : ''}）`);
+      renderPlanSelectOptions();
+      renderMonthTabs();
+      renderCalendar();
+      renderScheduleSummary();
+      return;
+    }
     const { data, error } = await supabaseClient
       .from('course_schedules')
       .select('*')
@@ -2500,6 +2540,7 @@
     });
   }
   async function loadRecurringForMonth() {
+    if (VIEW) return;
     const seq = ++recurringLoadSeq;
     const R = await waitRemindModule();
     if (!R || seq !== recurringLoadSeq) return;
@@ -3511,6 +3552,19 @@
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     setStatus(`已下載 ${currentRocYear} 年 ${currentMonth} 月課程行事曆 Word 檔`);
+  }
+
+  // 唯讀分享檢視：把所有會修改資料或開啟編輯視窗的功能關掉（列印、下載 Word、複製日期仍可用）
+  if (VIEW) {
+    LZ_SHARE.lock(['openNewModal', 'onCellDragOver', 'onCellDragLeave', 'onCellDrop', 'onCellContextMenu'], true);
+    LZ_SHARE.lock([
+      'openEditModal', 'onCourseChipClick', 'onChipContextMenu', 'onCalendarCourseDragStart', 'copyCourseToClipboard',
+      'pasteCourseToDate', 'copySingleCourseToDate', 'deleteCourseById', 'saveModalCourse', 'deleteSingleCourse',
+      'openAssignModal', 'applyAssignInstructor', 'openCancelModal', 'applyCancel', 'restoreCancelled',
+      'startSwap', 'applySwap', 'undoSwap', 'openCareWeekdayModal', 'saveCareWeekdaySchedule',
+      'fillDefaultCareForMonth', 'fillDefaultCareForYear', 'renameCoursePrefixKeepNum', 'clearByPrefix',
+      'clearCurrentMonth', 'clearWholeYear', 'onBlockDragStart', 'onReminderDragStart', 'onPresetDragStart', 'onOneoffDragStart'
+    ]);
   }
 
 </script>

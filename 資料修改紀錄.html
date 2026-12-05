@@ -84,7 +84,8 @@ const TABLE_PAGE = {
   course_schedules: '年度課程安排行事曆', daily_work_checklists: '年度課程安排行事曆（每日工作）',
   annual_schedule_themes: '每季主題', quarterly_weekly_schedules: '四季週課表總覽',
   expense_ledger_settings: '核銷支出記帳（設定）', expense_ledger_entries: '核銷支出記帳',
-  office_calendar_years: '辦公日曆', instructors: '講師資料'
+  office_calendar_years: '辦公日曆', instructors: '講師資料',
+  share_links: '分享連結管理'
 };
 /* 常見欄位的中文名稱（沒列到的顯示原本欄位名） */
 const FIELD = {
@@ -93,9 +94,10 @@ const FIELD = {
   course_date: '日期', course_name: '課程名稱', plan_type: '類別', time_slot: '時段', actual_time_slot: '實際時間',
   instructor_name: '講師', category: '分類', content: '內容', instructor: '講師', theme_title: '主題', theme_goal: '目標',
   selected: '列入計算', priority: '優先順序', spec: '規格', sort_order: '排序', section: '區塊', params: '參數',
-  course_start: '開始日', course_end: '結束日', v: '內容', k: '資料代號', year: '年度'
+  course_start: '開始日', course_end: '結束日', v: '內容', k: '資料代號', year: '年度',
+  page_key: '分享頁面', recipient: '分享對象', expires_at: '有效期限', revoked: '已停用'
 };
-const SKIP = new Set(['updated_at', 'updated_by', 'created_at', 'created_by', 'id', 'plan_id', 'link']);
+const SKIP = new Set(['updated_at', 'updated_by', 'created_at', 'created_by', 'id', 'plan_id', 'link', 'token', 'view_count', 'last_viewed_at']);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

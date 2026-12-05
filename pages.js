@@ -12,6 +12,8 @@
  *                name  = 頁面名稱，一律等於檔名（不含 .html）；首頁卡片、導覽列、
  *                        頁面大標題、瀏覽器分頁都用這個名稱，請勿另取別名
  *                desc／badge = 首頁卡片說明與標籤
+ *                share = true 表示此頁可產生「唯讀分享連結」（會出現在分享連結管理的頁面選單）
+ *                        頁面本身也要支援唯讀檢視（載入 share.js），資料庫也要有對應的分享讀取函式
  * 三、sections：首頁區塊與分頁，決定首頁卡片排列，也決定導覽列下拉選單內容
  *                項目可寫頁面代號，或 { page: '代號', desc/badge: '此處專用文字' } 覆寫說明（名稱不可覆寫）
  *                navHide: true 的分頁不會出現在導覽列（只是首頁的篩選檢視）
@@ -33,26 +35,28 @@ window.LZ_REGISTRY = {
     logout: true              // 導覽列顯示「登出」（本系統使用帳號密碼登入）
   },
 
-  /* ===== 一、六個區塊的顏色 ===== */
+  /* ===== 一、各區塊的顏色 ===== */
   colors: {
     case:    { main: '#0f766e', dark: '#115e59', bg: '#f0fdfa', border: '#99f6e4', badgeBg: '#ccfbf1', badgeText: '#0f766e', hotBg: '#f0fdfa', hotBorder: '#5eead4', tint: '#fafffe' },
     service: { main: '#b45309', dark: '#92400e', bg: '#fffbeb', border: '#fde68a', badgeBg: '#fef3c7', badgeText: '#92400e', hotBg: '#fffbeb', hotBorder: '#fcd34d', tint: '#fffefa' },
     course:  { main: '#4338ca', dark: '#3730a3', bg: '#eef2ff', border: '#c7d2fe', badgeBg: '#e0e7ff', badgeText: '#3730a3', hotBg: '#eef2ff', hotBorder: '#a5b4fc', tint: '#fcfdff' },
     staff:   { main: '#0284c7', dark: '#0369a1', bg: '#f0f9ff', border: '#bae6fd', badgeBg: '#e0f2fe', badgeText: '#0369a1', hotBg: '#f0f9ff', hotBorder: '#7dd3fc', tint: '#fafeff' },
     fund:    { main: '#be123c', dark: '#9f1239', bg: '#fff1f2', border: '#fecdd3', badgeBg: '#ffe4e6', badgeText: '#9f1239', hotBg: '#fff1f2', hotBorder: '#fda4af', tint: '#fffcfd' },
+    share:   { main: '#7e22ce', dark: '#6b21a8', bg: '#faf5ff', border: '#e9d5ff', badgeBg: '#f3e8ff', badgeText: '#6b21a8', hotBg: '#faf5ff', hotBorder: '#d8b4fe', tint: '#fefcff' },
     system:  { main: '#475569', dark: '#334155', bg: '#f1f5f9', border: '#cbd5e1', badgeBg: '#e2e8f0', badgeText: '#334155', hotBg: '#f1f5f9', hotBorder: '#94a3b8', tint: '#fcfdfe' },
   },
 
   /* ===== 二、每一頁的名稱與說明 ===== */
   pages: {
     weekly:   { file: '四季週課表總覽.html', desc: '依 08:30–16:30 作息與週一至週五架構，規劃 Q1–Q4 每季（3個月）主題與詳細課程內容，即時同步雲端。', badge: '四季主題・週課表架構', hot: true },
-    calendar: { file: '年度課程安排行事曆.html', desc: '1–12 月跨月拖曳排課、上午／下午認知促進常態課一鍵鋪設、調課停課、右鍵貼上，以及各計畫排定日期總覽與一鍵複製。', badge: '課程安排' },
+    calendar: { file: '年度課程安排行事曆.html', desc: '1–12 月跨月拖曳排課、上午／下午認知促進常態課一鍵鋪設、調課停課、右鍵貼上，以及各計畫排定日期總覽與一鍵複製。', badge: '課程安排・可分享唯讀', share: true },
     budget:   { file: '經費預算表.html', desc: '依辦公日曆計算服務天數，填寫申請書的經費需求表與經費概算表，自動核對兩表與認知促進上限，即時存入雲端。', badge: '申請用・雲端即時儲存' },
     actual:   { file: '經費實支.html', desc: '記錄人事費、業務費、管理費與認知促進模組的實際支出，修改後自動存入雲端，並記錄修改人員。', badge: '實支・雲端即時儲存' },
     equip:    { file: '設備材料.html', desc: '列出設備費（≥1萬元）與材料費（＜1萬元），標記優先購買等級並勾選列入計算，即時同步雲端。', badge: '採購試算・雲端即時儲存' },
     capacity: { file: '服務量能記錄.html', desc: '每日登錄各時段出席人次，依 115 年須知自動試算服務費與照顧者課程費，並控管每月可動用的業務費。', badge: '服務費試算・雲端即時儲存', hot: true },
     lecture:  { file: '講師鐘點費試算.html', desc: '依每週請講師的時段數試算鐘點費（每週、每月、全年），對照服務費收入與延緩失能模組上限，附 115 年須知規定摘要，可列印給主管。', badge: '鐘點費試算・可列印' },
     audit:    { file: '資料修改紀錄.html', desc: '所有頁面的新增、修改、刪除都由資料庫自動記錄：誰、什麼時候、改了哪一頁、改前改後的內容，可依日期、頁面、修改人查詢。', badge: '稽核紀錄・自動記錄' },
+    shares:   { file: '分享連結管理.html', desc: '產生給老闆或其他人看的唯讀連結（不用登入、只能看不能改），一張表列出分享了哪些頁面、給了誰、開啟幾次，可隨時停用或刪除。', badge: '唯讀分享・隨時可停用' },
     ledger:   { file: '核銷支出記帳.html', desc: '依市府核銷表格式每日記帳：人事費、業務費、管理費、認知促進模組分欄，自動加總核定經費、累計支用與剩餘，可匯出 Excel、列印，即時存入雲端。', badge: '核銷記帳・雲端即時儲存', hot: true },
   },
 
@@ -92,7 +96,14 @@ window.LZ_REGISTRY = {
       ] } ]
     },
     {
-      key: 'system', title: '六、報表與系統', short: '報表與系統', tag: '石板灰專區',
+      key: 'share', title: '六、分享連結', short: '分享連結', tag: '葡萄紫專區',
+      plan: '唯讀分享連結的建立與管理。',
+      tabs: [ { key: 'main', title: '', items: [
+        'shares',
+      ] } ]
+    },
+    {
+      key: 'system', title: '七、報表與系統', short: '報表與系統', tag: '石板灰專區',
       plan: '政府報表、統計分析、資料修改紀錄與系統設定。',
       tabs: [ { key: 'main', title: '', items: [
         'audit',
@@ -104,6 +115,7 @@ window.LZ_REGISTRY = {
   quick: [
     { key: 'course', title: '課程與活動', from: ['course'] },
     { key: 'fund', title: '經費與核銷', from: ['fund'] },
+    { key: 'share', title: '分享連結', from: ['share'] },
     { key: 'system', title: '報表與系統', from: ['system'] }
   ]
 };
@@ -148,6 +160,11 @@ window.LZ_REGISTRY = {
       if (r && !seen[r.file]) { seen[r.file] = 1; out.push({ file: r.file, name: r.name, where: '（未放在首頁）', desc: r.desc || '' }); }
     });
     return out;
+  };
+
+  // 可產生唯讀分享連結的頁面（pages 裡標 share: true 的）
+  R.sharePages = function () {
+    return Object.keys(R.pages).filter(function (k) { return R.pages[k].share; }).map(function (k) { return R.resolve(k); });
   };
 
   R.section = function (key) {

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="分享連結管理.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>分享連結管理 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --primary: #7e22ce; --dark: #6b21a8; --bg: #faf5ff; --border: #e9d5ff; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; }
+    .container { max-width: 1400px; margin: 16px auto 40px auto; padding: 0 14px; }
+    .hero { background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--primary); border-radius: 12px;
+      padding: 12px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .hero h1 { margin: 0; font-size: 1.3rem; color: var(--dark); }
+    .status { font-weight: bold; font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; }
+    .status.ok { background: #dcfce7; color: #166534; } .status.err { background: #fee2e2; color: #b91c1c; } .status.busy { background: #fef3c7; color: #92400e; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 1.1rem; color: var(--dark); }
+    .form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+    .form .f { display: flex; flex-direction: column; gap: 4px; }
+    label { font-weight: bold; font-size: 15px; color: #0f172a; }
+    input, select { font-size: 16px; padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 7px; background: #fff; color: #0f172a; }
+    .btn { font-size: 15px; font-weight: bold; padding: 7px 14px; border-radius: 7px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff; text-decoration: none; display: inline-block; white-space: nowrap; }
+    .btn.light { background: #fff; color: var(--dark); }
+    .btn.sm { font-size: 14px; padding: 3px 9px; }
+    .btn.warn { background: #fff; color: #b45309; border-color: #f59e0b; }
+    .btn.danger { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+    .quick { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hint { font-size: 14px; color: #334155; margin-top: 8px; line-height: 1.7; }
+    .msg { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+    .newlink { display: none; margin-top: 12px; background: #f3e8ff; border: 1px solid #d8b4fe; border-radius: 10px; padding: 10px 12px; }
+    .newlink .url { font-size: 14px; word-break: break-all; background: #fff; border: 1px solid #e9d5ff; border-radius: 6px; padding: 6px 8px; margin: 6px 0 8px; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 7px 8px; text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; color: #1e293b; position: sticky; top: 0; white-space: nowrap; }
+    td.n { text-align: right; white-space: nowrap; }
+    td.t { white-space: nowrap; }
+    td input[type=text] { width: 100%; min-width: 110px; font-size: 15px; padding: 4px 6px; }
+    td input[type=date] { font-size: 15px; padding: 3px 6px; }
+    .st { display: inline-block; padding: 1px 9px; border-radius: 999px; font-weight: bold; font-size: 14px; white-space: nowrap; }
+    .st.on { background: #dcfce7; color: #166534; } .st.off { background: #e2e8f0; color: #475569; } .st.exp { background: #fef3c7; color: #92400e; }
+    tr.dim td { color: #64748b; }
+    .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+    .wrap { overflow: auto; max-height: 72vh; }
+    .sub { font-size: 13px; color: #64748b; }
+    @media print { .form, .hint, .acts, .newlink, .noprint { display: none !important; } .wrap { max-height: none; overflow: visible; } td input { border: none; padding: 0; } }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <h1>分享連結管理</h1>
+    <span id="status" class="status">連線中…</span>
+  </div>
+  <div id="msg" class="msg"></div>
+
+  <div class="card">
+    <h2>新增唯讀分享連結</h2>
+    <div class="form">
+      <div class="f"><label for="pageSel">分享哪一頁</label><select id="pageSel"></select></div>
+      <div class="f"><label for="recipient">分享給誰</label><input type="text" id="recipient" placeholder="例：理事長、會計" style="width:170px"></div>
+      <div class="f"><label for="note">備註（選填）</label><input type="text" id="note" placeholder="例：用 LINE 傳給他" style="width:220px"></div>
+      <div class="f"><label for="expires">有效期限（空白＝不限）</label>
+        <div class="quick">
+          <input type="date" id="expires">
+          <button type="button" class="btn light sm" onclick="setExpire(0)">不限</button>
+          <button type="button" class="btn light sm" onclick="setExpire(1)">1 個月</button>
+          <button type="button" class="btn light sm" onclick="setExpire(3)">3 個月</button>
+          <button type="button" class="btn light sm" onclick="setExpire('y')">到今年底</button>
+        </div>
+      </div>
+      <button type="button" class="btn" id="createBtn" onclick="createLink()">建立連結</button>
+    </div>
+    <div class="newlink" id="newlink">
+      <b>連結已建立，複製後傳給對方即可：</b>
+      <div class="url" id="newUrl"></div>
+      <div class="acts">
+        <button type="button" class="btn sm" id="newCopy">複製連結</button>
+        <button type="button" class="btn light sm" id="newMsg">複製連結＋說明文字</button>
+        <a class="btn light sm" id="newOpen" target="_blank" rel="noopener">開啟看看</a>
+      </div>
+    </div>
+    <div class="hint">
+      對方打開連結<b>不用登入</b>，看到的頁面上方會標示「唯讀檢視」，所有修改、拖曳、刪除功能都會關閉，導覽列也不會出現，看不到其他頁面。<br>
+      不只是畫面擋住：資料庫本身只允許登入的帳號修改資料，拿著分享連結的人<b>就算動手腳也改不了</b>。<br>
+      不想再讓對方看時，按「停用」，連結立刻失效；之後要恢復再按「啟用」，連結不變。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>可以分享的頁面</h2>
+    <div class="wrap"><table id="pagesTbl"></table></div>
+    <div class="hint">之後其他頁面加上唯讀分享功能後，會自動出現在這裡和上面的選單。</div>
+  </div>
+
+  <div class="card">
+    <h2>我的分享清單</h2>
+    <div class="form noprint" style="margin-bottom:10px">
+      <div class="f"><label for="fPage">頁面</label><select id="fPage" onchange="render()"><option value="">全部頁面</option></select></div>
+      <div class="f"><label for="fSt">狀態</label>
+        <select id="fSt" onchange="render()"><option value="">全部</option><option value="on">使用中</option><option value="off">已停用</option><option value="exp">已過期</option></select></div>
+      <button type="button" class="btn light" onclick="window.print()">列印清單</button>
+    </div>
+    <div id="summary" style="margin-bottom:8px;font-weight:bold"></div>
+    <div class="wrap"><table id="tbl"></table></div>
+    <div class="hint">分享對象、備註、有效期限可以直接在表格裡修改，改完自動存檔。「開啟次數」是對方打開連結的次數，可用來確認對方有沒有看。</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const R = window.LZ_REGISTRY;
+let db = null;
+let links = [];
+let sharePages = [];
+
+function setStatus(t, c) { const s = $('status'); s.textContent = t; s.className = 'status' + (c ? ' ' + c : ''); }
+function showMsg(t) { const m = $('msg'); m.style.display = t ? 'block' : 'none'; m.textContent = t || ''; }
+function pageOf(key) { return sharePages.find(p => p.key === key) || (R && R.pages[key] ? R.resolve(key) : null); }
+function pageName(key) { const p = pageOf(key); return p ? p.name : key; }
+function todayIso() { return ymd(new Date()); }
+function stateOf(r) {
+  if (r.revoked) return 'off';
+  if (r.expires_at && r.expires_at < todayIso()) return 'exp';
+  return 'on';
+}
+const ST_TEXT = { on: '使用中', off: '已停用', exp: '已過期' };
+function linkUrl(r) {
+  const p = pageOf(r.page_key);
+  const u = new URL(p ? p.file : (r.page_key + '.html'), location.href);
+  u.search = '';
+  u.hash = '';
+  u.searchParams.set('share', r.token);
+  return u.href;
+}
+function fmtTime(t) {
+  if (!t) return '';
+  const d = new Date(t);
+  return ymd(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function shareText(r) {
+  return `${pageName(r.page_key)}（唯讀，只能看不能改，不用登入）：\n${linkUrl(r)}` +
+    (r.expires_at ? `\n有效期限至 ${r.expires_at}` : '');
+}
+async function copy(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); } catch (e2) {} ta.remove();
+  }
+  setStatus(okMsg || '已複製', 'ok');
+}
+
+function setExpire(m) {
+  const el = $('expires');
+  if (!m) { el.value = ''; return; }
+  const d = new Date();
+  if (m === 'y') el.value = d.getFullYear() + '-12-31';
+  else { d.setMonth(d.getMonth() + m); el.value = ymd(d); }
+}
+
+async function init() {
+  if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); return; }
+  try { await requireLogin(); } catch (e) { setStatus('登入錯誤', 'err'); showMsg(e.message || e); return; }
+  db = getClient();
+  sharePages = (R && R.sharePages) ? R.sharePages() : [];
+  $('pageSel').innerHTML = sharePages.map(p => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join('');
+  $('fPage').innerHTML = '<option value="">全部頁面</option>' + sharePages.map(p => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join('');
+  const want = new URLSearchParams(location.search).get('page');
+  if (want && sharePages.some(p => p.key === want)) {
+    $('pageSel').value = want;
+    $('recipient').focus();
+  }
+  await load();
+}
+
+async function load() {
+  setStatus('讀取中…', 'busy');
+  const { data, error } = await db.from('share_links').select('*').order('created_at', { ascending: false });
+  if (error) {
+    setStatus('讀取失敗', 'err');
+    showMsg('讀取分享清單失敗：' + error.message + (/does not exist|schema cache/.test(error.message) ? '（資料庫還沒建立 share_links，請先執行 SQL）' : ''));
+    return;
+  }
+  showMsg('');
+  links = data || [];
+  renderPages();
+  render();
+  setStatus(`共 ${links.length} 個分享連結`, 'ok');
+}
+
+function renderPages() {
+  let h = '<thead><tr><th>頁面</th><th>使用中的連結</th><th>全部連結</th><th>分享給</th><th class="noprint"></th></tr></thead><tbody>';
+  if (!sharePages.length) h += '<tr><td colspan="5">目前沒有可分享的頁面。</td></tr>';
+  sharePages.forEach(p => {
+    const mine = links.filter(r => r.page_key === p.key);
+    const on = mine.filter(r => stateOf(r) === 'on');
+    const who = [...new Set(on.map(r => r.recipient).filter(Boolean))].join('、');
+    h += `<tr><td><a href="${esc(p.file)}">${esc(p.name)}</a></td><td class="n">${on.length}</td><td class="n">${mine.length}</td>` +
+      `<td>${esc(who) || '<span class="sub">（無）</span>'}</td>` +
+      `<td class="noprint"><button type="button" class="btn light sm" onclick="pickPage('${esc(p.key)}')">分享這頁</button></td></tr>`;
+  });
+  $('pagesTbl').innerHTML = h + '</tbody>';
+}
+function pickPage(key) {
+  $('pageSel').value = key;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('recipient').focus();
+}
+
+function render() {
+  const fp = $('fPage').value, fs = $('fSt').value;
+  const list = links.filter(r => (!fp || r.page_key === fp) && (!fs || stateOf(r) === fs));
+  const cnt = { on: 0, off: 0, exp: 0 };
+  links.forEach(r => cnt[stateOf(r)]++);
+  $('summary').textContent = `使用中 ${cnt.on} 個・已停用 ${cnt.off} 個・已過期 ${cnt.exp} 個` + (list.length !== links.length ? `（目前顯示 ${list.length} 個）` : '');
+  let h = '<thead><tr><th>頁面</th><th>分享給</th><th>備註</th><th>連結</th><th>建立</th><th>有效期限</th><th>狀態</th><th>開啟次數</th><th>最後開啟</th><th class="noprint">動作</th></tr></thead><tbody>';
+  if (!list.length) h += '<tr><td colspan="10">' + (links.length ? '沒有符合條件的連結。' : '還沒有建立任何分享連結。') + '</td></tr>';
+  list.forEach(r => {
+    const st = stateOf(r);
+    h += `<tr class="${st === 'on' ? '' : 'dim'}" data-id="${r.id}">
+      <td class="t">${esc(pageName(r.page_key))}</td>
+      <td><input type="text" value="${esc(r.recipient)}" onchange="saveField(${r.id}, 'recipient', this.value)"></td>
+      <td><input type="text" value="${esc(r.note)}" onchange="saveField(${r.id}, 'note', this.value)"></td>
+      <td class="t"><div class="acts">
+        <button type="button" class="btn sm" onclick="copyLink(${r.id})" ${st === 'on' ? '' : 'disabled title="連結目前無效"'}>複製連結</button>
+        <button type="button" class="btn light sm" onclick="copyMsg(${r.id})" ${st === 'on' ? '' : 'disabled'}>連結＋說明</button>
+        <a class="btn light sm" href="${esc(linkUrl(r))}" target="_blank" rel="noopener">開啟</a>
+      </div></td>
+      <td class="t">${esc(fmtTime(r.created_at).slice(0, 10))}<div class="sub">${esc(r.created_by || '')}</div></td>
+      <td class="t"><input type="date" value="${esc(r.expires_at || '')}" onchange="saveField(${r.id}, 'expires_at', this.value || null)"></td>
+      <td class="t"><span class="st ${st}">${ST_TEXT[st]}</span></td>
+      <td class="n">${r.view_count || 0}</td>
+      <td class="t">${esc(fmtTime(r.last_viewed_at)) || '<span class="sub">尚未開啟</span>'}</td>
+      <td class="t noprint"><div class="acts">
+        ${r.revoked
+          ? `<button type="button" class="btn light sm" onclick="setRevoked(${r.id}, false)">啟用</button>`
+          : `<button type="button" class="btn warn sm" onclick="setRevoked(${r.id}, true)">停用</button>`}
+        <button type="button" class="btn danger sm" onclick="removeLink(${r.id})">刪除</button>
+      </div></td>
+    </tr>`;
+  });
+  $('tbl').innerHTML = h + '</tbody>';
+}
+
+function byId(id) { return links.find(r => r.id === id); }
+function copyLink(id) { const r = byId(id); if (r) copy(linkUrl(r), '已複製連結，可以貼到 LINE 或 Email 傳給對方'); }
+function copyMsg(id) { const r = byId(id); if (r) copy(shareText(r), '已複製連結與說明文字'); }
+
+async function createLink() {
+  const page = $('pageSel').value;
+  const recipient = $('recipient').value.trim();
+  if (!page) { alert('請選擇要分享的頁面'); return; }
+  if (!recipient) { alert('請填寫分享給誰，之後才知道這個連結給了誰'); $('recipient').focus(); return; }
+  $('createBtn').disabled = true;
+  setStatus('建立中…', 'busy');
+  const row = {
+    page_key: page, recipient, note: $('note').value.trim(),
+    expires_at: $('expires').value || null, created_by: currentUserName()
+  };
+  const { data, error } = await db.from('share_links').insert([row]).select().single();
+  $('createBtn').disabled = false;
+  if (error) { setStatus('建立失敗', 'err'); showMsg('建立失敗：' + error.message); return; }
+  showMsg('');
+  links.unshift(data);
+  renderPages();
+  render();
+  $('recipient').value = ''; $('note').value = ''; $('expires').value = '';
+  const url = linkUrl(data);
+  $('newlink').style.display = 'block';
+  $('newUrl').textContent = decodeURI(url);
+  $('newOpen').href = url;
+  $('newCopy').onclick = () => copy(url, '已複製連結，可以貼到 LINE 或 Email 傳給對方');
+  $('newMsg').onclick = () => copy(shareText(data), '已複製連結與說明文字');
+  setStatus(`已建立給「${recipient}」的連結`, 'ok');
+}
+
+async function saveField(id, field, value) {
+  const r = byId(id); if (!r) return;
+  if (field === 'recipient') value = String(value).trim();
+  if (field === 'recipient' && !value) { alert('分享給誰不能空白'); render(); return; }
+  setStatus('儲存中…', 'busy');
+  const { error } = await db.from('share_links').update({ [field]: value }).eq('id', id);
+  if (error) { setStatus('儲存失敗', 'err'); showMsg('儲存失敗：' + error.message); render(); return; }
+  r[field] = value;
+  renderPages();
+  render();
+  setStatus('已儲存', 'ok');
+}
+
+async function setRevoked(id, revoked) {
+  const r = byId(id); if (!r) return;
+  if (revoked && !confirm(`確定停用給「${r.recipient}」的連結？\n停用後對方打開會顯示「連結已失效」，之後可以再啟用。`)) return;
+  setStatus('儲存中…', 'busy');
+  const { error } = await db.from('share_links').update({ revoked }).eq('id', id);
+  if (error) { setStatus('儲存失敗', 'err'); showMsg('儲存失敗：' + error.message); return; }
+  r.revoked = revoked;
+  renderPages();
+  render();
+  setStatus(revoked ? '已停用，連結立即失效' : '已重新啟用', 'ok');
+}
+
+async function removeLink(id) {
+  const r = byId(id); if (!r) return;
+  if (!confirm(`確定刪除給「${r.recipient}」的「${pageName(r.page_key)}」連結？\n刪除後無法復原，對方的連結也會失效。\n（只是暫時不給看，建議按「停用」就好）`)) return;
+  setStatus('刪除中…', 'busy');
+  const { error } = await db.from('share_links').delete().eq('id', id);
+  if (error) { setStatus('刪除失敗', 'err'); showMsg('刪除失敗：' + error.message); return; }
+  links = links.filter(x => x.id !== id);
+  renderPages();
+  render();
+  setStatus('已刪除', 'ok');
+}
+
+init();
+</script>
+</body>
+</html>
