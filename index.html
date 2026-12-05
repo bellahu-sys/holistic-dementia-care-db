@@ -12,105 +12,113 @@
   <script src="nav.js" defer></script>
   <style>
     :root {
-      --primary: #2c5e4f;
-      --bg: #eef2f6;
-      --border: #cbd5e1;
-      --text: #1e293b;
+      --primary: #2f5d52;
+      --primary-dark: #24493f;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --border: #e4e0d8;
+      --line: #efece6;
+      --text: #2b2a28;
+      --muted: #6f6b63;
     }
 
-    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    * { box-sizing: border-box; font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; }
     html { scroll-behavior: smooth; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
 
     .container { max-width: 1280px; margin: 16px auto 40px auto; padding: 0 16px; }
     .hero-card {
-      background: #fff; border-radius: 12px; padding: 14px 20px;
-      border: 1px solid var(--border); border-left: 6px solid var(--primary);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-      margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;
+      background: var(--primary); border-radius: 12px; padding: 14px 20px;
+      margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 10px;
     }
-    .hero-title { margin: 0; font-size: 1.25rem; color: var(--primary); }
+    .hero-title { margin: 0; font-size: 1.25rem; color: #fff; letter-spacing: 0.02em; }
     .hero-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 
     .density-btn {
       padding: 5px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: bold;
-      border: 1px solid var(--primary); background: #fff; color: var(--primary);
+      border: 1px solid rgba(255,255,255,0.6); background: transparent; color: #fff;
       cursor: pointer; transition: all 0.15s;
     }
-    .density-btn:hover { background: #f0fdfa; }
-    .density-btn.is-compact { background: var(--primary); color: #fff; }
+    .density-btn:hover { background: rgba(255,255,255,0.12); }
+    .density-btn.is-compact { background: #fff; color: var(--primary); border-color: #fff; }
 
-    /* 區塊：顏色由 pages.js 的 colors 寫入 --c-* 變數（每區一組） */
+    /* 區塊：白底，顏色只用在上緣細線、色點與按鈕（由 pages.js 的 colors 寫入 --c-* 變數） */
     .section-block {
       border-radius: 12px; padding: 16px 18px 18px 18px;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.05);
-      margin-bottom: 18px;
-      border: 1px solid var(--c-border, var(--border));
-      border-left: 6px solid var(--c-main, var(--primary));
-      background: var(--c-tint, #fff);
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      box-shadow: inset 0 3px 0 var(--c-main, var(--primary)), 0 1px 3px rgba(60,50,30,0.04);
       scroll-margin-top: 14px;
     }
     .section-title {
-      margin: -16px -18px 14px -18px;
-      padding: 11px 18px;
-      font-size: 1.08rem;
-      border-radius: 11px 11px 0 0;
+      margin: -13px -18px 14px -18px;
+      padding: 11px 18px 10px 18px;
+      font-size: 1.05rem;
       display: flex; align-items: center; justify-content: space-between;
-      font-weight: bold;
-      background: var(--c-bg); color: var(--c-dark);
-      border-bottom: 1px solid var(--c-border);
+      font-weight: bold; color: var(--text);
+      border-bottom: 1px solid var(--line);
+    }
+    .section-title > span:first-child { display: flex; align-items: center; gap: 8px; }
+    .section-title > span:first-child::before {
+      content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c-main); flex: none;
     }
     .section-tag {
-      font-size: 0.78rem; padding: 2px 10px; border-radius: 999px;
-      background: rgba(255,255,255,0.75); font-weight: bold; color: var(--c-main);
+      font-size: 0.76rem; padding: 2px 10px; border-radius: 999px; font-weight: bold;
+      background: var(--c-badge-bg); color: var(--c-badge-text);
     }
 
     /* 區塊內分頁（區塊有兩個以上分頁時才出現） */
     .sec-tabs {
       display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
-      padding-bottom: 10px; border-bottom: 1px solid var(--c-border);
+      padding-bottom: 10px; border-bottom: 1px solid var(--line);
     }
     .sec-tab-btn {
       padding: 6px 14px; border-radius: 7px; font-size: 0.9rem; font-weight: bold;
-      border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer;
+      border: 1px solid var(--border); background: #fff; color: var(--muted); cursor: pointer;
       transition: all 0.15s;
     }
-    .sec-tab-btn:hover { background: var(--c-bg); border-color: var(--c-main); color: var(--c-dark); }
-    .sec-tab-btn.active { background: var(--c-main); color: #fff; border-color: var(--c-main); box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .sec-tab-btn:hover { background: var(--c-bg); border-color: var(--c-border); color: var(--c-dark); }
+    .sec-tab-btn.active { background: var(--c-main); color: #fff; border-color: var(--c-main); }
     .sec-panel { display: none; }
     .sec-panel.active { display: block; }
 
-    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
     .module-card {
       display: flex; flex-direction: column; justify-content: space-between;
-      border: 1px solid #cbd5e1; border-radius: 9px; padding: 14px 16px;
+      border: 1px solid var(--border); border-radius: 9px; padding: 14px 16px;
       background: #fff; text-decoration: none; color: var(--text);
       transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s, background-color 0.12s;
     }
     .module-card:hover {
-      transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.08);
-      border-color: var(--c-main); background: var(--c-bg);
+      transform: translateY(-1px); box-shadow: 0 4px 12px rgba(60,50,30,0.07);
+      border-color: var(--c-border); background: var(--c-bg);
     }
-    .module-card.highlight-fee { background: var(--c-hot-bg); border-color: var(--c-hot-border); }
-    .module-name { font-weight: bold; font-size: 1rem; margin-bottom: 5px; color: var(--c-dark); }
-    .module-desc { font-size: 0.85rem; color: #475569; line-height: 1.45; }
+    .module-card.highlight-fee { box-shadow: inset 3px 0 0 var(--c-main); }
+    .module-card.highlight-fee:hover { box-shadow: inset 3px 0 0 var(--c-main), 0 4px 12px rgba(60,50,30,0.07); }
+    .module-name { font-weight: bold; font-size: 1rem; margin-bottom: 5px; color: var(--text); }
+    .module-card:hover .module-name { color: var(--c-dark); }
+    .module-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.55; }
     .module-badge {
       display: inline-block; margin-top: 10px; font-size: 0.76rem; font-weight: bold;
       padding: 2px 9px; border-radius: 10px; align-self: flex-start;
       color: var(--c-badge-text); background: var(--c-badge-bg);
     }
 
-    /* 尚未建立頁面的區塊 */
-    .sec-empty {
-      border: 1px dashed var(--c-border); border-radius: 8px; padding: 12px 14px;
-      color: #475569; font-size: 0.88rem; background: #fff;
+    /* 尚未建立頁面的區塊：合併成最下方一行「規劃中」 */
+    .plan-row {
+      border: 1px dashed #d6d1c6; border-radius: 10px; padding: 10px 16px;
+      margin-bottom: 16px; color: var(--muted); font-size: 0.88rem;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
     }
-    .sec-empty b { color: var(--c-dark); }
+    .plan-row > b { color: var(--text); }
+    .plan-item { display: inline-flex; align-items: center; gap: 6px; cursor: help; }
+    .plan-item::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c-main); }
 
     /* 精簡卡片模式（大幅縮小卡片與區塊高度，方便一屏檢視全部功能） */
     body.compact-mode .section-block { padding: 11px 14px 12px 14px; margin-bottom: 12px; }
-    body.compact-mode .section-title { margin: -11px -14px 10px -14px; padding: 8px 14px; font-size: 1rem; }
+    body.compact-mode .section-title { margin: -8px -14px 10px -14px; padding: 8px 14px; font-size: 1rem; }
     body.compact-mode .sec-tabs { margin-bottom: 10px; padding-bottom: 8px; gap: 6px; }
     body.compact-mode .sec-tab-btn { padding: 5px 12px; font-size: 0.86rem; }
     body.compact-mode .card-grid { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 8px; }
@@ -118,18 +126,19 @@
     body.compact-mode .module-name { font-size: 0.94rem; margin-bottom: 0; }
     body.compact-mode .module-desc,
     body.compact-mode .module-badge { display: none; }
-    body.compact-mode .sec-empty { padding: 8px 12px; font-size: 0.84rem; }
+    body.compact-mode .plan-row { padding: 8px 14px; font-size: 0.84rem; }
 
-    .file-index { margin: 18px 0 30px 0; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; }
-    .file-index > summary { cursor: pointer; padding: 10px 16px; font-weight: bold; color: #334155; }
-    .file-index[open] > summary { border-bottom: 1px solid #e2e8f0; }
+    .file-index { margin: 18px 0 30px 0; background: #fff; border: 1px solid var(--border); border-radius: 10px; }
+    .file-index > summary { cursor: pointer; padding: 10px 16px; font-weight: bold; color: var(--muted); }
+    .file-index[open] > summary { border-bottom: 1px solid var(--line); }
     .file-index-body { padding: 8px 12px 12px 12px; overflow-x: auto; }
     .file-index-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    .file-index-table th, .file-index-table td { border-bottom: 1px solid #f1f5f9; padding: 5px 8px; text-align: left; vertical-align: top; }
-    .file-index-table th { background: #f8fafc; color: #475569; white-space: nowrap; }
+    .file-index-table th, .file-index-table td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+    .file-index-table th { background: #faf9f6; color: var(--muted); white-space: nowrap; }
     .file-index-table td:first-child { white-space: nowrap; font-weight: bold; }
-    .file-index-table td:nth-child(2) { white-space: nowrap; color: #475569; }
-    .file-index-table .fi-desc { color: #475569; }
+    .file-index-table td:first-child a { color: var(--primary); }
+    .file-index-table td:nth-child(2) { white-space: nowrap; color: var(--muted); }
+    .file-index-table .fi-desc { color: var(--muted); }
   </style>
 </head>
 <body class="compact-mode">
@@ -201,12 +210,16 @@
     st.setProperty('--c-tint', c.tint || '#fff');
   }
 
-  // 以 pages.js 的清單產生首頁各區塊（標題、分頁、卡片、顏色）
+  // 以 pages.js 的清單產生首頁各區塊（標題、分頁、卡片、顏色）；沒有頁面的區塊合併到最下方「規劃中」
   function renderHome() {
     const R = window.LZ_REGISTRY;
     const wrap = document.getElementById('homeSections');
     if (!R) { wrap.appendChild(mk('p', '', '找不到 pages.js，請確認它和首頁放在同一個資料夾。')); return; }
+    const planned = [];
     R.sections.forEach(sec => {
+      const tabs = sec.tabs.filter(t => t.items.length);
+      if (!tabs.length) { planned.push(sec); return; }
+
       const box = mk('div', 'section-block');
       box.id = 'sec-' + sec.key;
       paintSection(box, R.colors[sec.key]);
@@ -215,13 +228,7 @@
       h.appendChild(mk('span', 'section-tag', sec.tag || ''));
       box.appendChild(h);
 
-      const tabs = sec.tabs.filter(t => t.items.length);
-      if (!tabs.length) {
-        const e = mk('div', 'sec-empty');
-        e.appendChild(mk('b', '', '此區頁面尚未建立'));
-        if (sec.plan) e.appendChild(document.createTextNode('　規劃：' + sec.plan));
-        box.appendChild(e);
-      } else if (tabs.length === 1) {
+      if (tabs.length === 1) {
         box.appendChild(buildGrid(tabs[0].items));
       } else {
         const bar = mk('div', 'sec-tabs'); bar.setAttribute('role', 'tablist');
@@ -246,6 +253,20 @@
       }
       wrap.appendChild(box);
     });
+
+    // 還沒有頁面的區塊：合併成最下方一行（滑鼠停在名稱上可看規劃說明）
+    if (planned.length) {
+      const row = mk('div', 'plan-row');
+      row.appendChild(mk('b', '', '規劃中'));
+      planned.forEach(sec => {
+        const it = mk('span', 'plan-item', sec.short || sec.title);
+        it.id = 'sec-' + sec.key;
+        paintSection(it, R.colors[sec.key]);
+        if (sec.plan) it.title = sec.plan;
+        row.appendChild(it);
+      });
+      wrap.appendChild(row);
+    }
   }
 
   function renderFileIndex() {

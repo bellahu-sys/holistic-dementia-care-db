@@ -35,15 +35,15 @@ window.LZ_REGISTRY = {
     logout: true              // 導覽列顯示「登出」（本系統使用帳號密碼登入）
   },
 
-  /* ===== 一、各區塊的顏色 ===== */
+  /* ===== 一、各區塊的顏色（低彩度同色系；main 用於色點、上緣細線與按鈕） ===== */
   colors: {
-    case:    { main: '#0f766e', dark: '#115e59', bg: '#f0fdfa', border: '#99f6e4', badgeBg: '#ccfbf1', badgeText: '#0f766e', hotBg: '#f0fdfa', hotBorder: '#5eead4', tint: '#fafffe' },
-    service: { main: '#b45309', dark: '#92400e', bg: '#fffbeb', border: '#fde68a', badgeBg: '#fef3c7', badgeText: '#92400e', hotBg: '#fffbeb', hotBorder: '#fcd34d', tint: '#fffefa' },
-    course:  { main: '#4338ca', dark: '#3730a3', bg: '#eef2ff', border: '#c7d2fe', badgeBg: '#e0e7ff', badgeText: '#3730a3', hotBg: '#eef2ff', hotBorder: '#a5b4fc', tint: '#fcfdff' },
-    staff:   { main: '#0284c7', dark: '#0369a1', bg: '#f0f9ff', border: '#bae6fd', badgeBg: '#e0f2fe', badgeText: '#0369a1', hotBg: '#f0f9ff', hotBorder: '#7dd3fc', tint: '#fafeff' },
-    fund:    { main: '#be123c', dark: '#9f1239', bg: '#fff1f2', border: '#fecdd3', badgeBg: '#ffe4e6', badgeText: '#9f1239', hotBg: '#fff1f2', hotBorder: '#fda4af', tint: '#fffcfd' },
-    share:   { main: '#7e22ce', dark: '#6b21a8', bg: '#faf5ff', border: '#e9d5ff', badgeBg: '#f3e8ff', badgeText: '#6b21a8', hotBg: '#faf5ff', hotBorder: '#d8b4fe', tint: '#fefcff' },
-    system:  { main: '#475569', dark: '#334155', bg: '#f1f5f9', border: '#cbd5e1', badgeBg: '#e2e8f0', badgeText: '#334155', hotBg: '#f1f5f9', hotBorder: '#94a3b8', tint: '#fcfdfe' },
+    case:    { main: '#3f7d6e', dark: '#2f5f54', bg: '#eef5f2', border: '#d3e4dd', badgeBg: '#e3efea', badgeText: '#2f5f54', hotBg: '#f4f9f7', hotBorder: '#a9cbbf', tint: '#ffffff' },
+    service: { main: '#b7793a', dark: '#8a5a2a', bg: '#f8f1e7', border: '#ead9c2', badgeBg: '#f3e6d4', badgeText: '#8a5a2a', hotBg: '#fbf6ef', hotBorder: '#d9b88f', tint: '#ffffff' },
+    course:  { main: '#5b6aa8', dark: '#444f82', bg: '#eff0f7', border: '#d6d9ea', badgeBg: '#e4e6f2', badgeText: '#444f82', hotBg: '#f5f6fb', hotBorder: '#aab1d4', tint: '#ffffff' },
+    staff:   { main: '#4a86a8', dark: '#366581', bg: '#edf4f8', border: '#d1e2ec', badgeBg: '#e1edf4', badgeText: '#366581', hotBg: '#f4f8fb', hotBorder: '#a3c4d7', tint: '#ffffff' },
+    fund:    { main: '#a8556a', dark: '#824052', bg: '#f8eef1', border: '#ead4da', badgeBg: '#f2e2e7', badgeText: '#824052', hotBg: '#fbf5f7', hotBorder: '#d4a5b2', tint: '#ffffff' },
+    share:   { main: '#7d6a9e', dark: '#5f5079', bg: '#f2eff7', border: '#ddd6e9', badgeBg: '#e9e4f1', badgeText: '#5f5079', hotBg: '#f7f5fa', hotBorder: '#bcb0d2', tint: '#ffffff' },
+    system:  { main: '#6b7280', dark: '#4b5160', bg: '#f1f1f0', border: '#dedcd6', badgeBg: '#e8e7e3', badgeText: '#4b5160', hotBg: '#f6f6f4', hotBorder: '#b8b6ae', tint: '#ffffff' },
   },
 
   /* ===== 二、每一頁的名稱與說明 ===== */
