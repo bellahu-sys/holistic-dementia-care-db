@@ -61,12 +61,14 @@
       <div class="f"><label for="pageSel">頁面</label><select id="pageSel"><option value="">全部頁面</option></select></div>
       <div class="f"><label for="actSel">動作</label>
         <select id="actSel"><option value="">全部</option><option>新增</option><option>修改</option><option>刪除</option></select></div>
+      <div class="f"><label for="sortSel">排序</label>
+        <select id="sortSel"><option value="desc">最新 → 最舊</option><option value="asc">最舊 → 最新</option></select></div>
       <div class="f"><label for="whoSel">修改人</label><select id="whoSel"><option value="">全部</option></select></div>
       <div class="f"><label for="kw">搜尋內容</label><input type="text" id="kw" placeholder="例：紙杯、講師名字" style="width:190px"></div>
       <button type="button" class="btn" onclick="load()">查詢</button>
       <button type="button" class="btn light" onclick="window.print()">列印</button>
     </div>
-    <div class="hint">紀錄由資料庫自動寫入，網頁無法修改或刪除，可以當作稽核證明。一次最多顯示 1,000 筆，查不到時請縮小日期範圍。</div>
+    <div class="hint">紀錄由資料庫自動寫入，網頁無法修改或刪除，可以當作稽核證明。一次最多顯示 1,000 筆（依排序取最新或最早的 1,000 筆），查不到時請縮小日期範圍。</div>
   </div>
 
   <div class="card">
@@ -135,14 +137,15 @@ async function init() {
   const today = new Date(), from = new Date(); from.setDate(from.getDate() - 30);
   $('dFrom').value = ymd(from); $('dTo').value = ymd(today);
   Object.entries(TABLE_PAGE).forEach(([t, p]) => $('pageSel').insertAdjacentHTML('beforeend', `<option value="${t}">${esc(p)}</option>`));
-  ['actSel', 'whoSel', 'pageSel'].forEach(id => $(id).addEventListener('change', id === 'pageSel' ? load : render));
+  ['actSel', 'whoSel', 'pageSel', 'sortSel'].forEach(id => $(id).addEventListener('change', id === 'pageSel' || id === 'sortSel' ? load : render));
   $('kw').addEventListener('input', render);
   await load();
 }
 
 async function load() {
   setStatus('讀取中…', 'busy');
-  let q = db.from('audit_log').select('*').order('changed_at', { ascending: false }).limit(1000);
+  const asc = $('sortSel').value === 'asc';   // 最舊在前／最新在前
+  let q = db.from('audit_log').select('*').order('changed_at', { ascending: asc }).limit(1000);
   if ($('dFrom').value) q = q.gte('changed_at', new Date($('dFrom').value + 'T00:00:00').toISOString());
   if ($('dTo').value) q = q.lt('changed_at', new Date(new Date($('dTo').value + 'T00:00:00').getTime() + 86400000).toISOString());
   if ($('pageSel').value) q = q.eq('table_name', $('pageSel').value);
