@@ -72,7 +72,8 @@ const TABLES = ['app_settings', 'system_options', 'case_fields', 'cases', 'offic
   'budget_need_plans', 'budget_need_items', 'budget_plans', 'budget_items', 'equipment_materials', 'sc_kv',
   'expense_ledger_settings', 'expense_ledger_entries', 'instructors', 'course_idea_bank', 'course_schedules',
   'daily_work_checklists', 'annual_schedule_themes', 'schedule_templates', 'schedule_versions', 'schedule_version_cells',
-  'quarterly_weekly_schedules', 'share_links', 'audit_log'];
+  'quarterly_weekly_schedules', 'audit_log'];
+/* share_links（唯讀分享連結）不放進交接包：連結碼可以打開您雲端版的分享頁，本機版也用不到 */
 const FOLDER = '全人關懷據點_本機版';
 
 const CLOUD_STUB = '/* 本機版：資料都存在本機資料夾，不需要雲端同步（交接打包時自動產生） */\r\n' +
