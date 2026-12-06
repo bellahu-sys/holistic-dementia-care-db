@@ -196,7 +196,7 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
       </div>
       <div class="tw" id="editTableBox"></div>
       <div class="note-footer">
-        點課程格子可改「大類、領域名稱、活動內容、講師」；點綠色或黃色的固定時段列可改時間與文字（固定時段四季共用）。所有修改都會即時存入雲端，只影響目前選的版本。
+        點課程格子可改「課程名稱、活動內容、講師」；點綠色或黃色的固定時段列可改時間與文字（固定時段四季共用）。所有修改都會即時存入雲端，只影響目前選的版本。
       </div>
     </div>
 
@@ -227,15 +227,10 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
 <div class="modal-bg" id="cellModal">
   <div class="modal-box">
     <h4 id="cellModalTitle">編輯課程</h4>
-    <div class="fg2">
-      <div class="fg">
-        <label>大類</label>
-        <input type="text" id="editGrp" placeholder="例：認知促進">
-      </div>
-      <div class="fg">
-        <label>領域名稱（印在課表上）</label>
-        <input type="text" id="editDomain" placeholder="例：懷舊與現實導向">
-      </div>
+    <div class="fg">
+      <label>課程名稱（印在課表上）</label>
+      <input type="text" id="editDomain" placeholder="例：懷舊與現實導向">
+      <div class="hint">列印時上方會自動加一列「認知促進」，這裡不用再打。</div>
     </div>
     <div class="fg">
       <label>本季詳細活動內容（可換行條列）</label>
@@ -325,6 +320,14 @@ const QUARTER_META = {
 };
 const PERIOD_NAME = { AM: '上午', PM: '下午' };
 const DEFAULT_TITLE = '全人關懷失智社區服務據點　課程表';
+const COURSE_GRP = '認知促進';   // 所有課程都屬認知促進：編輯畫面不顯示，列印時固定印一列
+// 課程名稱：舊資料若把名稱存在大類欄，或前面帶「認知促進」，一律整理成乾淨的課程名稱
+function courseName(x) {
+  let d = (x.domain || '').trim();
+  if (!d) d = (x.grp || '').trim();
+  d = d.replace(/^認知促進\s*[｜|／/]\s*/, '').replace(/^認知促進（(.+)）$/, '$1');
+  return d === COURSE_GRP ? '' : d;
+}
 
 /* ===== 系統內建預設（尚未「存為預設值」時使用） ===== */
 // 固定時段：依申請書課程表
@@ -775,8 +778,7 @@ function openCell(w, p) {
   editingCell = { w, p };
   const c = cells[quarter][`${w}_${p}`] || emptyCell();
   document.getElementById('cellModalTitle').textContent = `${QUARTER_META[quarter].short}－${DAY_NAMES[w]}${PERIOD_NAME[p]}（${cur().fixed_rows[p === 'AM' ? 'am' : 'pm'].time}）`;
-  document.getElementById('editGrp').value = c.grp;
-  document.getElementById('editDomain').value = c.domain;
+  document.getElementById('editDomain').value = courseName(c);
   document.getElementById('editContent').value = c.content;
   document.getElementById('editInstructor').value = c.instructor || '';
   openModal('cellModal');
@@ -785,7 +787,7 @@ function openCell(w, p) {
 async function saveCellEdit() {
   const { w, p } = editingCell;
   const c = {
-    grp: document.getElementById('editGrp').value.trim(),
+    grp: COURSE_GRP,
     domain: document.getElementById('editDomain').value.trim(),
     content: document.getElementById('editContent').value.trim(),
     instructor: document.getElementById('editInstructor').value.trim()
@@ -896,12 +898,12 @@ function buildTable(mode, o) {
     const x = c(w, p);
     if (isEdit) {
       return `<td class="course-cell" onclick="openCell(${w},'${p}')">
-        <div class="cc-head"><span class="cc-cat">${esc(x.grp)}${x.grp && x.domain ? '｜' : ''}${esc(x.domain)}</span><span class="cc-edit-hint">點擊編輯</span></div>
+        <div class="cc-head"><span class="cc-cat">${esc(courseName(x))}</span><span class="cc-edit-hint">點擊編輯</span></div>
         <div class="cc-body">${esc(x.content)}</div>
         ${x.instructor ? `<div class="cc-inst">帶領／講師：${esc(x.instructor)}</div>` : ''}
       </td>`;
     }
-    return `<td class="pc">${x.grp ? `<div class="grp">${esc(x.grp)}</div>` : ''}<div class="dom">${esc(x.domain)}</div>` +
+    return `<td class="pc"><div class="grp">${COURSE_GRP}</div><div class="dom">${esc(courseName(x))}</div>` +
       (x.content ? `<div class="body">${escBr(x.content)}</div>` : '') +
       (o.showInst && x.instructor ? `<div class="inst">講師：${esc(x.instructor)}</div>` : '') + `</td>`;
   };
@@ -910,8 +912,8 @@ function buildTable(mode, o) {
     const lead = `<td colspan="5" class="lv">${esc(F[k].text)}</td>`;
     if (mode === 'form') {
       return `<tr class="lead"><td class="t" rowspan="3">${esc(F[k].time)}</td>${lead}</tr>` +
-        `<tr>${DAYS.map(w => `<td class="grp">${esc(c(w, p).grp)}</td>`).join('')}</tr>` +
-        `<tr>${DAYS.map(w => `<td class="dom">${esc(c(w, p).domain)}</td>`).join('')}</tr>`;
+        `<tr>${DAYS.map(() => `<td class="grp">${COURSE_GRP}</td>`).join('')}</tr>` +
+        `<tr>${DAYS.map(w => `<td class="dom">${esc(courseName(c(w, p)))}</td>`).join('')}</tr>`;
     }
     return `<tr class="lead"${click(k)}><td class="t" rowspan="2">${esc(F[k].time)}</td>${lead}</tr>` +
       `<tr>${DAYS.map(w => cellTd(w, p)).join('')}</tr>`;
