@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="資料匯出匯入.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>資料匯出匯入 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root { --primary: #4b5160; --dark: #374151; --bg: #f1f1f0; --border: #cbd5e1; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; }
+    .container { max-width: 1100px; margin: 16px auto 40px auto; padding: 0 14px; }
+    .hero { background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--primary); border-radius: 12px;
+      padding: 12px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .hero h1 { margin: 0; font-size: 1.3rem; color: var(--dark); }
+    .status { font-weight: bold; font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; }
+    .status.ok { background: #dcfce7; color: #166534; } .status.err { background: #fee2e2; color: #b91c1c; } .status.busy { background: #fef3c7; color: #92400e; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 1.1rem; color: var(--dark); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn { font-size: 15px; font-weight: bold; padding: 8px 16px; border-radius: 7px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff; }
+    .btn.light { background: #fff; color: var(--dark); }
+    .btn.warn { background: #b45309; border-color: #b45309; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .hint { font-size: 14px; color: #334155; margin-top: 8px; line-height: 1.6; }
+    .folder { font-weight: bold; padding: 4px 10px; border-radius: 7px; background: #f1f5f9; border: 1px solid var(--border); }
+    .msg { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; }
+    th { background: #f8fafc; color: #1e293b; white-space: nowrap; }
+    td.n, th.n { text-align: right; white-space: nowrap; }
+    td.code { color: #475569; font-size: 14px; }
+    .ok-t { color: #166534; font-weight: bold; } .err-t { color: #b91c1c; font-weight: bold; }
+    .log { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 14px; max-height: 260px; overflow: auto; white-space: pre-wrap; display: none; margin-top: 10px; }
+    .box-warn { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; font-size: 15px; margin: 8px 0; }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <h1>資料匯出匯入</h1>
+    <span id="status" class="status">連線中…</span>
+  </div>
+  <div id="msg" class="msg"></div>
+
+  <div class="card">
+    <h2>一、存放資料夾</h2>
+    <div class="row">
+      <span>目前存到：</span><span id="folderName" class="folder">瀏覽器的「下載」資料夾</span>
+      <button type="button" class="btn light" id="pickBtn" onclick="pickFolder()">選擇資料夾</button>
+      <button type="button" class="btn light" id="clearBtn" onclick="clearFolder()" style="display:none">改回一般下載</button>
+    </div>
+    <div class="hint" id="folderHint">選一次後會記住，以後匯出的檔案都直接存到那個資料夾。每次重新開啟瀏覽器後第一次匯出，瀏覽器會再問一次是否允許，按「允許」即可。</div>
+  </div>
+
+  <div class="card">
+    <h2>二、匯出（下載備份）</h2>
+    <div class="row" style="margin-bottom:8px">
+      <button type="button" class="btn" id="expBoth" onclick="doExport(true, true)">匯出 Excel ＋ 備份檔</button>
+      <button type="button" class="btn light" id="expJson" onclick="doExport(false, true)">只匯出備份檔</button>
+      <button type="button" class="btn light" id="expXlsx" onclick="doExport(true, false)">只匯出 Excel</button>
+      <label style="font-weight:bold"><input type="checkbox" id="chkAll" checked onchange="toggleAll(this.checked)"> 全選</label>
+    </div>
+    <div class="hint">
+      <b>Excel 檔</b>：每個資料表一張工作表，方便查看、列印、交給其他人。<br>
+      <b>備份檔（.json）</b>：完整保存所有資料，用來「匯入還原」或交接到新系統。請定期匯出並存一份到隨身碟或其他電腦。
+    </div>
+    <div style="overflow:auto;margin-top:10px">
+      <table id="tbl">
+        <thead><tr><th>匯出</th><th>資料內容</th><th>資料表名稱</th><th class="n">筆數</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="expLog" class="log"></div>
+  </div>
+
+  <div class="card">
+    <h2>三、匯入還原</h2>
+    <div class="row">
+      <input type="file" id="fileIn" accept=".json,application/json">
+    </div>
+    <div class="hint">選擇之前匯出的備份檔（.json），先列出檔案內容，確認後才會寫入。</div>
+    <div id="impArea" style="display:none">
+      <div class="box-warn">
+        還原方式：<b>相同編號的資料會被備份檔的內容覆蓋</b>，備份檔裡沒有的資料保留不動（不會刪除）。<br>
+        按下還原後，系統會<b>先自動匯出一份目前的資料</b>（檔名含「還原前備份」），萬一還原錯了還可以再還原回來。
+      </div>
+      <div id="impInfo" class="hint" style="margin-bottom:8px"></div>
+      <div style="overflow:auto">
+        <table id="impTbl">
+          <thead><tr><th>還原</th><th>資料內容</th><th>資料表名稱</th><th class="n">備份檔筆數</th><th class="n">目前筆數</th><th>結果</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="btn warn" id="impBtn" onclick="doImport()">開始還原</button>
+      </div>
+    </div>
+    <div id="impLog" class="log"></div>
+  </div>
+</div>
+
+<script>
+/* ===== 系統的資料表（依還原順序排列：主表在前、明細在後）
+   新增資料表時在這裡補一行即可；資料庫裡有、這裡沒列到的資料表，開頁時會自動找出來附在最後 ===== */
+const TABLES = [
+  ['app_settings', '系統設定與各頁設定'],
+  ['system_options', '下拉選項（系統設定）'],
+  ['office_calendar_years', '辦公日曆（年度）'],
+  ['office_calendar', '辦公日曆（每日）'],
+  ['budget_need_plans', '經費預算表（版本）'],
+  ['budget_need_items', '經費預算表（明細）'],
+  ['budget_plans', '經費實支（版本）'],
+  ['budget_items', '經費實支（明細）'],
+  ['equipment_materials', '設備材料'],
+  ['sc_kv', '服務量能記錄'],
+  ['expense_ledger_settings', '核銷支出記帳（設定）'],
+  ['expense_ledger_entries', '核銷支出記帳（明細）'],
+  ['instructors', '講師資料'],
+  ['course_idea_bank', '課程點子庫'],
+  ['course_schedules', '年度課程安排行事曆'],
+  ['daily_work_checklists', '每日工作與頁面設定'],
+  ['annual_schedule_themes', '每季主題'],
+  ['schedule_templates', '課表範本'],
+  ['schedule_versions', '四季週課表（版本）'],
+  ['schedule_version_cells', '四季週課表（內容）'],
+  ['quarterly_weekly_schedules', '四季週課表總覽'],
+  ['share_links', '分享連結'],
+  ['audit_log', '資料修改紀錄']
+];
+/* 還原時預設不勾選的資料表（修改紀錄由資料庫自動產生，不需要還原） */
+const NO_RESTORE = new Set(['audit_log']);
+const PAGE = 1000;     // 每次讀取筆數
+const BATCH = 500;     // 每次寫入筆數
+const SYSTEM_NAME = '全人關懷失智社區服務據點';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+let db = null;
+let tableList = [];          // [{ name, label, count, ok }]
+let importData = null;       // 讀進來的備份檔
+let dirHandle = null;        // 選定的存放資料夾
+
+function setStatus(t, c) { const s = $('status'); s.textContent = t; s.className = 'status' + (c ? ' ' + c : ''); }
+function showMsg(t) { const m = $('msg'); m.style.display = t ? 'block' : 'none'; m.textContent = t || ''; }
+function labelOf(name) { const f = TABLES.find(t => t[0] === name); return f ? f[1] : name; }
+function stamp() { const d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()); }
+function log(id, text) { const el = $(id); el.style.display = 'block'; el.textContent += text + '\n'; el.scrollTop = el.scrollHeight; }
+function busy(on) { ['expBoth', 'expJson', 'expXlsx', 'impBtn', 'pickBtn'].forEach(i => { if ($(i)) $(i).disabled = on; }); }
+
+/* ===== 存放資料夾（Chrome／Edge 支援；資料夾記在這台電腦的瀏覽器裡） ===== */
+const IDB_NAME = 'hd_backup_folder', IDB_STORE = 'kv';
+function idb() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open(IDB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE);
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+async function idbGet(k) { const d = await idb(); return new Promise(ok => { const q = d.transaction(IDB_STORE).objectStore(IDB_STORE).get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); }
+async function idbSet(k, v) { const d = await idb(); return new Promise(ok => { const t = d.transaction(IDB_STORE, 'readwrite'); if (v == null) t.objectStore(IDB_STORE).delete(k); else t.objectStore(IDB_STORE).put(v, k); t.oncomplete = () => ok(); t.onerror = () => ok(); }); }
+function showFolder() {
+  $('folderName').textContent = dirHandle ? dirHandle.name : '瀏覽器的「下載」資料夾';
+  $('clearBtn').style.display = dirHandle ? '' : 'none';
+}
+async function initFolder() {
+  if (!window.showDirectoryPicker) {
+    $('pickBtn').style.display = 'none';
+    $('folderHint').textContent = '這個瀏覽器不能指定資料夾，檔案會存到「下載」資料夾。想每次自己選位置，可到瀏覽器設定開啟「下載前詢問每個檔案的儲存位置」；或改用 Chrome／Edge 開啟本頁，就能指定資料夾。';
+    return;
+  }
+  try { dirHandle = (await idbGet('dir')) || null; } catch (e) { dirHandle = null; }
+  showFolder();
+}
+async function pickFolder() {
+  try {
+    const h = await window.showDirectoryPicker({ id: 'hd-backup', mode: 'readwrite' });
+    dirHandle = h; await idbSet('dir', h); showFolder();
+  } catch (e) { if (e.name !== 'AbortError') alert('無法使用這個資料夾：' + e.message); }
+}
+async function clearFolder() { dirHandle = null; await idbSet('dir', null); showFolder(); }
+// 匯出前先確認可以寫入資料夾（要在按下按鈕的當下詢問，所以放在讀取資料之前）
+async function folderReady() {
+  if (!dirHandle) return false;
+  try {
+    let p = await dirHandle.queryPermission({ mode: 'readwrite' });
+    if (p !== 'granted') p = await dirHandle.requestPermission({ mode: 'readwrite' });
+    return p === 'granted';
+  } catch (e) { return false; }
+}
+async function saveFile(name, blob, useFolder) {
+  if (useFolder && dirHandle) {
+    try {
+      const fh = await dirHandle.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(blob); await w.close();
+      return '已存到資料夾「' + dirHandle.name + '」：' + name;
+    } catch (e) { console.warn(e); }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return '已下載：' + name;
+}
+
+/* ===== 讀取資料 ===== */
+async function countRows(name) {
+  const r = await db.from(name).select('*', { count: 'exact', head: true });
+  if (r.error) return { ok: false, count: 0, error: r.error.message };
+  return { ok: true, count: r.count || 0 };
+}
+async function fetchAll(name) {
+  let useOrder = true, out = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = db.from(name).select('*').range(from, from + PAGE - 1);
+    if (useOrder) q = q.order('id', { ascending: true });
+    let r = await q;
+    if (r.error && useOrder) {           // 沒有 id 欄位的資料表，改成不排序讀取
+      useOrder = false;
+      r = await db.from(name).select('*').range(from, from + PAGE - 1);
+    }
+    if (r.error) throw new Error(r.error.message);
+    out = out.concat(r.data || []);
+    if (!r.data || r.data.length < PAGE) break;
+  }
+  return out;
+}
+// 找出資料庫裡有、但 TABLES 沒列到的資料表（資料庫不提供清單時就略過）
+async function extraTables() {
+  try {
+    const { data } = await db.auth.getSession();
+    const token = data.session ? data.session.access_token : SUPABASE_ANON_KEY;
+    const res = await fetch(String(SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/', { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token } });
+    if (!res.ok) return [];
+    const spec = await res.json();
+    const known = new Set(TABLES.map(t => t[0]));
+    return Object.keys(spec.definitions || {}).filter(n => !known.has(n));
+  } catch (e) { return []; }
+}
+
+async function loadList() {
+  setStatus('讀取資料表…', 'busy');
+  const extra = await extraTables();
+  const all = TABLES.map(t => t[0]).concat(extra);
+  tableList = await Promise.all(all.map(async name => {
+    const c = await countRows(name);
+    return { name, label: labelOf(name), count: c.count, ok: c.ok, error: c.error };
+  }));
+  tableList = tableList.filter(t => t.ok || !/does not exist|schema cache|Could not find/i.test(t.error || ''));
+  $('tbl').querySelector('tbody').innerHTML = tableList.map((t, i) =>
+    `<tr><td><input type="checkbox" class="ex" data-i="${i}" ${t.ok ? 'checked' : 'disabled'}></td><td>${esc(t.label)}</td><td class="code">${esc(t.name)}</td>` +
+    `<td class="n">${t.ok ? t.count.toLocaleString() : '<span class="err-t">無法讀取</span>'}</td></tr>`).join('');
+  const total = tableList.reduce((a, t) => a + t.count, 0);
+  setStatus('共 ' + tableList.filter(t => t.ok).length + ' 個資料表、' + total.toLocaleString() + ' 筆資料', 'ok');
+}
+function toggleAll(on) { document.querySelectorAll('.ex:not(:disabled)').forEach(c => c.checked = on); }
+
+/* ===== 匯出 ===== */
+async function buildBackup(names, logId) {
+  const out = { format: 'hd-backup', version: 1, system: SYSTEM_NAME, exported_at: new Date().toISOString(), exported_by: currentUserName(), tables: {} };
+  for (const name of names) {
+    if (logId) log(logId, '讀取「' + labelOf(name) + '」…');
+    out.tables[name] = await fetchAll(name);
+  }
+  return out;
+}
+function cellValue(v) {
+  if (v == null) return '';
+  if (typeof v === 'object') v = JSON.stringify(v);
+  if (typeof v === 'string' && v.length > 32000) v = v.slice(0, 32000) + '…（內容過長，完整資料請看備份檔）';
+  return v;
+}
+function sheetName(label, used) {
+  let s = String(label).replace(/[\[\]:*?\/\\]/g, '').slice(0, 28) || 'Sheet';
+  let n = s, i = 2;
+  while (used.has(n)) n = s.slice(0, 26) + '_' + (i++);
+  used.add(n); return n;
+}
+function buildXlsx(backup) {
+  const wb = XLSX.utils.book_new(), used = new Set(['說明']);
+  const info = [['系統', SYSTEM_NAME], ['匯出時間', new Date(backup.exported_at).toLocaleString('zh-TW')], ['匯出人', backup.exported_by || ''], [], ['資料內容', '資料表名稱', '筆數']];
+  const sheets = [];
+  Object.keys(backup.tables).forEach(name => {
+    const rows = backup.tables[name];
+    info.push([labelOf(name), name, rows.length]);
+    const cols = [];
+    rows.forEach(r => Object.keys(r).forEach(k => { if (!cols.includes(k)) cols.push(k); }));
+    const aoa = [cols.length ? cols : ['（沒有資料）']].concat(rows.map(r => cols.map(c => cellValue(r[c]))));
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = cols.map(c => ({ wch: Math.min(40, Math.max(8, c.length + 2)) }));
+    sheets.push([sheetName(labelOf(name), used), ws]);
+  });
+  info.push([], ['說明', '這個 Excel 方便查看與列印；要還原資料請用同時匯出的備份檔（.json）。']);
+  const wsInfo = XLSX.utils.aoa_to_sheet(info);
+  wsInfo['!cols'] = [{ wch: 26 }, { wch: 30 }, { wch: 10 }];
+  XLSX.utils.book_append_sheet(wb, wsInfo, '說明');
+  sheets.forEach(([n, ws]) => XLSX.utils.book_append_sheet(wb, ws, n));
+  const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+async function doExport(wantXlsx, wantJson) {
+  const names = [...document.querySelectorAll('.ex:checked')].map(c => tableList[+c.dataset.i].name);
+  if (!names.length) { alert('請至少勾選一個資料表'); return; }
+  if (wantXlsx && typeof XLSX === 'undefined') { alert('Excel 元件沒有載入（請確認網路連線），可以先只匯出備份檔。'); return; }
+  const useFolder = await folderReady();
+  busy(true); $('expLog').textContent = '';
+  setStatus('匯出中…', 'busy');
+  try {
+    const backup = await buildBackup(names, 'expLog');
+    const st = stamp();
+    if (wantJson) {
+      const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
+      log('expLog', await saveFile('全人關懷據點_備份_' + st + '.json', blob, useFolder));
+    }
+    if (wantXlsx) log('expLog', await saveFile('全人關懷據點_資料_' + st + '.xlsx', buildXlsx(backup), useFolder));
+    const total = Object.values(backup.tables).reduce((a, r) => a + r.length, 0);
+    log('expLog', '完成：' + names.length + ' 個資料表、共 ' + total.toLocaleString() + ' 筆');
+    setStatus('匯出完成', 'ok');
+  } catch (e) {
+    log('expLog', '匯出失敗：' + e.message); setStatus('匯出失敗', 'err');
+  }
+  busy(false);
+}
+
+/* ===== 匯入還原 ===== */
+$('fileIn').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  $('impArea').style.display = 'none'; $('impLog').style.display = 'none'; $('impLog').textContent = '';
+  importData = null;
+  if (!f) return;
+  try {
+    const obj = JSON.parse(await f.text());
+    if (!obj || obj.format !== 'hd-backup' || typeof obj.tables !== 'object') throw new Error('這不是本系統匯出的備份檔');
+    importData = obj;
+  } catch (err) { alert('無法讀取備份檔：' + err.message); return; }
+  const order = TABLES.map(t => t[0]);
+  const names = Object.keys(importData.tables).sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+  $('impInfo').innerHTML = '備份時間：<b>' + esc(new Date(importData.exported_at).toLocaleString('zh-TW')) + '</b>' +
+    (importData.exported_by ? '　匯出人：<b>' + esc(importData.exported_by) + '</b>' : '');
+  const rows = await Promise.all(names.map(async n => {
+    const c = await countRows(n);
+    return { n, now: c.ok ? c.count.toLocaleString() : '<span class="err-t">資料表不存在</span>', ok: c.ok };
+  }));
+  $('impTbl').querySelector('tbody').innerHTML = rows.map(r =>
+    `<tr data-n="${esc(r.n)}"><td><input type="checkbox" class="im" ${r.ok && !NO_RESTORE.has(r.n) && importData.tables[r.n].length ? 'checked' : ''} ${r.ok ? '' : 'disabled'}></td>` +
+    `<td>${esc(labelOf(r.n))}</td><td class="code">${esc(r.n)}</td><td class="n">${importData.tables[r.n].length.toLocaleString()}</td><td class="n">${r.now}</td><td class="res"></td></tr>`).join('');
+  $('impArea').style.display = 'block';
+});
+async function doImport() {
+  if (!importData) return;
+  const trs = [...document.querySelectorAll('#impTbl tbody tr')].filter(tr => tr.querySelector('.im').checked);
+  if (!trs.length) { alert('請至少勾選一個要還原的資料表'); return; }
+  const total = trs.reduce((a, tr) => a + importData.tables[tr.dataset.n].length, 0);
+  if (!confirm('確定要還原 ' + trs.length + ' 個資料表、共 ' + total.toLocaleString() + ' 筆資料嗎？\n相同編號的資料會被覆蓋。系統會先自動匯出目前的資料。')) return;
+  const useFolder = await folderReady();
+  busy(true); setStatus('還原中…', 'busy');
+  try {
+    log('impLog', '先備份目前的資料…');
+    const names = trs.map(tr => tr.dataset.n).filter(n => tableList.some(t => t.name === n && t.ok));
+    const before = await buildBackup(names);
+    log('impLog', await saveFile('全人關懷據點_還原前備份_' + stamp() + '.json', new Blob([JSON.stringify(before, null, 1)], { type: 'application/json' }), useFolder));
+  } catch (e) {
+    log('impLog', '目前資料備份失敗，已停止還原：' + e.message);
+    setStatus('還原未執行', 'err'); busy(false); return;
+  }
+  let okCount = 0, errCount = 0;
+  for (const tr of trs) {
+    const n = tr.dataset.n, rows = importData.tables[n], res = tr.querySelector('.res');
+    res.textContent = '寫入中…';
+    let done = 0, err = '';
+    for (let i = 0; i < rows.length; i += BATCH) {
+      const r = await db.from(n).upsert(rows.slice(i, i + BATCH));
+      if (r.error) { err = r.error.message; break; }
+      done += Math.min(BATCH, rows.length - i);
+    }
+    if (err) { errCount++; res.innerHTML = '<span class="err-t">失敗（已寫入 ' + done + ' 筆）</span>'; log('impLog', '「' + labelOf(n) + '」失敗：' + err); }
+    else { okCount++; res.innerHTML = '<span class="ok-t">完成 ' + done.toLocaleString() + ' 筆</span>'; log('impLog', '「' + labelOf(n) + '」完成 ' + done + ' 筆'); }
+  }
+  setStatus(errCount ? '還原完成，' + errCount + ' 個資料表失敗' : '還原完成', errCount ? 'err' : 'ok');
+  log('impLog', '結束：成功 ' + okCount + ' 個、失敗 ' + errCount + ' 個資料表');
+  busy(false);
+  loadList();
+}
+
+/* ===== 開頁 ===== */
+async function init() {
+  if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); showMsg('找不到 config.js，請確認它和本頁放在同一個資料夾。'); return; }
+  try { await requireLogin(); } catch (e) { setStatus('登入錯誤', 'err'); showMsg('登入功能發生錯誤：' + (e.message || e)); return; }
+  db = getClient();
+  await initFolder();
+  await loadList();
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="系統設定.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系統設定 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="options.js"></script>
+  <style>
+    :root { --primary: #4b5160; --dark: #374151; --bg: #f1f1f0; --border: #cbd5e1; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; }
+    .container { max-width: 1100px; margin: 16px auto 40px auto; padding: 0 14px; }
+    .hero { background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--primary); border-radius: 12px;
+      padding: 12px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .hero h1 { margin: 0; font-size: 1.3rem; color: var(--dark); }
+    .status { font-weight: bold; font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; }
+    .status.ok { background: #dcfce7; color: #166534; } .status.err { background: #fee2e2; color: #b91c1c; } .status.busy { background: #fef3c7; color: #92400e; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 1.1rem; color: var(--dark); }
+    .msg { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+    label { font-weight: bold; font-size: 15px; color: #1e293b; }
+    input[type=text], input[type=tel], input[type=email] { font-size: 16px; padding: 7px 9px; border: 1px solid #94a3b8; border-radius: 7px; background: #fff; color: #0f172a; width: 100%; }
+    input:focus { outline: 2px solid #64748b; outline-offset: 1px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 14px; }
+    .grid .f { display: flex; flex-direction: column; gap: 4px; }
+    .hint { font-size: 14px; color: #334155; margin-top: 8px; line-height: 1.6; }
+    .btn { font-size: 15px; font-weight: bold; padding: 7px 14px; border-radius: 7px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff; white-space: nowrap; }
+    .btn.light { background: #fff; color: var(--dark); }
+    .btn.sm { padding: 3px 9px; font-size: 14px; }
+    .btn.del { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .opt-wrap { display: grid; grid-template-columns: 240px 1fr; gap: 14px; }
+    .cats { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; align-self: start; }
+    .cats button { display: block; width: 100%; text-align: left; padding: 9px 12px; border: 0; border-bottom: 1px solid #e2e8f0; background: #fff; cursor: pointer; font-size: 16px; color: #1e293b; }
+    .cats button:last-child { border-bottom: 0; }
+    .cats button.on { background: var(--primary); color: #fff; font-weight: bold; }
+    .cats button small { float: right; font-size: 14px; }
+    .cat-desc { font-size: 15px; color: #334155; margin: 0 0 10px; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; color: #1e293b; white-space: nowrap; }
+    td.c { text-align: center; white-space: nowrap; }
+    tr.off input[type=text] { color: #64748b; text-decoration: line-through; }
+    .add { display: flex; gap: 8px; margin-top: 10px; }
+    .add input { max-width: 320px; }
+    @media (max-width: 760px) { .opt-wrap { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <h1>系統設定</h1>
+    <span id="status" class="status">連線中…</span>
+  </div>
+  <div id="msg" class="msg"></div>
+
+  <div class="card">
+    <h2>一、據點基本資料</h2>
+    <div class="grid" id="profile"></div>
+    <div class="hint">列印報表、申請書表頭會用到這些資料。輸入後自動存入雲端。</div>
+  </div>
+
+  <div class="card">
+    <h2>二、下拉選項</h2>
+    <div class="opt-wrap">
+      <div>
+        <div class="cats" id="cats"></div>
+        <div class="add" style="margin-top:10px">
+          <input type="text" id="newCat" placeholder="新增類別名稱">
+          <button type="button" class="btn light" onclick="addCat()">新增</button>
+        </div>
+      </div>
+      <div>
+        <p class="cat-desc" id="catDesc"></p>
+        <table>
+          <thead><tr><th style="width:90px">順序</th><th>選項文字</th><th style="width:70px">啟用</th><th style="width:80px"></th></tr></thead>
+          <tbody id="items"></tbody>
+        </table>
+        <div class="add">
+          <input type="text" id="newItem" placeholder="新增選項">
+          <button type="button" class="btn" onclick="addItem()">新增選項</button>
+        </div>
+        <div class="hint">
+          修改文字後離開輸入框就會儲存。<b>已經有資料用過的選項，建議取消「啟用」而不要刪除</b>：停用後新資料選不到，但舊資料仍保留原本的文字。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* 據點基本資料欄位（存在 app_settings 的 site_profile） */
+const PROFILE_FIELDS = [
+  ['station_name', '據點名稱'], ['org_name', '承辦單位'], ['address', '地址'], ['phone', '電話'],
+  ['director', '負責人'], ['contact', '聯絡人（承辦人）'], ['email', 'Email'], ['service_time', '服務時間']
+];
+/* 各類別的用途說明（新增的類別沒有說明也可以） */
+const CAT_DESC = {
+  '性別': '個案、照顧者、人員資料使用。',
+  '失智程度': '個案資料的失智程度／CDR 分級。',
+  '轉介來源': '個案從哪個單位轉介來，個案數月報也會用到。',
+  '照顧者關係': '照顧者與個案的關係。',
+  '身分別': '個案的福利身分，服務費依此分類。',
+  '結案原因': '個案結案時選擇。',
+  '課程類別': '課程安排、課表使用。',
+  '長照服務項目': '個案目前使用的長照服務（可複選的項目清單）。'
+};
+const PROFILE_KEY = 'site_profile';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let db = null, profile = {}, opts = [], curCat = '', extraCats = [];
+let pending = 0;
+const timers = {};
+
+function setStatus(t, c) { const s = $('status'); s.textContent = t; s.className = 'status' + (c ? ' ' + c : ''); }
+function showMsg(t) { const m = $('msg'); m.style.display = t ? 'block' : 'none'; m.innerHTML = t || ''; }
+function now() { return new Date().toISOString(); }
+async function run(p) {
+  pending++; setStatus('儲存中…', 'busy');
+  const r = await p;
+  pending--;
+  if (r.error) { setStatus('儲存失敗', 'err'); alert('儲存失敗：' + r.error.message); return null; }
+  if (!pending) setStatus('已存到雲端 ' + new Date().toTimeString().slice(0, 5), 'ok');
+  return r;
+}
+
+/* ===== 一、據點基本資料 ===== */
+function buildProfile() {
+  $('profile').innerHTML = PROFILE_FIELDS.map(([k, t]) =>
+    `<div class="f"><label for="p_${k}">${esc(t)}</label><input type="text" id="p_${k}" data-k="${k}" value="${esc(profile[k] || '')}"></div>`).join('');
+}
+$('profile').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  profile[k] = e.target.value;
+  clearTimeout(timers.profile);
+  timers.profile = setTimeout(() => run(db.from('app_settings').upsert({
+    key: PROFILE_KEY, value: JSON.stringify(profile), updated_by: currentUserName(), updated_at: now()
+  })), 600);
+});
+
+/* ===== 二、下拉選項 ===== */
+function cats() {
+  const list = [];
+  opts.forEach(o => { if (!list.includes(o.category)) list.push(o.category); });
+  extraCats.forEach(c => { if (!list.includes(c)) list.push(c); });
+  return list;
+}
+function catItems(c) { return opts.filter(o => o.category === c).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id); }
+function buildCats() {
+  const list = cats();
+  if (!curCat || !list.includes(curCat)) curCat = list[0] || '';
+  $('cats').innerHTML = list.map(c => {
+    const n = catItems(c).filter(o => o.active).length;
+    return `<button type="button" data-c="${esc(c)}" class="${c === curCat ? 'on' : ''}">${esc(c)}<small>${n}</small></button>`;
+  }).join('') || '<div style="padding:10px">還沒有類別</div>';
+  buildItems();
+}
+$('cats').addEventListener('click', e => {
+  const b = e.target.closest('button[data-c]'); if (!b) return;
+  curCat = b.dataset.c; buildCats();
+});
+function buildItems() {
+  $('catDesc').innerHTML = curCat ? '<b>' + esc(curCat) + '</b>　' + esc(CAT_DESC[curCat] || '') : '';
+  const list = catItems(curCat);
+  $('items').innerHTML = list.map((o, i) =>
+    `<tr data-id="${o.id}" class="${o.active ? '' : 'off'}">
+      <td class="c"><button type="button" class="btn light sm" data-mv="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" class="btn light sm" data-mv="1" ${i === list.length - 1 ? 'disabled' : ''}>↓</button></td>
+      <td><input type="text" data-f="label" value="${esc(o.label)}"></td>
+      <td class="c"><input type="checkbox" data-f="active" ${o.active ? 'checked' : ''} style="width:20px;height:20px"></td>
+      <td class="c"><button type="button" class="btn del sm" data-del="1">刪除</button></td>
+    </tr>`).join('') || '<tr><td colspan="4">這個類別還沒有選項，請在下方新增。</td></tr>';
+}
+$('items').addEventListener('change', async e => {
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  const o = opts.find(x => x.id === +tr.dataset.id); if (!o) return;
+  const f = e.target.dataset.f;
+  if (f === 'label') {
+    const v = e.target.value.trim();
+    if (!v) { e.target.value = o.label; return; }
+    if (v === o.label) return;
+    if (catItems(curCat).some(x => x.label === v && x.id !== o.id)) { alert('這個類別已經有「' + v + '」'); e.target.value = o.label; return; }
+    if (await run(db.from('system_options').update({ label: v, updated_by: currentUserName(), updated_at: now() }).eq('id', o.id))) o.label = v;
+    else e.target.value = o.label;
+  } else if (f === 'active') {
+    const v = e.target.checked;
+    if (await run(db.from('system_options').update({ active: v, updated_by: currentUserName(), updated_at: now() }).eq('id', o.id))) o.active = v;
+    buildCats();
+  }
+});
+$('items').addEventListener('click', async e => {
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  const id = +tr.dataset.id;
+  if (e.target.dataset.del) {
+    const o = opts.find(x => x.id === id);
+    if (!confirm('確定要刪除「' + o.label + '」嗎？\n已經有資料用過的選項，建議改成取消「啟用」。')) return;
+    if (await run(db.from('system_options').delete().eq('id', id))) { opts = opts.filter(x => x.id !== id); buildCats(); }
+  } else if (e.target.dataset.mv) {
+    const list = catItems(curCat), i = list.findIndex(x => x.id === id), j = i + (+e.target.dataset.mv);
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    const user = currentUserName(), t = now();
+    const changed = [];
+    list.forEach((o, k) => { if (o.sort_order !== (k + 1) * 10) { o.sort_order = (k + 1) * 10; changed.push(o); } });
+    buildItems();
+    for (const o of changed) await run(db.from('system_options').update({ sort_order: o.sort_order, updated_by: user, updated_at: t }).eq('id', o.id));
+  }
+});
+async function addItem() {
+  const v = $('newItem').value.trim();
+  if (!curCat) { alert('請先新增或選擇一個類別'); return; }
+  if (!v) return;
+  if (catItems(curCat).some(x => x.label === v)) { alert('這個類別已經有「' + v + '」'); return; }
+  const list = catItems(curCat);
+  const sort = list.length ? Math.max(...list.map(x => x.sort_order)) + 10 : 10;
+  const r = await run(db.from('system_options').insert({ category: curCat, label: v, sort_order: sort, active: true, updated_by: currentUserName(), updated_at: now() }).select().single());
+  if (r) { opts.push(r.data); $('newItem').value = ''; buildCats(); $('newItem').focus(); }
+}
+$('newItem').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
+function addCat() {
+  const v = $('newCat').value.trim();
+  if (!v) return;
+  if (!cats().includes(v)) extraCats.push(v);
+  curCat = v; $('newCat').value = '';
+  buildCats();
+  $('newItem').focus();
+}
+$('newCat').addEventListener('keydown', e => { if (e.key === 'Enter') addCat(); });
+
+/* ===== 開頁 ===== */
+async function init() {
+  if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); showMsg('找不到 config.js，請確認它和本頁放在同一個資料夾。'); return; }
+  try { await requireLogin(); } catch (e) { setStatus('登入錯誤', 'err'); showMsg('登入功能發生錯誤：' + esc(e.message || e)); return; }
+  db = getClient();
+  const [p, o] = await Promise.all([
+    db.from('app_settings').select('value').eq('key', PROFILE_KEY).maybeSingle(),
+    db.from('system_options').select('*').order('category').order('sort_order')
+  ]);
+  if (!p.error && p.data && p.data.value) { try { profile = JSON.parse(p.data.value) || {}; } catch (e) { profile = {}; } }
+  buildProfile();
+  if (o.error) {
+    setStatus('讀取失敗', 'err');
+    showMsg('讀取下拉選項失敗：' + esc(o.error.message) +
+      (/does not exist|schema cache|Could not find/i.test(o.error.message) ? '<br>資料庫還沒有 system_options 資料表，請先到 Supabase 的 SQL Editor 執行建立資料表的 SQL。' : ''));
+    return;
+  }
+  opts = o.data || [];
+  buildCats();
+  setStatus('已連線雲端資料庫', 'ok');
+}
+init();
+</script>
+</body>
+</html>
