@@ -214,7 +214,8 @@ async function saveFile(name, blob, useFolder) {
 
 /* ===== 讀取資料 ===== */
 async function countRows(name) {
-  const r = await db.from(name).select('*', { count: 'exact', head: true });
+  // 用一般讀取（不用 head），資料表不存在時才會正確回報錯誤
+  const r = await db.from(name).select('*', { count: 'exact' }).limit(1);
   if (r.error) return { ok: false, count: 0, error: r.error.message };
   return { ok: true, count: r.count || 0 };
 }
@@ -270,7 +271,12 @@ async function buildBackup(names, logId) {
   const out = { format: 'hd-backup', version: 1, system: SYSTEM_NAME, exported_at: new Date().toISOString(), exported_by: currentUserName(), tables: {} };
   for (const name of names) {
     if (logId) log(logId, '讀取「' + labelOf(name) + '」…');
-    out.tables[name] = await fetchAll(name);
+    try { out.tables[name] = await fetchAll(name); }
+    catch (e) {
+      // 資料庫裡沒有這個資料表（還沒建立）→ 略過，不影響其他資料表
+      if (/does not exist|schema cache|Could not find/i.test(e.message)) { if (logId) log(logId, '　略過（資料庫沒有這個資料表）'); continue; }
+      throw e;
+    }
   }
   return out;
 }
