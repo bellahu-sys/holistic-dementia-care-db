@@ -9,7 +9,7 @@
 <style>
 :root{
   --p:#2c5e4f;--c:#4338ca;--c-bg:#eef2ff;--c-bd:#c7d2fe;
-  --bg:#eef2f6;--bd:#cbd5e1;--tx:#1e293b;--mut:#475569;--card:#fff;
+  --bg:#eef2f6;--bd:#cbd5e1;--tx:#1e293b;--mut:#334155;--card:#fff;
 }
 *{box-sizing:border-box;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
 body{margin:0;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.55}
@@ -20,90 +20,110 @@ body{margin:0;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.
 .menu{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .menu a{color:#fff;text-decoration:none;padding:6px 11px;border-radius:5px;font-size:.9rem;font-weight:bold;background:rgba(255,255,255,.12)}
 .menu a:hover,.menu a.on{background:rgba(255,255,255,.28)}
-.status-pill{background:#fff;color:var(--tx);padding:4px 10px;border-radius:999px;font-size:.82rem;font-weight:bold}
-
-/* 三、課程與活動子導覽列 */
-.subnav{background:var(--c-bg);border-bottom:1px solid var(--c-bd);padding:7px 16px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;z-index:450}
-.subnav-lbl{font-size:.84rem;font-weight:bold;color:#3730a3;margin-right:4px}
-.subnav a{text-decoration:none;font-size:.84rem;font-weight:bold;padding:4px 11px;border-radius:6px;border:1px solid var(--c-bd);background:#fff;color:#3730a3}
-.subnav a:hover{background:#e0e7ff;border-color:var(--c)}
-.subnav a.on{background:var(--c);color:#fff;border-color:var(--c)}
+.status-pill{background:#fff;color:var(--tx);padding:4px 10px;border-radius:999px;font-size:.88rem;font-weight:bold}
 
 .wrap{max-width:1380px;margin:16px auto 50px;padding:0 16px}
 .panel{background:#fff;border-radius:12px;padding:18px 20px;border:1px solid var(--bd);border-left:6px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.05)}
 
-.top-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:2px solid var(--c-bd)}
-.top-bar h1{margin:0;font-size:1.25rem;color:var(--c)}
-.op-box{display:flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid var(--bd);border-radius:6px;padding:4px 10px;font-size:.85rem}
-.op-box input{width:120px;padding:4px 7px;border:1px solid var(--bd);border-radius:5px;font-size:.86rem}
-select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9rem;font-weight:bold;background:#fff;color:var(--tx)}
+.top-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:2px solid var(--c-bd)}
+.top-bar h1{margin:0;font-size:1.3rem;color:var(--c)}
+.op-box{display:flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid var(--bd);border-radius:6px;padding:4px 10px;font-size:.9rem}
+.op-box input{width:120px;padding:4px 7px;border:1px solid var(--bd);border-radius:5px;font-size:.9rem;background:#f1f5f9;font-weight:bold}
+select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.95rem;font-weight:bold;background:#fff;color:var(--tx)}
 
-.btn{padding:7px 12px;border:none;border-radius:6px;font-weight:bold;cursor:pointer;font-size:.85rem;transition:background .15s}
+.btn{padding:7px 12px;border:none;border-radius:6px;font-weight:bold;cursor:pointer;font-size:.9rem;transition:background .15s}
 .btn-pri{background:var(--p);color:#fff}.btn-pri:hover{background:#1e4237}
 .btn-ind{background:var(--c);color:#fff}.btn-ind:hover{background:#3730a3}
 .btn-out{background:#f8fafc;color:var(--tx);border:1px solid var(--bd)}.btn-out:hover{background:#e2e8f0}
 .btn-amb{background:#d97706;color:#fff}.btn-amb:hover{background:#b45309}
+.btn-red{background:#fff;color:#b91c1c;border:1px solid #fca5a5}.btn-red:hover{background:#fee2e2}
+
+/* 模式切換 */
+.mode-sw{display:inline-flex;border:1.5px solid var(--c);border-radius:8px;overflow:hidden}
+.mode-sw button{border:none;background:#fff;color:var(--c);font-weight:bold;font-size:.95rem;padding:7px 16px;cursor:pointer}
+.mode-sw button.on{background:var(--c);color:#fff}
+
+/* 版本列 */
+.ver-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#f8fafc;border:1px solid var(--bd);border-radius:9px;padding:9px 12px;margin-bottom:12px}
+.ver-bar .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ver-bar label{font-weight:bold;color:#1e293b}
+.ver-bar select{min-width:230px}
+.ver-info{width:100%;font-size:.9rem;color:#334155}
+.ver-info b{color:#1e293b}
+.tag-off{display:inline-block;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:5px;padding:0 7px;font-weight:bold;font-size:.88rem}
+.tag-draft{display:inline-block;background:#f1f5f9;color:#334155;border:1px solid var(--bd);border-radius:5px;padding:0 7px;font-weight:bold;font-size:.88rem}
 
 /* 季度切換分頁 */
 .q-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 @media(max-width:820px){.q-tabs{grid-template-columns:repeat(2,1fr)}}
-.q-tab{padding:10px 12px;border-radius:8px;border:1.5px solid var(--bd);background:#f8fafc;color:#334155;text-align:left;cursor:pointer;transition:all .15s}
+.q-tab{padding:10px 12px;border-radius:8px;border:1.5px solid var(--bd);background:#f8fafc;color:#1e293b;text-align:left;cursor:pointer;transition:all .15s}
 .q-tab:hover{background:#eef2ff;border-color:var(--c)}
 .q-tab.active{background:var(--c);color:#fff;border-color:var(--c);box-shadow:0 3px 10px rgba(67,56,202,.22)}
-.q-tab-top{font-size:.82rem;opacity:.9;font-weight:bold}
-.q-tab-name{font-size:.98rem;font-weight:bold;margin-top:2px}
+.q-tab-top{font-size:.88rem;font-weight:bold}
+.q-tab-name{font-size:1rem;font-weight:bold;margin-top:2px}
 
-/* 本季主題編輯區 */
+/* 本季主題 */
 .theme-card{background:linear-gradient(135deg,#eef2ff 0%,#f5f3ff 100%);border:1.5px solid var(--c-bd);border-radius:9px;padding:12px 16px;margin-bottom:14px;display:grid;grid-template-columns:1fr 1.6fr;gap:12px}
 @media(max-width:768px){.theme-card{grid-template-columns:1fr}}
-.theme-card label{display:block;font-size:.82rem;font-weight:bold;color:#3730a3;margin-bottom:4px}
-.theme-card input{width:100%;padding:6px 9px;border:1px solid var(--c-bd);border-radius:6px;font-size:.92rem;background:#fff;color:var(--tx)}
+.theme-card label{display:block;font-size:.9rem;font-weight:bold;color:#312e81;margin-bottom:4px}
+.theme-card input{width:100%;padding:6px 9px;border:1px solid var(--c-bd);border-radius:6px;font-size:.95rem;background:#fff;color:var(--tx)}
 
-/* 週課表主表格（對應上傳課表架構） */
+/* 編輯用週課表 */
 .tw{overflow-x:auto}
 .wk-table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:960px;background:#fff}
 .wk-table th,.wk-table td{border:1.5px solid #475569;padding:8px 9px;vertical-align:middle}
-.wk-table thead th{background:var(--p);color:#fff;font-size:.96rem;text-align:center;padding:10px 6px}
-.wk-table thead th.time-col{width:128px;background:#1e4237}
-.time-cell{text-align:center;font-weight:bold;font-size:.92rem;background:#f8fafc;color:#0f172a}
-.fixed-row td.fixed-val{text-align:center;font-weight:bold;font-size:.95rem;background:#f0fdfa;color:#115e59;padding:9px}
-.sub-routine td{text-align:center;font-weight:bold;font-size:.9rem;background:#fefce8;color:#854d0e;padding:6px}
-
-/* 可點擊編輯的課程儲存格 */
-.course-cell{vertical-align:top!important;background:#fff;cursor:pointer;transition:background .12s;height:175px;position:relative}
+.wk-table thead th{background:var(--p);color:#fff;font-size:1rem;text-align:center;padding:10px 6px}
+.wk-table thead th.tc{width:128px;background:#1e4237}
+.wk-table td.t{text-align:center;font-weight:bold;font-size:.95rem;background:#f8fafc;color:#0f172a}
+.wk-table tr.fix,.wk-table tr.lead{cursor:pointer}
+.wk-table tr.fix td.fv{text-align:center;font-weight:bold;font-size:.98rem;background:#f0fdfa;color:#115e59;padding:9px}
+.wk-table tr.lead td.lv{text-align:center;font-weight:bold;font-size:.95rem;background:#fefce8;color:#713f12;padding:6px}
+.wk-table tr.fix:hover td,.wk-table tr.lead:hover td{outline:2px solid #a5b4fc;outline-offset:-2px}
+.course-cell{vertical-align:top!important;background:#fff;cursor:pointer;transition:background .12s;height:175px}
 .course-cell:hover{background:#eef2ff}
 .cc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:4px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px dashed var(--c-bd)}
-.cc-cat{font-weight:bold;font-size:.9rem;color:var(--c);line-height:1.35}
-.cc-edit-hint{font-size:.72rem;color:var(--mut);background:#f1f5f9;padding:1px 5px;border-radius:4px;white-space:nowrap}
+.cc-cat{font-weight:bold;font-size:.95rem;color:var(--c);line-height:1.35}
+.cc-edit-hint{font-size:.85rem;color:#334155;background:#f1f5f9;padding:1px 5px;border-radius:4px;white-space:nowrap}
 .course-cell:hover .cc-edit-hint{background:var(--c);color:#fff}
-.cc-body{font-size:.86rem;color:#1e293b;white-space:pre-line;line-height:1.5}
-.cc-inst{margin-top:7px;display:inline-block;font-size:.76rem;font-weight:bold;padding:2px 7px;border-radius:4px;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.cc-body{font-size:.92rem;color:#1e293b;white-space:pre-line;line-height:1.5}
+.cc-inst{margin-top:7px;display:inline-block;font-size:.88rem;font-weight:bold;padding:2px 7px;border-radius:4px;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
 
-.note-footer{margin-top:12px;padding:10px 14px;background:#f8fafc;border:1px solid var(--bd);border-radius:8px;font-size:.85rem;color:#475569;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.note-footer{margin-top:12px;padding:10px 14px;background:#f8fafc;border:1px solid var(--bd);border-radius:8px;font-size:.9rem;color:#334155}
 
-/* 編輯彈窗 */
+/* 列印預覽設定 */
+.pv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#f8fafc;border:1px solid var(--bd);border-radius:9px;padding:10px 12px;margin-bottom:12px}
+.pv-bar .lbl{font-weight:bold;color:#1e293b}
+.style-sw{display:inline-flex;gap:6px;flex-wrap:wrap}
+.style-sw button{border:1.5px solid var(--bd);background:#fff;color:#1e293b;font-weight:bold;font-size:.92rem;padding:6px 12px;border-radius:7px;cursor:pointer}
+.style-sw button.on{background:var(--c);border-color:var(--c);color:#fff}
+.pv-bar input[type=text]{padding:5px 8px;border:1px solid var(--bd);border-radius:6px;font-size:.92rem;width:300px;max-width:100%}
+.pv-bar .chk{display:inline-flex;align-items:center;gap:4px;font-weight:bold;color:#1e293b;font-size:.92rem}
+.preview-wrap{background:#94a3b8;padding:18px;border-radius:9px;overflow:auto}
+.preview-wrap .sheet{width:281mm;min-height:194mm;margin:0 auto;padding:7mm 8mm;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.pv-hidden{display:none}
+
+/* 彈窗 */
 .modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.48);z-index:900;justify-content:center;align-items:center;padding:16px}
 .modal-bg.open{display:flex}
-.modal-box{background:#fff;border-radius:10px;width:100%;max-width:520px;padding:18px 20px;box-shadow:0 12px 30px rgba(0,0,0,.22)}
-.modal-box h4{margin:0 0 12px;color:var(--c);font-size:1.08rem;border-bottom:1px solid #e2e8f0;padding-bottom:8px}
+.modal-box{background:#fff;border-radius:10px;width:100%;max-width:540px;padding:18px 20px;box-shadow:0 12px 30px rgba(0,0,0,.22)}
+.modal-box h4{margin:0 0 12px;color:var(--c);font-size:1.1rem;border-bottom:1px solid #e2e8f0;padding-bottom:8px}
+.modal-box p{margin:0 0 10px;color:#1e293b}
 .fg{margin-bottom:10px}
-.fg label{display:block;font-size:.85rem;font-weight:bold;margin-bottom:4px;color:#334155}
-.fg input,.fg textarea{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9rem;font-family:inherit}
+.fg label{display:block;font-size:.92rem;font-weight:bold;margin-bottom:4px;color:#1e293b}
+.fg input,.fg textarea,.fg select{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.95rem;font-family:inherit}
 .fg textarea{min-height:110px;resize:vertical;line-height:1.5}
-.modal-act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.fg .hint{font-size:.88rem;color:#334155;margin-top:3px}
+.fg2{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.modal-act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
 
-.print-head{display:none}
 @media print{
-  @page{size:A4 landscape;margin:8mm}
-  .topbar,.subnav,.no-print,.cc-edit-hint{display:none!important}
+  @page{size:A4 landscape;margin:7mm}
   body{background:#fff!important}
+  body>*:not(#app),.topbar,.screen-only{display:none!important}
   .wrap{max-width:100%!important;margin:0!important;padding:0!important}
   .panel{border:none!important;box-shadow:none!important;padding:0!important}
-  .print-head{display:block;text-align:center;margin-bottom:8px}
-  .print-head h2{margin:0;font-size:16pt;color:#0f172a}
-  .print-head p{margin:3px 0 0;font-size:10.5pt;color:#334155;font-weight:bold}
-  .wk-table{min-width:0!important}
-  .course-cell{height:auto!important;min-height:125px!important}
+  #printArea{display:block!important;background:none!important;padding:0!important}
+  #printArea .sheet{width:auto!important;min-height:0!important;padding:0!important;box-shadow:none!important}
 }
 </style>
 <link rel="stylesheet" href="readable.css">
@@ -127,125 +147,175 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
 
 <div class="wrap">
   <div class="panel">
-    <div class="print-head" id="printHead">
-      <h2 id="printTitle">全人關懷失智社區服務據點 — 週課表</h2>
-      <p id="printSub"></p>
-    </div>
 
-    <div class="top-bar no-print">
+    <div class="top-bar screen-only">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <h1>四季週課表總覽</h1>
-        <select id="rocYearSelect" onchange="onYearChange()">
-          <option value="115">115 年 (2026)</option>
-          <option value="116">116 年 (2027)</option>
-          <option value="117">117 年 (2028)</option>
-        </select>
+        <select id="rocYearSelect" onchange="onYearChange()"></select>
         <div class="op-box">
-          <span style="font-weight:bold;color:#334155">修改人：</span>
-          <input type="text" id="opInput" readonly title="依登入帳號自動帶入，不用打字" style="background:#f1f5f9;font-weight:bold;cursor:default">
+          <span style="font-weight:bold">修改人：</span>
+          <input type="text" id="opInput" readonly title="依登入帳號自動帶入">
         </div>
       </div>
-      <div style="display:flex;gap:7px;flex-wrap:wrap">
-        <button type="button" class="btn btn-pri" onclick="window.print()">列印本季課表／存 PDF</button>
-        <button type="button" class="btn btn-out" onclick="downloadWordDoc()">下載 Word (.doc)</button>
-        <button type="button" class="btn btn-amb" onclick="resetQuarterToPreset()">還原本季預設課表</button>
+      <div class="mode-sw" id="modeSw">
+        <button type="button" data-m="edit" onclick="setMode('edit')">編輯課表</button>
+        <button type="button" data-m="print" onclick="setMode('print')">列印預覽（核銷／海報）</button>
       </div>
     </div>
 
-    <!-- 四季切換分頁（每 3 個月一季） -->
-    <div class="q-tabs no-print" id="qTabs"></div>
-
-    <!-- 本季大主題與核心目標（即時存雲端） -->
-    <div class="theme-card no-print">
-      <div>
-        <label id="themeTitleLabel">第一季（1–3月）本季主題名稱</label>
-        <input type="text" id="qThemeTitleInput" placeholder="輸入本季主題" onchange="saveQuarterTheme()">
+    <!-- 版本列 -->
+    <div class="ver-bar screen-only">
+      <div class="grp">
+        <label for="verSelect">版本：</label>
+        <select id="verSelect" onchange="onVersionChange()"></select>
+        <button type="button" class="btn btn-ind" onclick="openVersionModal('new')">新增版本</button>
+        <button type="button" class="btn btn-out" onclick="openVersionModal('edit')">改名／備註</button>
+        <button type="button" class="btn btn-pri" onclick="setOfficial()">設為正式版</button>
+        <button type="button" class="btn btn-red" onclick="deleteVersion()">刪除版本</button>
       </div>
-      <div>
-        <label>本季核心目標與執行重點</label>
-        <input type="text" id="qThemeGoalInput" placeholder="輸入本季教學目標" onchange="saveQuarterTheme()">
+      <div class="grp">
+        <button type="button" class="btn btn-out" onclick="saveAsDefault()">存為預設值</button>
+        <button type="button" class="btn btn-amb" onclick="openApplyDefault()">套用預設值</button>
+      </div>
+      <div class="ver-info" id="verInfo"></div>
+    </div>
+
+    <div class="q-tabs screen-only" id="qTabs"></div>
+
+    <!-- 編輯模式 -->
+    <div id="editArea" class="screen-only">
+      <div class="theme-card">
+        <div>
+          <label id="themeTitleLabel">本季主題名稱</label>
+          <input type="text" id="qThemeTitleInput" placeholder="輸入本季主題" onchange="saveQuarterTheme()">
+        </div>
+        <div>
+          <label>本季核心目標與執行重點</label>
+          <input type="text" id="qThemeGoalInput" placeholder="輸入本季教學目標" onchange="saveQuarterTheme()">
+        </div>
+      </div>
+      <div class="tw" id="editTableBox"></div>
+      <div class="note-footer">
+        點課程格子可改「大類、領域名稱、活動內容、講師」；點綠色或黃色的固定時段列可改時間與文字（固定時段四季共用）。所有修改都會即時存入雲端，只影響目前選的版本。
       </div>
     </div>
 
-    <!-- 週一至週五 08:30–16:30 課表主表 -->
-    <div class="tw">
-      <table class="wk-table" id="weeklyTable">
-        <thead>
-          <tr>
-            <th class="time-col">時段</th>
-            <th>星期一</th>
-            <th>星期二</th>
-            <th>星期三</th>
-            <th>星期四</th>
-            <th>星期五</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="fixed-row">
-            <td class="time-cell">08:30–09:30</td>
-            <td colspan="5" class="fixed-val">簽到、量血壓、讀報、看新聞</td>
-          </tr>
-          <tr class="sub-routine">
-            <td class="time-cell" rowspan="2">09:30–11:30</td>
-            <td colspan="5">樂齡運動操</td>
-          </tr>
-          <tr id="rowAM"></tr>
-          <tr class="fixed-row">
-            <td class="time-cell">11:30–11:45</td>
-            <td colspan="5" class="fixed-val">健口操</td>
-          </tr>
-          <tr class="fixed-row">
-            <td class="time-cell">11:45–13:30</td>
-            <td colspan="5" class="fixed-val">共餐／午餐</td>
-          </tr>
-          <tr class="sub-routine">
-            <td class="time-cell" rowspan="2">13:00–15:30</td>
-            <td colspan="5">防跌操</td>
-          </tr>
-          <tr id="rowPM"></tr>
-          <tr class="fixed-row">
-            <td class="time-cell">15:30–16:30</td>
-            <td colspan="5" class="fixed-val">安全看視</td>
-          </tr>
-        </tbody>
-      </table>
+    <!-- 列印預覽設定 -->
+    <div id="printBar" class="pv-bar screen-only pv-hidden">
+      <span class="lbl">樣式：</span>
+      <span class="style-sw" id="styleSw">
+        <button type="button" data-s="form" onclick="setPrintStyle('form')">申請書／核銷格式</button>
+        <button type="button" data-s="detail" onclick="setPrintStyle('detail')">含活動內容</button>
+        <button type="button" data-s="poster" onclick="setPrintStyle('poster')">海報版</button>
+      </span>
+      <span class="lbl">標題：</span>
+      <input type="text" id="printTitle" oninput="renderPrint()">
+      <label class="chk"><input type="checkbox" id="optTheme" onchange="renderPrint()">本季主題</label>
+      <label class="chk"><input type="checkbox" id="optInst" onchange="renderPrint()">講師</label>
+      <label class="chk"><input type="checkbox" id="optNote" onchange="renderPrint()">備註</label>
+      <span style="flex:1"></span>
+      <button type="button" class="btn btn-pri" onclick="window.print()">列印／存 PDF</button>
+      <button type="button" class="btn btn-out" onclick="downloadWordDoc()">下載 Word (.doc)</button>
     </div>
 
-    <div class="note-footer no-print">
-      <span>備註：1. 實際課程順序與內容得依長輩狀況及預防及延緩失能模組指導員排課時間彈性調整。2. 點擊任一課程格子即可編輯內容與講師，系統會自動即時存入雲端。</span>
-    </div>
+    <div id="printArea" class="preview-wrap pv-hidden"></div>
   </div>
 </div>
 </div>
 
-<!-- 單格課程編輯彈窗 -->
-<div class="modal-bg" id="editModal">
+<!-- 課程格子編輯 -->
+<div class="modal-bg" id="cellModal">
   <div class="modal-box">
-    <h4 id="modalTitle">編輯課程內容</h4>
-    <input type="hidden" id="editWeekday">
-    <input type="hidden" id="editPeriod">
-    <div class="fg">
-      <label>課程分類／領域標題</label>
-      <input type="text" id="editCategory" placeholder="例：認知促進（懷舊與現實導向）／體能訓練">
+    <h4 id="cellModalTitle">編輯課程</h4>
+    <div class="fg2">
+      <div class="fg">
+        <label>大類</label>
+        <input type="text" id="editGrp" placeholder="例：認知促進">
+      </div>
+      <div class="fg">
+        <label>領域名稱（印在課表上）</label>
+        <input type="text" id="editDomain" placeholder="例：懷舊與現實導向">
+      </div>
     </div>
     <div class="fg">
       <label>本季詳細活動內容（可換行條列）</label>
-      <textarea id="editContent" placeholder="輸入本季週課表詳細活動項目…"></textarea>
+      <textarea id="editContent"></textarea>
     </div>
     <div class="fg">
       <label>授課講師／帶領人員（選填）</label>
-      <input type="text" id="editInstructor" list="instructorDatalist" placeholder="例：專職照服員、外聘職能治療師">
+      <input type="text" id="editInstructor" list="instructorDatalist" placeholder="例：據點專職人員、外聘職能治療師">
       <datalist id="instructorDatalist"></datalist>
     </div>
     <div class="modal-act">
-      <button type="button" class="btn btn-out" onclick="closeModal()">取消</button>
+      <button type="button" class="btn btn-out" onclick="closeModal('cellModal')">取消</button>
       <button type="button" class="btn btn-pri" onclick="saveCellEdit()">儲存至雲端</button>
+    </div>
+  </div>
+</div>
+
+<!-- 固定時段編輯 -->
+<div class="modal-bg" id="fixedModal">
+  <div class="modal-box">
+    <h4 id="fixedModalTitle">編輯固定時段</h4>
+    <div class="fg">
+      <label>時段</label>
+      <input type="text" id="fixedTime" placeholder="例：08:30–09:30">
+    </div>
+    <div class="fg">
+      <label>內容</label>
+      <input type="text" id="fixedText">
+      <div class="hint">固定時段在這個版本的四季都相同。</div>
+    </div>
+    <div class="modal-act">
+      <button type="button" class="btn btn-out" onclick="closeModal('fixedModal')">取消</button>
+      <button type="button" class="btn btn-pri" onclick="saveFixedEdit()">儲存至雲端</button>
+    </div>
+  </div>
+</div>
+
+<!-- 版本新增／改名 -->
+<div class="modal-bg" id="verModal">
+  <div class="modal-box">
+    <h4 id="verModalTitle">新增版本</h4>
+    <div class="fg">
+      <label>版本名稱</label>
+      <input type="text" id="verName" placeholder="例：116年 方案A（加入老幼共學）">
+    </div>
+    <div class="fg">
+      <label>備註（選填）</label>
+      <input type="text" id="verNote" placeholder="例：3月季檢討後調整週三下午">
+    </div>
+    <div class="fg" id="verSrcBox">
+      <label>內容來源</label>
+      <select id="verSrc">
+        <option value="current">複製目前版本</option>
+        <option value="default">從預設值開始</option>
+      </select>
+    </div>
+    <div class="modal-act">
+      <button type="button" class="btn btn-out" onclick="closeModal('verModal')">取消</button>
+      <button type="button" class="btn btn-pri" onclick="saveVersionModal()">儲存至雲端</button>
+    </div>
+  </div>
+</div>
+
+<!-- 套用預設值 -->
+<div class="modal-bg" id="applyModal">
+  <div class="modal-box">
+    <h4>套用預設值</h4>
+    <p id="applyMsg"></p>
+    <div class="modal-act">
+      <button type="button" class="btn btn-out" onclick="closeModal('applyModal')">取消</button>
+      <button type="button" class="btn btn-amb" onclick="applyDefault('quarter')">只套用本季</button>
+      <button type="button" class="btn btn-amb" onclick="applyDefault('year')">套用全年四季（含固定時段）</button>
     </div>
   </div>
 </div>
 
 <script>
 const OPK = 'dementia_operator';
+const QS = ['Q1', 'Q2', 'Q3', 'Q4'];
+const DAYS = [1, 2, 3, 4, 5];
 const DAY_NAMES = { 1: '星期一', 2: '星期二', 3: '星期三', 4: '星期四', 5: '星期五' };
 const QUARTER_META = {
   Q1: { label: '第一季（1–3月）', short: 'Q1（1–3月）' },
@@ -253,72 +323,150 @@ const QUARTER_META = {
   Q3: { label: '第三季（7–9月）', short: 'Q3（7–9月）' },
   Q4: { label: '第四季（10–12月）', short: 'Q4（10–12月）' }
 };
+const PERIOD_NAME = { AM: '上午', PM: '下午' };
+const DEFAULT_TITLE = '全人關懷失智社區服務據點　課程表';
 
-// 全年四季完整預設課表資料（依上傳週課表架構設計）
-const PRESET_THEMES = {
+/* ===== 系統內建預設（尚未「存為預設值」時使用） ===== */
+// 固定時段：依申請書課程表
+const SYS_FIXED = {
+  arrive: { time: '08:30–09:30', text: '簽到、量血壓、讀報、看新聞' },
+  am:     { time: '09:30–11:30', text: '樂齡運動操' },
+  mouth:  { time: '11:30–11:45', text: '健口操' },
+  lunch:  { time: '11:45–13:00', text: '共餐（午餐）／午休' },
+  pm:     { time: '13:00–15:30', text: '防跌操' },
+  end:    { time: '15:30–16:30', text: '午後點心共餐、回顧分享、安全看視' }
+};
+const FIXED_NAME = { arrive: '到站時段', am: '上午課程開場', mouth: '健口操時段', lunch: '午餐時段', pm: '下午課程開場', end: '賦歸時段' };
+
+const SYS_DOMAINS = {
+  AM: { 1: '懷舊與現實導向', 2: '手腦協調活動', 3: '預防及延緩模組課程', 4: '音樂與律動', 5: '生活自理與感官' },
+  PM: { 1: '手作與藝術創作', 2: '園藝與自然療癒與美食', 3: '體適能與平衡', 4: '桌遊與團體互動', 5: '回顧分享與舒緩' }
+};
+
+const SYS_THEMES = {
   Q1: { title: '新春懷舊・生活適應與暖身啟動', goal: '透過年節記憶喚起長期記憶與現實導向，建立長輩規律作息與人際信任。' },
   Q2: { title: '綠意植栽・感官探索與肌力強化', goal: '結合春夏季節變化與端午民俗，強化手眼協調、感官刺激與下肢防跌肌力。' },
   Q3: { title: '盛夏活力・在地文化與頭腦體操', goal: '融入在地客家文化、消暑飲食與中秋團圓主題，透過跨計畫師資或老幼互動提升社會參與。' },
   Q4: { title: '秋收感恩・藝術回顧與歲末成果', goal: '配合重陽敬老與歲末感恩，將全年學習成果轉化為作品展與舞台演出，強化自我價值感。' }
 };
 
-const PRESET_CELLS = {
+const STAFF = '據點專職人員', MOD = '預防延緩模組指導員';
+// [活動內容, 講師]
+const SYS_CONTENT = {
   Q1: {
-    '1_AM': { category: '認知促進（懷舊與現實導向）／體能訓練', content: '・老照片與節氣認識（元旦、春節、元宵）\n・坐姿暖身伸展與關節活動操\n・課末回顧分享與呼吸舒緩', instructor: '據點專職人員' },
-    '1_PM': { category: '認知促進（手作與藝術創作）', content: '・創意春聯拓印與吉祥剪紙\n・紅包袋燈籠、毛根招財樹 DIY\n・馬賽克杯墊拼貼創作', instructor: '' },
-    '2_AM': { category: '認知促進（手腦協調／腦力鍛鍊／手部功能）', content: '・夾豆子與彩色串珠分類\n・數字配對與記憶翻牌挑戰\n・手指操與握力球訓練', instructor: '據點專職人員' },
-    '2_PM': { category: '認知促進（園藝與自然療癒、美食）', content: '・水耕黃金葛與開運竹種植\n・古早味搓湯圓、發糕製作\n・香草茶包（薄荷、迷迭香）調配', instructor: '' },
-    '3_AM': { category: '認知促進（預防及延緩模組課程－第1期）', content: '・導入「肌肉強化與心理減壓」模組（12週）\n・前測評估、有氧暖身\n・彈力帶肌力與心律呼吸訓練', instructor: '預防延緩模組指導員' },
-    '3_PM': { category: '認知促進（體適能與平衡）', content: '・椅子瑜伽與核心肌力訓練\n・方塊踏步平衡練習\n・雙人傳接球協調互動', instructor: '' },
-    '4_AM': { category: '認知促進（音樂與律動）', content: '・經典台語／國語老歌歡唱\n・響板與沙鈴節奏打擊\n・懷舊金曲猜歌名接力', instructor: '' },
-    '4_PM': { category: '認知促進（桌遊與團體互動／樂齡遊戲）', content: '・彩色疊疊樂、快手疊杯\n・傳統跳棋、大富翁懷舊版\n・分組賓果連線競賽', instructor: '據點專職人員' },
-    '5_AM': { category: '認知促進（生活自理與感官／表演互動）', content: '・疊衣收納、扣鈕釦生活技巧演練\n・五感猜謎箱（嗅覺香料、觸覺摸物）\n・老歌帶動唱與簡易舞台律動', instructor: '據點專職人員' },
-    '5_PM': { category: '認知促進（回顧分享與舒緩）', content: '・本週作品與生活照片回顧\n・芳香精油手部按摩舒緩\n・正向肯定與下週預告', instructor: '據點專職人員' }
+    '1_AM': ['・老照片與節氣認識（元旦、春節、元宵）\n・坐姿暖身伸展與關節活動操\n・課末回顧分享與呼吸舒緩', STAFF],
+    '1_PM': ['・創意春聯拓印與吉祥剪紙\n・紅包袋燈籠、毛根招財樹 DIY\n・馬賽克杯墊拼貼創作', ''],
+    '2_AM': ['・夾豆子與彩色串珠分類\n・數字配對與記憶翻牌挑戰\n・手指操與握力球訓練', STAFF],
+    '2_PM': ['・水耕黃金葛與開運竹種植\n・古早味搓湯圓、發糕製作\n・香草茶包（薄荷、迷迭香）調配', ''],
+    '3_AM': ['・導入「肌肉強化與心理減壓」模組（12週）\n・前測評估、有氧暖身\n・彈力帶肌力與心律呼吸訓練', MOD],
+    '3_PM': ['・椅子瑜伽與核心肌力訓練\n・方塊踏步平衡練習\n・雙人傳接球協調互動', ''],
+    '4_AM': ['・經典台語／國語老歌歡唱\n・響板與沙鈴節奏打擊\n・懷舊金曲猜歌名接力', ''],
+    '4_PM': ['・彩色疊疊樂、快手疊杯\n・傳統跳棋、大富翁懷舊版\n・分組賓果連線競賽', STAFF],
+    '5_AM': ['・疊衣收納、扣鈕釦生活技巧演練\n・五感猜謎箱（嗅覺香料、觸覺摸物）\n・老歌帶動唱與簡易舞台律動', STAFF],
+    '5_PM': ['・本週作品與生活照片回顧\n・芳香精油手部按摩舒緩\n・正向肯定與下週預告', STAFF]
   },
   Q2: {
-    '1_AM': { category: '認知促進（懷舊與現實導向）／體能訓練', content: '・清明、母親節、端午節氣記憶分享\n・彈力帶上下肢肌力循環訓練\n・團體心情溫度計分享與伸展', instructor: '據點專職人員' },
-    '1_PM': { category: '認知促進（手作與藝術創作）', content: '・康乃馨不織布花束手作\n・端午艾草香包縫製與香料填充\n・植物葉脈拓印帆布袋', instructor: '' },
-    '2_AM': { category: '認知促進（手腦協調／腦力鍛鍊／手部功能）', content: '・立體積木空間仿作練習\n・找不同視覺搜尋與拼圖挑戰\n・生活工具操作（夾子、螺絲配對）', instructor: '據點專職人員' },
-    '2_PM': { category: '認知促進（園藝與自然療癒、美食）', content: '・多肉植物組合盆栽與照顧\n・健康冰粽／綠豆糕手作點心\n・園藝五感體驗（觸摸葉片、聞花香）', instructor: '' },
-    '3_AM': { category: '認知促進（預防及延緩模組課程－第2期）', content: '・導入「手做聊癒動大腦」模組（12週）\n・生活日常繪畫與五感精油飲\n・生活實用手作訓練執行功能', instructor: '預防延緩模組指導員' },
-    '3_PM': { category: '認知促進（體適能與平衡）', content: '・彈力球坐姿與站姿抗阻運動\n・直線行走與單腳站立平衡訓練\n・敏捷反應拍拍樂團康', instructor: '' },
-    '4_AM': { category: '認知促進（音樂與律動）', content: '・客家山歌與民謠賞析律動\n・手捲鋼琴與木琴旋律體驗\n・毛巾操結合節奏律動', instructor: '' },
-    '4_PM': { category: '認知促進（桌遊與團體互動／樂齡遊戲）', content: '・釣魚樂手眼協調競賽\n・撲克牌十點半、心臟病反應遊戲\n・地板滾球（Boccia）分組賽', instructor: '據點專職人員' },
-    '5_AM': { category: '認知促進（生活自理與感官／表演互動）', content: '・模擬超市採買與錢幣計算練習\n・視聽覺辨識（自然聲音、鳥鳴猜謎）\n・太鼓／非洲鼓簡易節奏合奏', instructor: '據點專職人員' },
-    '5_PM': { category: '認知促進（回顧分享與舒緩）', content: '・園藝盆栽成長觀察與分享\n・肩頸放鬆操與正念呼吸\n・團體掌聲鼓勵與賦歸引導', instructor: '據點專職人員' }
+    '1_AM': ['・清明、母親節、端午節氣記憶分享\n・彈力帶上下肢肌力循環訓練\n・團體心情溫度計分享與伸展', STAFF],
+    '1_PM': ['・康乃馨不織布花束手作\n・端午艾草香包縫製與香料填充\n・植物葉脈拓印帆布袋', ''],
+    '2_AM': ['・立體積木空間仿作練習\n・找不同視覺搜尋與拼圖挑戰\n・生活工具操作（夾子、螺絲配對）', STAFF],
+    '2_PM': ['・多肉植物組合盆栽與照顧\n・健康冰粽／綠豆糕手作點心\n・園藝五感體驗（觸摸葉片、聞花香）', ''],
+    '3_AM': ['・導入「手做聊癒動大腦」模組（12週）\n・生活日常繪畫與五感精油飲\n・生活實用手作訓練執行功能', MOD],
+    '3_PM': ['・彈力球坐姿與站姿抗阻運動\n・直線行走與單腳站立平衡訓練\n・敏捷反應拍拍樂團康', ''],
+    '4_AM': ['・客家山歌與民謠賞析律動\n・手捲鋼琴與木琴旋律體驗\n・毛巾操結合節奏律動', ''],
+    '4_PM': ['・釣魚樂手眼協調競賽\n・撲克牌十點半、心臟病反應遊戲\n・地板滾球（Boccia）分組賽', STAFF],
+    '5_AM': ['・模擬超市採買與錢幣計算練習\n・視聽覺辨識（自然聲音、鳥鳴猜謎）\n・太鼓／非洲鼓簡易節奏合奏', STAFF],
+    '5_PM': ['・園藝盆栽成長觀察與分享\n・肩頸放鬆操與正念呼吸\n・團體掌聲鼓勵與賦歸引導', STAFF]
   },
   Q3: {
-    '1_AM': { category: '認知促進（懷舊與現實導向）／體能訓練', content: '・農村古早味生活器具辨識（蓑衣、風鼓）\n・站姿超慢跑與心肺耐力訓練\n・故事接龍回顧與放鬆伸展', instructor: '據點專職人員' },
-    '1_PM': { category: '認知促進（手作與藝術創作）', content: '・彩繪竹編團扇與藍染方巾\n・輕黏土水果磁鐵與造型筆筒\n・柚子皮創意彩繪與環保蚊香', instructor: '' },
-    '2_AM': { category: '認知促進（手腦協調／腦力鍛鍊／手部功能）', content: '・雙手不同步健腦手指操\n・成語接龍、字卡配對與分類遊戲\n・筷子夾球與細微動作訓練', instructor: '據點專職人員' },
-    '2_PM': { category: '認知促進（園藝與自然療癒、美食）', content: '・在地客家米食製作（粢粑、水粄）\n・消暑愛玉手洗 DIY 與檸檬飲\n・香草扦插繁殖與綠美化', instructor: '' },
-    '3_AM': { category: '認知促進（預防及延緩模組課程－第3期）', content: '・導入「認知促進與生活功能重建」模組\n・結合現實導向與記憶策略訓練\n・團體合作任務與後測評估', instructor: '預防延緩模組指導員' },
-    '3_PM': { category: '認知促進（體適能與平衡）', content: '・彈力環下肢肌力與防跌訓練\n・障礙物跨步與重心轉移練習\n・氣球傘團體合作運動', instructor: '' },
-    '4_AM': { category: '認知促進（音樂與律動）', content: '・夏日懷舊電影主題曲欣賞\n・自製環保沙鈴律動合奏\n・雙人鏡像模仿律動遊戲', instructor: '' },
-    '4_PM': { category: '認知促進（桌遊與團體互動／樂齡遊戲）', content: '・長輩版麻將賓果與牌型配對\n・桌上手足球與迷你保齡球\n・跨代／老幼同樂趣味競賽', instructor: '據點專職人員' },
-    '5_AM': { category: '認知促進（生活自理與感官／表演互動）', content: '・夏季防中暑與飲水自我管理練習\n・味覺辨識體驗（酸甜苦鹹天然食材）\n・戲劇角色扮演與台詞朗讀互動', instructor: '據點專職人員' },
-    '5_PM': { category: '認知促進（回顧分享與舒緩）', content: '・月餅品嚐與中秋記憶茶話會\n・輕音樂冥想與手部穴道按壓\n・本週精彩時刻回顧', instructor: '據點專職人員' }
+    '1_AM': ['・農村古早味生活器具辨識（蓑衣、風鼓）\n・站姿超慢跑與心肺耐力訓練\n・故事接龍回顧與放鬆伸展', STAFF],
+    '1_PM': ['・彩繪竹編團扇與藍染方巾\n・輕黏土水果磁鐵與造型筆筒\n・柚子皮創意彩繪與環保蚊香', ''],
+    '2_AM': ['・雙手不同步健腦手指操\n・成語接龍、字卡配對與分類遊戲\n・筷子夾球與細微動作訓練', STAFF],
+    '2_PM': ['・在地客家米食製作（粢粑、水粄）\n・消暑愛玉手洗 DIY 與檸檬飲\n・香草扦插繁殖與綠美化', ''],
+    '3_AM': ['・導入「認知促進與生活功能重建」模組\n・結合現實導向與記憶策略訓練\n・團體合作任務與後測評估', MOD],
+    '3_PM': ['・彈力環下肢肌力與防跌訓練\n・障礙物跨步與重心轉移練習\n・氣球傘團體合作運動', ''],
+    '4_AM': ['・夏日懷舊電影主題曲欣賞\n・自製環保沙鈴律動合奏\n・雙人鏡像模仿律動遊戲', ''],
+    '4_PM': ['・長輩版麻將賓果與牌型配對\n・桌上手足球與迷你保齡球\n・跨代／老幼同樂趣味競賽', STAFF],
+    '5_AM': ['・夏季防中暑與飲水自我管理練習\n・味覺辨識體驗（酸甜苦鹹天然食材）\n・戲劇角色扮演與台詞朗讀互動', STAFF],
+    '5_PM': ['・月餅品嚐與中秋記憶茶話會\n・輕音樂冥想與手部穴道按壓\n・本週精彩時刻回顧', STAFF]
   },
   Q4: {
-    '1_AM': { category: '認知促進（懷舊與現實導向）／體能訓練', content: '・重陽敬老、冬至與聖誕節氣導向\n・綜合肌力與柔軟度循環訓練\n・生命故事樹繪製與分享', instructor: '據點專職人員' },
-    '1_PM': { category: '認知促進（手作與藝術創作）', content: '・乾燥花押花書籤與相框製作\n・羊毛氈／毛線編織杯墊\n・歲末感恩卡片與聖誕花圈 DIY', instructor: '' },
-    '2_AM': { category: '認知促進（手腦協調／腦力鍛鍊／手部功能）', content: '・七巧板幾何圖形拼組\n・時鐘判讀與每日行程規劃練習\n・摺紙藝術（紙鶴、花朵）精細訓練', instructor: '據點專職人員' },
-    '2_PM': { category: '認知促進（園藝與自然療癒、美食）', content: '・秋菊與季節草花換盆照顧\n・冬至鹹湯圓、暖心薑母茶烹飪\n・手作天然護手霜與紫草膏', instructor: '' },
-    '3_AM': { category: '認知促進與生活功能強化（自主延續期）', content: '・年度前後測成效回顧（ICOPE／體適能）\n・居家安全檢核與防走失演練\n・認知健腦綜合闖關活動', instructor: '據點專職人員' },
-    '3_PM': { category: '認知促進（體適能與平衡）', content: '・年度體適能綜合趣味運動會\n・太極八段錦簡易招式練習\n・雙人伸展與平衡穩定訓練', instructor: '' },
-    '4_AM': { category: '認知促進（音樂與律動）', content: '・年度成果發表會曲目排練\n・手搖鈴聖誕組曲合奏\n・老歌接唱擂台賽', instructor: '' },
-    '4_PM': { category: '認知促進（桌遊與團體互動／樂齡遊戲）', content: '・拉密（Rummikub）數字牌簡化版\n・記憶配對大考驗與傳聲筒遊戲\n・年度桌遊王團體友誼賽', instructor: '據點專職人員' },
-    '5_AM': { category: '認知促進（生活自理與感官／表演互動）', content: '・秋冬保暖穿搭與居家防跌模擬\n・成果展導覽員練習（介紹自己作品）\n・成果發表會舞台走位與歌舞排演', instructor: '據點專職人員' },
-    '5_PM': { category: '認知促進（回顧分享與舒緩）', content: '・年度學習成長紀錄冊回顧\n・年末感恩茶會與頒獎典禮\n・溫馨祝福與心靈舒緩', instructor: '據點專職人員' }
+    '1_AM': ['・重陽敬老、冬至與聖誕節氣導向\n・綜合肌力與柔軟度循環訓練\n・生命故事樹繪製與分享', STAFF],
+    '1_PM': ['・乾燥花押花書籤與相框製作\n・羊毛氈／毛線編織杯墊\n・歲末感恩卡片與聖誕花圈 DIY', ''],
+    '2_AM': ['・七巧板幾何圖形拼組\n・時鐘判讀與每日行程規劃練習\n・摺紙藝術（紙鶴、花朵）精細訓練', STAFF],
+    '2_PM': ['・秋菊與季節草花換盆照顧\n・冬至鹹湯圓、暖心薑母茶烹飪\n・手作天然護手霜與紫草膏', ''],
+    '3_AM': ['・年度前後測成效回顧（ICOPE／體適能）\n・居家安全檢核與防走失演練\n・認知健腦綜合闖關活動', STAFF],
+    '3_PM': ['・年度體適能綜合趣味運動會\n・太極八段錦簡易招式練習\n・雙人伸展與平衡穩定訓練', ''],
+    '4_AM': ['・年度成果發表會曲目排練\n・手搖鈴聖誕組曲合奏\n・老歌接唱擂台賽', ''],
+    '4_PM': ['・拉密（Rummikub）數字牌簡化版\n・記憶配對大考驗與傳聲筒遊戲\n・年度桌遊王團體友誼賽', STAFF],
+    '5_AM': ['・秋冬保暖穿搭與居家防跌模擬\n・成果展導覽員練習（介紹自己作品）\n・成果發表會舞台走位與歌舞排演', STAFF],
+    '5_PM': ['・年度學習成長紀錄冊回顧\n・年末感恩茶會與頒獎典禮\n・溫馨祝福與心靈舒緩', STAFF]
   }
 };
+const SYS_DOMAIN_OVERRIDE = { Q4: { '3_AM': '生活功能強化（自主延續期）' } };
 
-let currentRocYear = 115;
-let currentQuarter = 'Q1';
-let cloudThemes = JSON.parse(JSON.stringify(PRESET_THEMES));
-let cloudCells = JSON.parse(JSON.stringify(PRESET_CELLS));
+/* ===== 列印樣式（畫面預覽與 Word 共用同一份） ===== */
+const SHEET_CSS = `
+.sheet{background:#fff;color:#000;box-sizing:border-box}
+.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
+.sheet th,.sheet td{border:1px solid #000;padding:5px 6px;text-align:center;vertical-align:middle;font-size:12pt;line-height:1.4;color:#000;background:#fff}
+.sheet th{font-weight:bold}
+.sheet th.tc{width:15%}
+.sheet td.t{font-weight:bold}
+.sheet .sh-head{text-align:center;margin-bottom:8px}
+.sheet .sh-head h2{margin:0;font-size:18pt;color:#000}
+.sheet .sh-head p{margin:4px 0 0;font-size:12pt;font-weight:bold;color:#000}
+.sheet .dom{font-weight:bold}
+.sheet .body{text-align:left;font-size:10.5pt;margin-top:4px;line-height:1.45;font-weight:normal}
+.sheet .inst{text-align:left;font-size:10pt;margin-top:4px;font-weight:bold}
+.sheet .sh-foot{margin-top:6px;font-size:10.5pt;color:#000}
+.sheet-form,.sheet-detail{font-family:"標楷體","DFKai-SB","BiauKai","Microsoft JhengHei",serif}
+.sheet-form *,.sheet-detail *{font-family:"標楷體","DFKai-SB","BiauKai","Microsoft JhengHei",serif}
+.sheet-detail td.pc{vertical-align:top}
+.sheet-detail .grp{font-size:10.5pt}
+.sheet-poster,.sheet-poster *{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
+.sheet-poster .band{background:#2c5e4f;color:#fff;padding:10px 16px;margin-bottom:10px;text-align:center;border-radius:10px}
+.sheet-poster .band h2{margin:0;font-size:24pt;color:#fff}
+.sheet-poster .band-q{font-size:13pt;font-weight:bold;color:#d1fae5}
+.sheet-poster .band-t{font-size:15pt;font-weight:bold;margin-top:4px;color:#fef3c7}
+.sheet-poster .band-g{font-size:11.5pt;margin-top:2px;color:#fff}
+.sheet-poster th,.sheet-poster td{border:1.5px solid #64748b}
+.sheet-poster th{color:#fff;font-size:15pt;padding:7px}
+.sheet-poster th.tc{background:#334155}
+.sheet-poster th.d1{background:#b45309}
+.sheet-poster th.d2{background:#15803d}
+.sheet-poster th.d3{background:#1d4ed8}
+.sheet-poster th.d4{background:#7e22ce}
+.sheet-poster th.d5{background:#be123c}
+.sheet-poster td.t{background:#f1f5f9;font-size:12.5pt}
+.sheet-poster tr.fix td.fv{background:#ecfdf5;font-weight:bold;font-size:13pt;color:#065f46}
+.sheet-poster tr.lead td.lv{background:#fef9c3;font-weight:bold;font-size:12.5pt;color:#713f12}
+.sheet-poster td.pc{vertical-align:top}
+.sheet-poster .grp{font-size:10.5pt;color:#334155}
+.sheet-poster .dom{font-size:14pt;color:#3730a3}
+.sheet-poster .body{font-size:11pt}
+.sheet-poster .inst{color:#166534}
+`;
+document.head.insertAdjacentHTML('beforeend', '<style>' + SHEET_CSS + '</style>');
 
-const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* ===== 狀態 ===== */
+let rocYear = new Date().getFullYear() - 1911;
+let quarter = 'Q1';
+let versions = [];        // 本年度所有版本
+let vid = null;           // 目前版本 id
+let cells = null;         // 目前版本課程格子 {Q1:{'1_AM':{grp,domain,content,instructor}}}
+let tpl = null;           // 雲端「預設值」（schedule_templates.id='default'）
+let viewMode = 'edit';
+let printStyle = 'form';
+let editingCell = null, editingFixed = null, verModalMode = 'new';
+
+const db = () => getClient();
+const clone = o => JSON.parse(JSON.stringify(o));
+const now = () => new Date().toISOString();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const escBr = s => esc(s).replace(/\n/g, '<br>');
+const emptyCell = () => ({ grp: '', domain: '', content: '', instructor: '' });
+const cur = () => versions.find(v => v.id === vid);
 
 function setStatus(msg, isErr = false) {
   const el = document.getElementById('syncStatus');
@@ -327,14 +475,43 @@ function setStatus(msg, isErr = false) {
   el.style.color = isErr ? '#b91c1c' : '#1e293b';
   el.textContent = msg;
 }
+function getOperator() { return (document.getElementById('opInput')?.value || '').trim(); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-function getOperator() {
-  return (document.getElementById('opInput')?.value || '').trim();
+/* ===== 預設值 ===== */
+function sysSet() {
+  const c = {};
+  QS.forEach(q => {
+    c[q] = {};
+    DAYS.forEach(w => ['AM', 'PM'].forEach(p => {
+      const k = `${w}_${p}`, src = SYS_CONTENT[q][k] || ['', ''];
+      c[q][k] = { grp: '認知促進', domain: (SYS_DOMAIN_OVERRIDE[q] || {})[k] || SYS_DOMAINS[p][w], content: src[0], instructor: src[1] };
+    }));
+  });
+  return { themes: clone(SYS_THEMES), fixed_rows: clone(SYS_FIXED), cells: c };
 }
-function saveOperatorName() {
-  sessionStorage.setItem(OPK, getOperator());
+// 雲端預設值優先，缺的部分用系統內建補齊
+function defaultSet() {
+  const s = sysSet();
+  if (!tpl) return s;
+  QS.forEach(q => {
+    if (tpl.themes && tpl.themes[q]) s.themes[q] = Object.assign({}, s.themes[q], tpl.themes[q]);
+    if (tpl.cells && tpl.cells[q]) Object.keys(s.cells[q]).forEach(k => { if (tpl.cells[q][k]) s.cells[q][k] = Object.assign(emptyCell(), tpl.cells[q][k]); });
+  });
+  if (tpl.fixed_rows) Object.keys(s.fixed_rows).forEach(k => { if (tpl.fixed_rows[k]) s.fixed_rows[k] = Object.assign({}, s.fixed_rows[k], tpl.fixed_rows[k]); });
+  return s;
+}
+function normalizeVersion(v) {
+  const d = sysSet();
+  v.themes = v.themes || {};
+  QS.forEach(q => { v.themes[q] = Object.assign({ title: '', goal: '' }, d.themes[q], v.themes[q] || {}); });
+  v.fixed_rows = v.fixed_rows || {};
+  Object.keys(d.fixed_rows).forEach(k => { v.fixed_rows[k] = Object.assign({}, d.fixed_rows[k], v.fixed_rows[k] || {}); });
+  return v;
 }
 
+/* ===== 初始化 ===== */
 (async function init() {
   try {
     if (typeof requireLogin === 'undefined') {
@@ -343,237 +520,441 @@ function saveOperatorName() {
     }
     await requireLogin();
     document.getElementById('app').hidden = false;
-    document.getElementById('opInput').value = (typeof currentUserName==='function'?currentUserName():'') || sessionStorage.getItem(OPK) || '';
+    document.getElementById('opInput').value = (typeof currentUserName === 'function' ? currentUserName() : '') || sessionStorage.getItem(OPK) || '';
+
+    const ys = document.getElementById('rocYearSelect');
+    const y0 = Math.min(rocYear, 115);
+    ys.innerHTML = [0, 1, 2, 3].map(i => `<option value="${y0 + i}">${y0 + i} 年 (${y0 + i + 1911})</option>`).join('');
+    ys.value = String(rocYear);
 
     const m = new Date().getMonth() + 1;
-    currentQuarter = m <= 3 ? 'Q1' : m <= 6 ? 'Q2' : m <= 9 ? 'Q3' : 'Q4';
+    quarter = m <= 3 ? 'Q1' : m <= 6 ? 'Q2' : m <= 9 ? 'Q3' : 'Q4';
+    document.getElementById('printTitle').value = DEFAULT_TITLE;
+    setPrintStyle('form', true);
 
-    const client = getClient();
-    const { data: instData } = await client.from('instructors').select('name').eq('status', '服務中');
-    if (instData) {
-      document.getElementById('instructorDatalist').innerHTML = instData.map(i => `<option value="${esc(i.name)}">`).join('');
-    }
+    db().from('instructors').select('name').eq('status', '服務中').then(({ data }) => {
+      if (data) document.getElementById('instructorDatalist').innerHTML = data.map(i => `<option value="${esc(i.name)}">`).join('');
+    });
 
-    renderAll();
-    await loadCloudData();
+    await loadTemplate();
+    await loadVersions();
   } catch (e) {
     setStatus('初始化失敗：' + (e.message || e), true);
   }
 })();
 
-async function onYearChange() {
-  currentRocYear = parseInt(document.getElementById('rocYearSelect').value, 10);
-  await loadCloudData();
+async function loadTemplate() {
+  const { data, error } = await db().from('schedule_templates').select('*').eq('id', 'default').maybeSingle();
+  if (error) { setStatus('讀取預設值失敗（請確認已執行建表 SQL）：' + error.message, true); return; }
+  tpl = data || null;
 }
 
-function switchQuarter(q) {
-  currentQuarter = q;
-  renderAll();
-}
-
-async function loadCloudData() {
+async function loadVersions() {
   setStatus('同步雲端課表中…');
-  const client = getClient();
-  cloudThemes = JSON.parse(JSON.stringify(PRESET_THEMES));
-  cloudCells = JSON.parse(JSON.stringify(PRESET_CELLS));
+  const { data, error } = await db().from('schedule_versions').select('*')
+    .eq('roc_year', rocYear).order('sort_order').order('created_at');
+  if (error) { setStatus('讀取版本失敗（請確認已執行建表 SQL）：' + error.message, true); return; }
+  versions = (data || []).map(normalizeVersion);
 
-  // 1. 讀取季度主題
-  const { data: tData } = await client
-    .from('annual_schedule_themes')
-    .select('*')
-    .eq('roc_year', currentRocYear);
-  if (tData) {
-    tData.forEach(r => {
-      if (cloudThemes[r.quarter]) {
-        if (r.theme_title) cloudThemes[r.quarter].title = r.theme_title;
-        if (r.theme_goal) cloudThemes[r.quarter].goal = r.theme_goal;
-      }
-    });
+  if (!versions.length) {
+    try {
+      await createFirstVersion();
+    } catch (e) { setStatus('建立第一個版本失敗：' + (e.message || e), true); return; }
+    return loadVersions();
   }
-
-  // 2. 讀取四季週課表細項
-  const { data: wData, error: wErr } = await client
-    .from('quarterly_weekly_schedules')
-    .select('*')
-    .eq('roc_year', currentRocYear);
-
-  if (wErr) {
-    setStatus('讀取失敗（請確認已執行建表 SQL）：' + wErr.message, true);
-    renderAll();
-    return;
+  if (!versions.some(v => v.id === vid)) {
+    vid = (versions.find(v => v.is_official) || versions[0]).id;
   }
+  await loadCells();
+}
 
-  if (wData && wData.length) {
-    wData.forEach(r => {
-      const key = `${r.weekday}_${r.period}`;
-      if (cloudCells[r.quarter] && cloudCells[r.quarter][key]) {
-        cloudCells[r.quarter][key] = {
-          category: r.category || '',
-          content: r.content || '',
-          instructor: r.instructor || ''
-        };
-      }
-    });
-  }
+// 該年度還沒有任何版本：沿用舊版課表資料（若有），否則用預設值
+async function createFirstVersion() {
+  const set = defaultSet();
+  let fromOld = false;
+  const [t, w] = await Promise.all([
+    db().from('annual_schedule_themes').select('*').eq('roc_year', rocYear),
+    db().from('quarterly_weekly_schedules').select('*').eq('roc_year', rocYear)
+  ]);
+  (t.data || []).forEach(r => {
+    if (!set.themes[r.quarter]) return;
+    if (r.theme_title) set.themes[r.quarter].title = r.theme_title;
+    if (r.theme_goal) set.themes[r.quarter].goal = r.theme_goal;
+    fromOld = true;
+  });
+  (w.data || []).forEach(r => {
+    const k = `${r.weekday}_${r.period}`;
+    if (!set.cells[r.quarter] || !set.cells[r.quarter][k]) return;
+    const m = String(r.category || '').match(/^(.+?)（(.+?)）/);
+    set.cells[r.quarter][k] = {
+      grp: m ? m[1] : (r.category || ''),
+      domain: m ? m[2] : '',
+      content: r.content || '',
+      instructor: r.instructor || ''
+    };
+    fromOld = true;
+  });
+  await insertVersion(fromOld ? '版本一（沿用原課表）' : '版本一', '', set, true);
+}
 
-  setStatus(`已同步 ${currentRocYear} 年雲端課表`);
+async function loadCells() {
+  const { data, error } = await db().from('schedule_version_cells').select('*').eq('version_id', vid);
+  if (error) { setStatus('讀取課表失敗：' + error.message, true); return; }
+  cells = {};
+  QS.forEach(q => { cells[q] = {}; DAYS.forEach(w => ['AM', 'PM'].forEach(p => { cells[q][`${w}_${p}`] = emptyCell(); })); });
+  (data || []).forEach(r => {
+    if (cells[r.quarter]) cells[r.quarter][`${r.weekday}_${r.period}`] = { grp: r.grp || '', domain: r.domain || '', content: r.content || '', instructor: r.instructor || '' };
+  });
+  setStatus(`已同步 ${rocYear} 年「${cur().name}」`);
   renderAll();
 }
 
-function renderAll() {
-  // 渲染四季分頁
-  document.getElementById('qTabs').innerHTML = ['Q1', 'Q2', 'Q3', 'Q4'].map(q => `
-    <button type="button" class="q-tab ${q === currentQuarter ? 'active' : ''}" onclick="switchQuarter('${q}')">
-      <div class="q-tab-top">${QUARTER_META[q].label}</div>
-      <div class="q-tab-name">${esc(cloudThemes[q].title)}</div>
-    </button>
-  `).join('');
-
-  // 渲染本季主題欄位與列印標題
-  const qMeta = QUARTER_META[currentQuarter];
-  const qTheme = cloudThemes[currentQuarter];
-  document.getElementById('themeTitleLabel').textContent = `${qMeta.label} 本季主題名稱`;
-  document.getElementById('qThemeTitleInput').value = qTheme.title;
-  document.getElementById('qThemeGoalInput').value = qTheme.goal;
-
-  document.getElementById('printTitle').textContent = `全人關懷失智社區服務據點 — ${currentRocYear} 年 ${qMeta.label} 課程表`;
-  document.getElementById('printSub').textContent = `本季主題：【${qTheme.title}】｜核心目標：${qTheme.goal}`;
-
-  // 渲染上午與下午課程格子
-  const qData = cloudCells[currentQuarter];
-  const buildRow = period => [1, 2, 3, 4, 5].map(w => {
-    const cell = qData[`${w}_${period}`] || { category: '', content: '', instructor: '' };
-    return `<td class="course-cell" onclick="openEditModal(${w}, '${period}')">
-      <div class="cc-head">
-        <span class="cc-cat">${esc(cell.category)}</span>
-        <span class="cc-edit-hint">點擊編輯</span>
-      </div>
-      <div class="cc-body">${esc(cell.content)}</div>
-      ${cell.instructor ? `<div class="cc-inst">帶領／講師：${esc(cell.instructor)}</div>` : ''}
-    </td>`;
-  }).join('');
-
-  document.getElementById('rowAM').innerHTML = buildRow('AM');
-  document.getElementById('rowPM').innerHTML = buildRow('PM');
+/* ===== 版本操作 ===== */
+function cellRows(versionId, cellSet, qList, who, ts) {
+  const rows = [];
+  qList.forEach(q => DAYS.forEach(w => ['AM', 'PM'].forEach(p => {
+    const c = (cellSet[q] && cellSet[q][`${w}_${p}`]) || emptyCell();
+    rows.push({
+      id: `${versionId}_${q}_${w}_${p}`, version_id: versionId, quarter: q, weekday: w, period: p,
+      grp: c.grp || '', domain: c.domain || '', content: c.content || '', instructor: c.instructor || '',
+      updated_by: who, updated_at: ts
+    });
+  })));
+  return rows;
 }
 
+async function insertVersion(name, note, set, official) {
+  const id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const who = getOperator() || null, ts = now();
+  let { error } = await db().from('schedule_versions').insert({
+    id, roc_year: rocYear, name, note: note || '', is_official: !!official,
+    themes: set.themes, fixed_rows: set.fixed_rows,
+    sort_order: versions.length, updated_by: who, updated_at: ts
+  });
+  if (error) throw error;
+  ({ error } = await db().from('schedule_version_cells').insert(cellRows(id, set.cells, QS, who, ts)));
+  if (error) { await db().from('schedule_versions').delete().eq('id', id); throw error; }
+  return id;
+}
+
+async function updateVersion(fields) {
+  const { error } = await db().from('schedule_versions')
+    .update(Object.assign({}, fields, { updated_by: getOperator() || null, updated_at: now() }))
+    .eq('id', vid);
+  return error;
+}
+
+async function onVersionChange() {
+  vid = document.getElementById('verSelect').value;
+  setStatus('切換版本中…');
+  await loadCells();
+}
+
+async function onYearChange() {
+  rocYear = parseInt(document.getElementById('rocYearSelect').value, 10);
+  vid = null;
+  await loadVersions();
+}
+
+function openVersionModal(mode) {
+  verModalMode = mode;
+  const v = cur();
+  document.getElementById('verModalTitle').textContent = mode === 'new' ? `新增 ${rocYear} 年版本` : '修改版本名稱與備註';
+  document.getElementById('verName').value = mode === 'new' ? '' : v.name;
+  document.getElementById('verNote').value = mode === 'new' ? '' : (v.note || '');
+  document.getElementById('verSrcBox').style.display = mode === 'new' ? '' : 'none';
+  document.getElementById('verSrc').value = 'current';
+  openModal('verModal');
+  setTimeout(() => document.getElementById('verName').focus(), 50);
+}
+
+async function saveVersionModal() {
+  const name = document.getElementById('verName').value.trim();
+  const note = document.getElementById('verNote').value.trim();
+  if (!name) { alert('請輸入版本名稱'); return; }
+  closeModal('verModal');
+  try {
+    if (verModalMode === 'new') {
+      setStatus('建立新版本中…');
+      const v = cur();
+      const set = document.getElementById('verSrc').value === 'current'
+        ? { themes: clone(v.themes), fixed_rows: clone(v.fixed_rows), cells: clone(cells) }
+        : defaultSet();
+      vid = await insertVersion(name, note, set, false);
+      await loadVersions();
+      setStatus(`已建立「${name}」`);
+    } else {
+      setStatus('儲存版本名稱中…');
+      const err = await updateVersion({ name, note });
+      if (err) throw err;
+      Object.assign(cur(), { name, note });
+      renderAll();
+      setStatus('已儲存版本名稱');
+    }
+  } catch (e) { setStatus('儲存失敗：' + (e.message || e), true); }
+}
+
+async function setOfficial() {
+  const v = cur();
+  if (v.is_official) { setStatus(`「${v.name}」已經是正式版`); return; }
+  if (!confirm(`把「${v.name}」設為 ${rocYear} 年正式版？\n開啟本頁時會先顯示正式版。`)) return;
+  setStatus('設定正式版中…');
+  let { error } = await db().from('schedule_versions').update({ is_official: false }).eq('roc_year', rocYear).neq('id', vid);
+  if (!error) error = await updateVersion({ is_official: true });
+  if (error) return setStatus('設定失敗：' + error.message, true);
+  versions.forEach(x => { x.is_official = x.id === vid; });
+  renderAll();
+  setStatus(`已將「${v.name}」設為正式版`);
+}
+
+async function deleteVersion() {
+  const v = cur();
+  if (versions.length <= 1) { alert('每個年度至少要保留一個版本。'); return; }
+  if (!confirm(`確定刪除「${v.name}」？\n這個版本的四季課表會一起刪除，無法復原。`)) return;
+  setStatus('刪除版本中…');
+  const { error } = await db().from('schedule_versions').delete().eq('id', vid);
+  if (error) return setStatus('刪除失敗：' + error.message, true);
+  const wasOfficial = v.is_official;
+  vid = null;
+  if (wasOfficial) {
+    const next = versions.find(x => x.id !== v.id);
+    await db().from('schedule_versions').update({ is_official: true, updated_by: getOperator() || null, updated_at: now() }).eq('id', next.id);
+  }
+  await loadVersions();
+  setStatus(`已刪除「${v.name}」`);
+}
+
+async function saveAsDefault() {
+  const v = cur();
+  if (!confirm(`把「${v.name}」的全年四季課表、主題與固定時段存為預設值？\n之後「新增版本（從預設值開始）」與「套用預設值」都會使用這一份，原本的預設值會被取代。`)) return;
+  setStatus('存為預設值中…');
+  const row = { id: 'default', themes: clone(v.themes), fixed_rows: clone(v.fixed_rows), cells: clone(cells), source_name: `${rocYear} 年 ${v.name}`, updated_by: getOperator() || null, updated_at: now() };
+  const { error } = await db().from('schedule_templates').upsert(row);
+  if (error) return setStatus('存為預設值失敗：' + error.message, true);
+  tpl = row;
+  renderAll();
+  setStatus('已存為預設值！');
+}
+
+function openApplyDefault() {
+  const src = tpl ? `已存的預設值（來自 ${tpl.source_name || '先前版本'}）` : '系統內建預設課表（尚未存過預設值）';
+  document.getElementById('applyMsg').textContent = `要把${src}套用到「${cur().name}」嗎？目前的內容會被覆蓋。`;
+  openModal('applyModal');
+}
+
+async function applyDefault(scope) {
+  closeModal('applyModal');
+  const v = cur(), d = defaultSet();
+  const qList = scope === 'year' ? QS : [quarter];
+  setStatus('套用預設值中…');
+  qList.forEach(q => { v.themes[q] = clone(d.themes[q]); cells[q] = clone(d.cells[q]); });
+  const fields = { themes: v.themes };
+  if (scope === 'year') { v.fixed_rows = clone(d.fixed_rows); fields.fixed_rows = v.fixed_rows; }
+  renderAll();
+  let error = await updateVersion(fields);
+  if (!error) ({ error } = await db().from('schedule_version_cells').upsert(cellRows(vid, cells, qList, getOperator() || null, now())));
+  if (error) return setStatus('套用失敗：' + error.message, true);
+  setStatus(scope === 'year' ? '已套用預設值到全年四季！' : `已套用預設值到 ${QUARTER_META[quarter].short}！`);
+}
+
+/* ===== 編輯 ===== */
 async function saveQuarterTheme() {
-  const title = document.getElementById('qThemeTitleInput').value.trim();
-  const goal = document.getElementById('qThemeGoalInput').value.trim();
-  cloudThemes[currentQuarter].title = title;
-  cloudThemes[currentQuarter].goal = goal;
+  const v = cur();
+  v.themes[quarter] = {
+    title: document.getElementById('qThemeTitleInput').value.trim(),
+    goal: document.getElementById('qThemeGoalInput').value.trim()
+  };
   renderAll();
   setStatus('儲存本季主題中…');
-  const { error } = await getClient().from('annual_schedule_themes').upsert({
-    id: `${currentRocYear}_${currentQuarter}`,
-    roc_year: currentRocYear,
-    quarter: currentQuarter,
-    theme_title: title,
-    theme_goal: goal,
-    updated_by: getOperator() || null,
-    updated_at: new Date().toISOString()
-  });
+  const error = await updateVersion({ themes: v.themes });
   if (error) return setStatus('儲存失敗：' + error.message, true);
-  setStatus(`已儲存 ${QUARTER_META[currentQuarter].short} 主題！`);
+  setStatus(`已儲存 ${QUARTER_META[quarter].short} 主題！`);
 }
 
-function openEditModal(weekday, period) {
-  const cell = cloudCells[currentQuarter][`${weekday}_${period}`] || { category: '', content: '', instructor: '' };
-  document.getElementById('modalTitle').textContent = `編輯 ${QUARTER_META[currentQuarter].short} — ${DAY_NAMES[weekday]}（${period === 'AM' ? '上午 09:30–11:30' : '下午 13:00–15:30'}）`;
-  document.getElementById('editWeekday').value = weekday;
-  document.getElementById('editPeriod').value = period;
-  document.getElementById('editCategory').value = cell.category;
-  document.getElementById('editContent').value = cell.content;
-  document.getElementById('editInstructor').value = cell.instructor || '';
-  document.getElementById('editModal').classList.add('open');
-}
-
-function closeModal() {
-  document.getElementById('editModal').classList.remove('open');
+function openCell(w, p) {
+  editingCell = { w, p };
+  const c = cells[quarter][`${w}_${p}`] || emptyCell();
+  document.getElementById('cellModalTitle').textContent = `${QUARTER_META[quarter].short}－${DAY_NAMES[w]}${PERIOD_NAME[p]}（${cur().fixed_rows[p === 'AM' ? 'am' : 'pm'].time}）`;
+  document.getElementById('editGrp').value = c.grp;
+  document.getElementById('editDomain').value = c.domain;
+  document.getElementById('editContent').value = c.content;
+  document.getElementById('editInstructor').value = c.instructor || '';
+  openModal('cellModal');
 }
 
 async function saveCellEdit() {
-  const w = parseInt(document.getElementById('editWeekday').value, 10);
-  const p = document.getElementById('editPeriod').value;
-  const category = document.getElementById('editCategory').value.trim();
-  const content = document.getElementById('editContent').value.trim();
-  const instructor = document.getElementById('editInstructor').value.trim();
-
-  cloudCells[currentQuarter][`${w}_${p}`] = { category, content, instructor };
-  closeModal();
+  const { w, p } = editingCell;
+  const c = {
+    grp: document.getElementById('editGrp').value.trim(),
+    domain: document.getElementById('editDomain').value.trim(),
+    content: document.getElementById('editContent').value.trim(),
+    instructor: document.getElementById('editInstructor').value.trim()
+  };
+  cells[quarter][`${w}_${p}`] = c;
+  closeModal('cellModal');
   renderAll();
   setStatus('同步至雲端中…');
-
-  const { error } = await getClient().from('quarterly_weekly_schedules').upsert({
-    id: `${currentRocYear}_${currentQuarter}_${w}_${p}`,
-    roc_year: currentRocYear,
-    quarter: currentQuarter,
-    weekday: w,
-    period: p,
-    category,
-    content,
-    instructor,
-    updated_by: getOperator() || null,
-    updated_at: new Date().toISOString()
-  });
-
+  const { error } = await db().from('schedule_version_cells').upsert(Object.assign({
+    id: `${vid}_${quarter}_${w}_${p}`, version_id: vid, quarter, weekday: w, period: p,
+    updated_by: getOperator() || null, updated_at: now()
+  }, c));
   if (error) return setStatus('儲存失敗：' + error.message, true);
-  setStatus(`已儲存 ${DAY_NAMES[w]}${p === 'AM' ? '上午' : '下午'}課程！`);
+  setStatus(`已儲存 ${DAY_NAMES[w]}${PERIOD_NAME[p]}課程！`);
 }
 
-async function resetQuarterToPreset() {
-  if (!confirm(`確定將 ${currentRocYear} 年 ${QUARTER_META[currentQuarter].label} 還原為系統預設課表內容嗎？`)) return;
-  const presetT = PRESET_THEMES[currentQuarter];
-  const presetC = PRESET_CELLS[currentQuarter];
-  cloudThemes[currentQuarter] = { ...presetT };
-  cloudCells[currentQuarter] = JSON.parse(JSON.stringify(presetC));
+function openFixed(k) {
+  editingFixed = k;
+  const f = cur().fixed_rows[k];
+  document.getElementById('fixedModalTitle').textContent = `編輯固定時段－${FIXED_NAME[k]}`;
+  document.getElementById('fixedTime').value = f.time;
+  document.getElementById('fixedText').value = f.text;
+  openModal('fixedModal');
+}
+
+async function saveFixedEdit() {
+  const v = cur();
+  v.fixed_rows[editingFixed] = {
+    time: document.getElementById('fixedTime').value.trim(),
+    text: document.getElementById('fixedText').value.trim()
+  };
+  closeModal('fixedModal');
   renderAll();
-  setStatus('還原並同步雲端中…');
+  setStatus('同步至雲端中…');
+  const error = await updateVersion({ fixed_rows: v.fixed_rows });
+  if (error) return setStatus('儲存失敗：' + error.message, true);
+  setStatus('已儲存固定時段！');
+}
 
-  const client = getClient();
-  const who = getOperator() || null;
-  await client.from('annual_schedule_themes').upsert({
-    id: `${currentRocYear}_${currentQuarter}`,
-    roc_year: currentRocYear,
-    quarter: currentQuarter,
-    theme_title: presetT.title,
-    theme_goal: presetT.goal,
-    updated_by: who,
-    updated_at: new Date().toISOString()
-  });
+/* ===== 畫面 ===== */
+function switchQuarter(q) { quarter = q; renderAll(); }
 
-  const rows = Object.entries(presetC).map(([k, v]) => {
-    const [w, p] = k.split('_');
-    return {
-      id: `${currentRocYear}_${currentQuarter}_${w}_${p}`,
-      roc_year: currentRocYear,
-      quarter: currentQuarter,
-      weekday: parseInt(w, 10),
-      period: p,
-      category: v.category,
-      content: v.content,
-      instructor: v.instructor || '',
-      updated_by: who,
-      updated_at: new Date().toISOString()
-    };
-  });
-  const { error } = await client.from('quarterly_weekly_schedules').upsert(rows);
-  if (error) return setStatus('同步失敗：' + error.message, true);
-  setStatus(`已還原 ${QUARTER_META[currentQuarter].short} 預設課表並存入雲端！`);
+function setMode(m) {
+  viewMode = m;
+  document.querySelectorAll('#modeSw button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.getElementById('editArea').classList.toggle('pv-hidden', m !== 'edit');
+  document.getElementById('printBar').classList.toggle('pv-hidden', m !== 'print');
+  document.getElementById('printArea').classList.toggle('pv-hidden', m !== 'print');
+}
+
+function setPrintStyle(s, silent) {
+  printStyle = s;
+  document.querySelectorAll('#styleSw button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  const def = { form: [false, false, false], detail: [true, true, true], poster: [true, false, false] }[s];
+  document.getElementById('optTheme').checked = def[0];
+  document.getElementById('optInst').checked = def[1];
+  document.getElementById('optNote').checked = def[2];
+  if (!silent) renderPrint();
+}
+
+function renderAll() {
+  const v = cur();
+  if (!v || !cells) return;
+
+  document.getElementById('verSelect').innerHTML = versions.map(x =>
+    `<option value="${esc(x.id)}"${x.id === vid ? ' selected' : ''}>${esc(x.name)}${x.is_official ? '（正式版）' : ''}</option>`).join('');
+
+  const by = v.updated_by ? `，最後修改：${esc(v.updated_by)}` : '';
+  const when = v.updated_at ? ` ${new Date(v.updated_at).toLocaleString('zh-TW', { hour12: false })}` : '';
+  const tplTxt = tpl ? `預設值來源：${esc(tpl.source_name || '已存的版本')}` : '預設值來源：系統內建（尚未存過）';
+  document.getElementById('verInfo').innerHTML =
+    `${v.is_official ? '<span class="tag-off">正式版</span>' : '<span class="tag-draft">草稿版</span>'} ` +
+    `<b>${esc(v.name)}</b>${v.note ? '　備註：' + esc(v.note) : ''}${by}${when}　｜　${tplTxt}`;
+
+  document.getElementById('qTabs').innerHTML = QS.map(q => `
+    <button type="button" class="q-tab ${q === quarter ? 'active' : ''}" onclick="switchQuarter('${q}')">
+      <div class="q-tab-top">${QUARTER_META[q].label}</div>
+      <div class="q-tab-name">${esc(v.themes[q].title)}</div>
+    </button>`).join('');
+
+  document.getElementById('themeTitleLabel').textContent = `${QUARTER_META[quarter].label} 本季主題名稱`;
+  document.getElementById('qThemeTitleInput').value = v.themes[quarter].title;
+  document.getElementById('qThemeGoalInput').value = v.themes[quarter].goal;
+
+  document.getElementById('editTableBox').innerHTML = buildTable('edit', {});
+  renderPrint();
+  setMode(viewMode);
+}
+
+function printOpts() {
+  return {
+    showTheme: document.getElementById('optTheme').checked,
+    showInst: document.getElementById('optInst').checked,
+    showNote: document.getElementById('optNote').checked
+  };
+}
+
+// mode：edit（編輯畫面）、form（申請書格式）、detail（含活動內容）、poster（海報）
+function buildTable(mode, o) {
+  const F = cur().fixed_rows, qd = cells[quarter];
+  const c = (w, p) => qd[`${w}_${p}`] || emptyCell();
+  const isEdit = mode === 'edit';
+  const click = k => isEdit ? ` onclick="openFixed('${k}')" title="點擊編輯"` : '';
+
+  const fixedRow = k => `<tr class="fix"${click(k)}><td class="t">${esc(F[k].time)}</td><td colspan="5" class="fv">${esc(F[k].text)}</td></tr>`;
+
+  const cellTd = (w, p) => {
+    const x = c(w, p);
+    if (isEdit) {
+      return `<td class="course-cell" onclick="openCell(${w},'${p}')">
+        <div class="cc-head"><span class="cc-cat">${esc(x.grp)}${x.grp && x.domain ? '｜' : ''}${esc(x.domain)}</span><span class="cc-edit-hint">點擊編輯</span></div>
+        <div class="cc-body">${esc(x.content)}</div>
+        ${x.instructor ? `<div class="cc-inst">帶領／講師：${esc(x.instructor)}</div>` : ''}
+      </td>`;
+    }
+    return `<td class="pc">${x.grp ? `<div class="grp">${esc(x.grp)}</div>` : ''}<div class="dom">${esc(x.domain)}</div>` +
+      (x.content ? `<div class="body">${escBr(x.content)}</div>` : '') +
+      (o.showInst && x.instructor ? `<div class="inst">講師：${esc(x.instructor)}</div>` : '') + `</td>`;
+  };
+
+  const block = (k, p) => {
+    const lead = `<td colspan="5" class="lv">${esc(F[k].text)}</td>`;
+    if (mode === 'form') {
+      return `<tr class="lead"><td class="t" rowspan="3">${esc(F[k].time)}</td>${lead}</tr>` +
+        `<tr>${DAYS.map(w => `<td class="grp">${esc(c(w, p).grp)}</td>`).join('')}</tr>` +
+        `<tr>${DAYS.map(w => `<td class="dom">${esc(c(w, p).domain)}</td>`).join('')}</tr>`;
+    }
+    return `<tr class="lead"${click(k)}><td class="t" rowspan="2">${esc(F[k].time)}</td>${lead}</tr>` +
+      `<tr>${DAYS.map(w => cellTd(w, p)).join('')}</tr>`;
+  };
+
+  const head = `<thead><tr><th class="tc">${isEdit ? '時段' : ''}</th>${DAYS.map(w => `<th class="d${w}">${DAY_NAMES[w]}</th>`).join('')}</tr></thead>`;
+  const body = fixedRow('arrive') + block('am', 'AM') + fixedRow('mouth') + fixedRow('lunch') + block('pm', 'PM') + fixedRow('end');
+  return `<table class="${isEdit ? 'wk-table' : 'sh-table'}">${head}<tbody>${body}</tbody></table>`;
+}
+
+function buildSheet() {
+  const o = printOpts(), q = QUARTER_META[quarter], th = cur().themes[quarter] || {};
+  const title = document.getElementById('printTitle').value.trim() || DEFAULT_TITLE;
+  const sub = `${rocYear} 年 ${q.label}`;
+  let head;
+  if (printStyle === 'poster') {
+    head = `<div class="band"><div class="band-q">${esc(sub)}</div><h2>${esc(title)}</h2>` +
+      (o.showTheme && th.title ? `<div class="band-t">本季主題：${esc(th.title)}</div>` : '') +
+      (o.showTheme && th.goal ? `<div class="band-g">${esc(th.goal)}</div>` : '') + `</div>`;
+  } else {
+    head = `<div class="sh-head"><h2>${esc(title)}</h2><p>${esc(sub)}${o.showTheme && th.title ? '｜本季主題：' + esc(th.title) : ''}</p></div>`;
+  }
+  const foot = o.showNote ? `<div class="sh-foot">備註：實際課程順序與內容得依長輩狀況及預防及延緩失能模組指導員排課時間彈性調整。</div>` : '';
+  return `<div class="sheet sheet-${printStyle}">${head}${buildTable(printStyle, o)}${foot}</div>`;
+}
+
+function renderPrint() {
+  if (!cur() || !cells) return;
+  document.getElementById('printArea').innerHTML = buildSheet();
 }
 
 function downloadWordDoc() {
-  const qMeta = QUARTER_META[currentQuarter];
-  const qTheme = cloudThemes[currentQuarter];
-  const tableHtml = document.getElementById('weeklyTable').outerHTML;
-  const title = `全人關懷失智社區服務據點 — ${currentRocYear} 年 ${qMeta.label} 課程表`;
+  const v = cur();
+  const title = document.getElementById('printTitle').value.trim() || DEFAULT_TITLE;
   const doc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-    <head><meta charset='utf-8'><title>${esc(title)}</title>
-    <style>body{font-family:"Microsoft JhengHei",sans-serif}h2{text-align:center;color:#2c5e4f;margin-bottom:4px}p.sub{text-align:center;font-weight:bold;color:#334155;margin-top:0}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #475569;padding:6px;vertical-align:top;font-size:9.5pt}th{background:#2c5e4f;color:#fff;text-align:center}.time-cell,.fixed-val,.sub-routine td{text-align:center;font-weight:bold}.cc-edit-hint{display:none}.cc-cat{font-weight:bold;color:#4338ca;margin-bottom:4px}.cc-body{white-space:pre-line}</style></head>
-    <body><h2>${esc(title)}</h2><p class="sub">本季主題：【${esc(qTheme.title)}】｜核心目標：${esc(qTheme.goal)}</p>${tableHtml}</body></html>`;
+<head><meta charset='utf-8'><title>${esc(title)}</title>
+<style>@page WordSection1{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:22pt 22pt 22pt 22pt}div.WordSection1{page:WordSection1}${SHEET_CSS}</style></head>
+<body><div class="WordSection1">${buildSheet()}</div></body></html>`;
+  const safe = s => String(s).replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
+  const styleName = { form: '申請書格式', detail: '含活動內容', poster: '海報版' }[printStyle];
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff', doc], { type: 'application/msword;charset=utf-8' }));
-  a.download = `${currentRocYear}年_${currentQuarter}_失智據點週課表.doc`;
+  a.href = URL.createObjectURL(new Blob(['﻿', doc], { type: 'application/msword;charset=utf-8' }));
+  a.download = `${rocYear}年_${quarter}_${safe(v.name)}_週課表_${styleName}.doc`;
   a.click();
 }
 </script>
