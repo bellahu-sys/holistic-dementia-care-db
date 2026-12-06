@@ -86,6 +86,19 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
 .cc-edit-hint{font-size:.85rem;color:#334155;background:#f1f5f9;padding:1px 5px;border-radius:4px;white-space:nowrap}
 .course-cell:hover .cc-edit-hint{background:var(--c);color:#fff}
 .cc-body{font-size:.92rem;color:#1e293b;white-space:pre-line;line-height:1.5}
+.cc-idea{margin-top:7px;font-size:.86rem;font-weight:bold;color:#92400e;background:#fffbeb;border:1px dashed #f59e0b;border-radius:4px;padding:2px 7px;display:inline-block}
+.idea-tip{position:fixed;z-index:800;max-width:380px;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:9px;padding:10px 12px;box-shadow:0 8px 22px rgba(0,0,0,.18);pointer-events:none;display:none;font-size:.92rem;color:#1e293b}
+.idea-tip .tip-h{font-weight:bold;color:#92400e;font-size:1rem;margin-bottom:6px;border-bottom:1px solid #fde68a;padding-bottom:4px}
+.idea-tip .tip-s{margin-top:6px}
+.idea-tip .tip-s b{display:block;color:#78350f;margin-bottom:2px}
+.idea-tip .tip-t{white-space:pre-line;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:#fff;border:1px solid #fcd34d;color:#78350f;border-radius:999px;padding:1px 9px;font-size:.88rem;font-weight:bold}
+button.chip{cursor:pointer}
+button.chip:hover{background:#fde68a}
+.idea-box{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;margin-top:4px}
+.idea-box .fg label{color:#78350f}
+.modal-box{max-height:92vh;overflow-y:auto}
 .cc-inst{margin-top:7px;display:inline-block;font-size:.88rem;font-weight:bold;padding:2px 7px;border-radius:4px;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
 
 .note-footer{margin-top:12px;padding:10px 14px;background:#f8fafc;border:1px solid var(--bd);border-radius:8px;font-size:.9rem;color:#334155}
@@ -196,7 +209,7 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
       </div>
       <div class="tw" id="editTableBox"></div>
       <div class="note-footer">
-        點課程格子可改「課程名稱、活動內容、講師」；點綠色或黃色的固定時段列可改時間與文字（固定時段四季共用）。所有修改都會即時存入雲端，只影響目前選的版本。
+        點課程格子可改「課程名稱、活動內容、講師、構思筆記與點子」；滑鼠移到有「構思筆記」標記的格子，可直接看到當初的想法與可結合的活動；點綠色或黃色的固定時段列可改時間與文字（固定時段四季共用）。所有修改都會即時存入雲端，只影響目前選的版本。
       </div>
     </div>
 
@@ -223,13 +236,15 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
 </div>
 </div>
 
+<div class="idea-tip" id="ideaTip"></div>
+
 <!-- 課程格子編輯 -->
 <div class="modal-bg" id="cellModal">
   <div class="modal-box">
     <h4 id="cellModalTitle">編輯課程</h4>
     <div class="fg">
       <label>課程名稱（印在課表上）</label>
-      <input type="text" id="editDomain" placeholder="例：懷舊與現實導向">
+      <input type="text" id="editDomain" placeholder="例：懷舊與現實導向" onchange="onDomainChange()">
       <div class="hint">列印時上方會自動加一列「認知促進」，這裡不用再打。</div>
     </div>
     <div class="fg">
@@ -240,6 +255,18 @@ select{padding:5px 9px;border:1px solid var(--bd);border-radius:6px;font-size:.9
       <label>授課講師／帶領人員（選填）</label>
       <input type="text" id="editInstructor" list="instructorDatalist" placeholder="例：據點專職人員、外聘職能治療師">
       <datalist id="instructorDatalist"></datalist>
+    </div>
+    <div class="idea-box">
+      <div class="fg">
+        <label>本季設計想法（只給自己看，不會列印）</label>
+        <textarea id="editIdea" style="min-height:70px" placeholder="例：這季想讓長輩多開口說話，活動後留 10 分鐘分享"></textarea>
+      </div>
+      <div class="fg" style="margin-bottom:0">
+        <label>可結合的活動點子（每行一項）</label>
+        <textarea id="editBank" style="min-height:90px" oninput="renderBankChips()" placeholder="例：&#10;七巧板&#10;雪花片組裝&#10;記憶運動會（分二桌）&#10;Uno"></textarea>
+        <div class="hint">點子是依「課程名稱」共用的：同名課程在每一季、每個版本都看得到。點下方的點子，可加進活動內容。</div>
+        <div class="chips" id="bankChips" style="margin-top:6px"></div>
+      </div>
     </div>
     <div class="modal-act">
       <button type="button" class="btn btn-out" onclick="closeModal('cellModal')">取消</button>
@@ -468,7 +495,8 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const now = () => new Date().toISOString();
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const escBr = s => esc(s).replace(/\n/g, '<br>');
-const emptyCell = () => ({ grp: '', domain: '', content: '', instructor: '' });
+const emptyCell = () => ({ grp: '', domain: '', content: '', instructor: '', idea: '' });
+let ideaBank = {};        // 課程點子庫 {課程名稱: '每行一項'}
 const cur = () => versions.find(v => v.id === vid);
 
 function setStatus(msg, isErr = false) {
@@ -540,11 +568,21 @@ function normalizeVersion(v) {
     });
 
     await loadTemplate();
+    await loadIdeaBank();
+    initIdeaTip();
     await loadVersions();
   } catch (e) {
     setStatus('初始化失敗：' + (e.message || e), true);
   }
 })();
+
+async function loadIdeaBank() {
+  const { data, error } = await db().from('course_idea_bank').select('course_name,ideas');
+  if (error) { setStatus('讀取課程點子庫失敗（請確認已執行建表 SQL）：' + error.message, true); return; }
+  ideaBank = {};
+  (data || []).forEach(r => { ideaBank[r.course_name] = r.ideas || ''; });
+}
+const ideaList = t => String(t || '').split(/\n/).map(x => x.replace(/^[・\-\s]+/, '').trim()).filter(Boolean);
 
 async function loadTemplate() {
   const { data, error } = await db().from('schedule_templates').select('*').eq('id', 'default').maybeSingle();
@@ -606,7 +644,7 @@ async function loadCells() {
   cells = {};
   QS.forEach(q => { cells[q] = {}; DAYS.forEach(w => ['AM', 'PM'].forEach(p => { cells[q][`${w}_${p}`] = emptyCell(); })); });
   (data || []).forEach(r => {
-    if (cells[r.quarter]) cells[r.quarter][`${r.weekday}_${r.period}`] = { grp: r.grp || '', domain: r.domain || '', content: r.content || '', instructor: r.instructor || '' };
+    if (cells[r.quarter]) cells[r.quarter][`${r.weekday}_${r.period}`] = { grp: r.grp || '', domain: r.domain || '', content: r.content || '', instructor: r.instructor || '', idea: r.idea || '' };
   });
   setStatus(`已同步 ${rocYear} 年「${cur().name}」`);
   renderAll();
@@ -619,7 +657,7 @@ function cellRows(versionId, cellSet, qList, who, ts) {
     const c = (cellSet[q] && cellSet[q][`${w}_${p}`]) || emptyCell();
     rows.push({
       id: `${versionId}_${q}_${w}_${p}`, version_id: versionId, quarter: q, weekday: w, period: p,
-      grp: c.grp || '', domain: c.domain || '', content: c.content || '', instructor: c.instructor || '',
+      grp: c.grp || '', domain: c.domain || '', content: c.content || '', instructor: c.instructor || '', idea: c.idea || '',
       updated_by: who, updated_at: ts
     });
   })));
@@ -781,7 +819,27 @@ function openCell(w, p) {
   document.getElementById('editDomain').value = courseName(c);
   document.getElementById('editContent').value = c.content;
   document.getElementById('editInstructor').value = c.instructor || '';
+  document.getElementById('editIdea').value = c.idea || '';
+  document.getElementById('editBank').value = ideaBank[courseName(c)] || '';
+  renderBankChips();
+  hideIdeaTip();
   openModal('cellModal');
+}
+
+// 改了課程名稱：點子欄若還是空的，帶入新名稱已存的點子
+function onDomainChange() {
+  const name = document.getElementById('editDomain').value.trim();
+  const box = document.getElementById('editBank');
+  if (!box.value.trim() && ideaBank[name]) { box.value = ideaBank[name]; renderBankChips(); }
+}
+function renderBankChips() {
+  const list = ideaList(document.getElementById('editBank').value);
+  document.getElementById('bankChips').innerHTML = list.map((t, i) =>
+    `<button type="button" class="chip" data-i="${i}" title="加進活動內容">${esc(t)}</button>`).join('');
+  document.querySelectorAll('#bankChips .chip').forEach(b => b.onclick = () => {
+    const ta = document.getElementById('editContent');
+    ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n' : '') + '・' + list[+b.dataset.i];
+  });
 }
 
 async function saveCellEdit() {
@@ -790,9 +848,13 @@ async function saveCellEdit() {
     grp: COURSE_GRP,
     domain: document.getElementById('editDomain').value.trim(),
     content: document.getElementById('editContent').value.trim(),
-    instructor: document.getElementById('editInstructor').value.trim()
+    instructor: document.getElementById('editInstructor').value.trim(),
+    idea: document.getElementById('editIdea').value.trim()
   };
+  const bank = ideaList(document.getElementById('editBank').value).join('\n');
+  const bankChanged = c.domain && bank !== (ideaBank[c.domain] || '');
   cells[quarter][`${w}_${p}`] = c;
+  if (bankChanged) ideaBank[c.domain] = bank;
   closeModal('cellModal');
   renderAll();
   setStatus('同步至雲端中…');
@@ -801,7 +863,43 @@ async function saveCellEdit() {
     updated_by: getOperator() || null, updated_at: now()
   }, c));
   if (error) return setStatus('儲存失敗：' + error.message, true);
+  if (bankChanged) {
+    const r = await db().from('course_idea_bank').upsert({
+      course_name: c.domain, ideas: bank, updated_by: getOperator() || null, updated_at: now()
+    });
+    if (r.error) return setStatus('課程已存，但點子庫儲存失敗：' + r.error.message, true);
+  }
   setStatus(`已儲存 ${DAY_NAMES[w]}${PERIOD_NAME[p]}課程！`);
+}
+
+/* 滑鼠移到課程格子：顯示構思筆記與點子 */
+function initIdeaTip() {
+  const box = document.getElementById('editTableBox');
+  box.addEventListener('mouseover', e => {
+    const td = e.target.closest('.course-cell');
+    if (!td) return hideIdeaTip();
+    showIdeaTip(td);
+  });
+  box.addEventListener('mouseleave', hideIdeaTip);
+  window.addEventListener('scroll', hideIdeaTip, true);
+}
+function hideIdeaTip() { document.getElementById('ideaTip').style.display = 'none'; }
+function showIdeaTip(td) {
+  const x = cells[quarter][`${td.dataset.w}_${td.dataset.p}`] || emptyCell();
+  const name = courseName(x), list = ideaList(ideaBank[name]);
+  if (!x.idea && !list.length) return hideIdeaTip();
+  const tip = document.getElementById('ideaTip');
+  tip.innerHTML = `<div class="tip-h">${esc(name || '（未命名課程）')}</div>` +
+    (x.idea ? `<div class="tip-s"><b>本季設計想法</b><div class="tip-t">${esc(x.idea)}</div></div>` : '') +
+    (list.length ? `<div class="tip-s"><b>可結合的活動點子</b><div class="chips">${list.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></div>` : '');
+  tip.style.display = 'block';
+  const r = td.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = r.right + 8;
+  if (left + tw > window.innerWidth - 8) left = r.left - tw - 8;
+  if (left < 8) left = Math.max(8, Math.min(r.left, window.innerWidth - tw - 8));
+  let top = r.top;
+  if (top + th > window.innerHeight - 8) top = Math.max(8, window.innerHeight - th - 8);
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
 }
 
 function openFixed(k) {
@@ -897,10 +995,13 @@ function buildTable(mode, o) {
   const cellTd = (w, p) => {
     const x = c(w, p);
     if (isEdit) {
-      return `<td class="course-cell" onclick="openCell(${w},'${p}')">
+      const nIdea = ideaList(ideaBank[courseName(x)]).length;
+      const ideaTag = (x.idea || nIdea) ? `<div class="cc-idea">構思筆記${nIdea ? `・點子 ${nIdea} 項` : ''}</div>` : '';
+      return `<td class="course-cell" data-w="${w}" data-p="${p}" onclick="openCell(${w},'${p}')">
         <div class="cc-head"><span class="cc-cat">${esc(courseName(x))}</span><span class="cc-edit-hint">點擊編輯</span></div>
         <div class="cc-body">${esc(x.content)}</div>
         ${x.instructor ? `<div class="cc-inst">帶領／講師：${esc(x.instructor)}</div>` : ''}
+        ${ideaTag}
       </td>`;
     }
     return `<td class="pc"><div class="grp">${COURSE_GRP}</div><div class="dom">${esc(courseName(x))}</div>` +
