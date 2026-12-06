@@ -5,12 +5,32 @@
  * 選單與快速切換列的名稱、順序、顏色，全部來自 pages.js（window.LZ_REGISTRY）。
  * 要改標籤或增減頁面，只改 pages.js，不必改本檔。
  * 若某一頁不想顯示，可在 <body> 加上 data-lz-nav="off"。
+ * 導覽列也會自動加上手機安裝 App 用的 manifest.json 與 sw.js（PWA）。
  * 導覽列會自動載入 text-mode.js（文字模式按鈕）；pages.js 的 site.textMode: false 可整站關閉。
  */
 (function () {
   'use strict';
   if (window.__lzNavLoaded) return;
   window.__lzNavLoaded = true;
+
+  /* ========== 手機安裝成 App（PWA）：每頁自動加上 manifest 並註冊 sw.js ==========
+     只在網址開啟（https）時啟用；直接開電腦裡的檔案時不作用。sw.js 不暫存任何資料。 */
+  (function () {
+    if (!/^https?:$/.test(location.protocol)) return;
+    var head = document.head || document.getElementsByTagName('head')[0];
+    if (!document.querySelector('link[rel="manifest"]')) {
+      var lm = document.createElement('link'); lm.rel = 'manifest'; lm.href = 'manifest.json'; head.appendChild(lm);
+    }
+    if (!document.querySelector('meta[name="theme-color"]')) {
+      var mt = document.createElement('meta'); mt.name = 'theme-color'; mt.content = '#2c5e4f'; head.appendChild(mt);
+    }
+    if (!document.querySelector('link[rel="icon"]')) {
+      var li = document.createElement('link'); li.rel = 'icon'; li.href = 'icon-192.png'; head.appendChild(li);
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('App 安裝功能註冊失敗', e); });
+    }
+  })();
 
   // 未通過通行密碼時不顯示導覽列
   try {
