@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="個案快速新增.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>個案快速新增 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="options.js"></script>
+  <script src="case-fields.js"></script>
+  <style>
+    :root { --primary: #3f7d6e; --dark: #2f5f54; --soft: #eef5f2; --bg: #f1f5f4; --border: #cbd5e1; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 17px; }
+    .container { max-width: 640px; margin: 16px auto 60px auto; padding: 0 14px; }
+    .hero { background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--primary); border-radius: 12px;
+      padding: 12px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .hero h1 { margin: 0; font-size: 1.3rem; color: var(--dark); }
+    .status { font-weight: bold; font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; }
+    .status.ok { background: #dcfce7; color: #166534; } .status.err { background: #fee2e2; color: #b91c1c; } .status.busy { background: #fef3c7; color: #92400e; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .msg { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+    .f { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+    .f label.t { font-weight: bold; font-size: 17px; color: #1e293b; }
+    .f label.t .req { color: #b91c1c; }
+    .f input, .f select, .f textarea { font-size: 18px; padding: 11px 12px; border: 1px solid #94a3b8; border-radius: 9px; background: #fff; color: #0f172a; width: 100%; }
+    .f input:focus, .f select:focus, .f textarea:focus { outline: 3px solid #a9cbbf; border-color: var(--primary); }
+    .multi { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 4px 0; }
+    .multi label, .chk { font-size: 17px; }
+    .multi input, .chk input { width: 22px; height: 22px; vertical-align: middle; }
+    .muted { color: #475569; font-size: 15px; }
+    .btn { font-size: 18px; font-weight: bold; padding: 12px 18px; border-radius: 9px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff; text-decoration: none; display: inline-block; text-align: center; }
+    .btn.light { background: #fff; color: var(--dark); }
+    .btn.full { width: 100%; }
+    .btn:disabled { opacity: .5; }
+    .done { display: none; text-align: center; }
+    .done.on { display: block; }
+    .done h2 { color: var(--dark); margin: 6px 0 14px; }
+    .done .acts { display: grid; gap: 10px; }
+    .warn { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; display: none; }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <h1>個案快速新增</h1>
+    <span id="status" class="status">連線中…</span>
+  </div>
+  <div id="msg" class="msg"></div>
+
+  <form class="card" id="form" autocomplete="off">
+    <div id="fields"></div>
+    <div class="warn" id="dup"></div>
+    <button type="submit" class="btn full" id="saveBtn">儲存個案</button>
+    <p class="muted">只列出常用欄位，其他資料可以之後到「個案資料」補齊。要調整這裡出現哪些欄位，請到「個案欄位設定」勾選「快速新增」。</p>
+  </form>
+
+  <div class="card done" id="done">
+    <h2 id="doneTitle"></h2>
+    <div class="acts">
+      <button type="button" class="btn" onclick="again()">再新增一位</button>
+      <a class="btn light" id="viewLink" href="個案資料.html">查看這位個案的完整資料</a>
+      <a class="btn light" href="個案資料.html">回個案列表</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => HDCase.esc(s);
+let db = null, quick = [], dupOk = false;
+
+function setStatus(t, c) { const s = $('status'); s.textContent = t; s.className = 'status' + (c ? ' ' + c : ''); }
+function showMsg(t) { const m = $('msg'); m.style.display = t ? 'block' : 'none'; m.innerHTML = t || ''; }
+
+function build() {
+  $('fields').innerHTML = quick.map(f =>
+    `<div class="f"><label class="t" for="f_${esc(f.field_key)}">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>` +
+    HDCase.input(f, f.field_key === 'status' ? '服務中' : '') + '</div>').join('');
+  $('dup').style.display = 'none'; dupOk = false;
+  const first = $('fields').querySelector('input,select'); if (first) first.focus();
+}
+function again() { $('done').classList.remove('on'); $('form').style.display = ''; build(); window.scrollTo(0, 0); }
+
+$('fields').addEventListener('input', () => { dupOk = false; $('dup').style.display = 'none'; });
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const vals = {};
+  $('fields').querySelectorAll('[data-k]').forEach(el => { vals[el.dataset.k] = HDCase.read(el); });
+  for (const f of quick) {
+    const v = vals[f.field_key];
+    if ((f.required || f.field_key === 'name') && (v == null || v === '' || (Array.isArray(v) && !v.length))) {
+      alert('請填寫「' + f.label + '」'); const el = document.getElementById('f_' + f.field_key); if (el && el.focus) el.focus(); return;
+    }
+  }
+  // 檢查是否重複（同姓名或同身分證字號）
+  if (!dupOk) {
+    let q = db.from('cases').select('id,name,status').eq('name', vals.name);
+    const r1 = await q;
+    let same = r1.data || [];
+    if (vals.id_no) {
+      const r2 = await db.from('cases').select('id,name,status').eq('data->>id_no', vals.id_no);
+      (r2.data || []).forEach(x => { if (!same.some(y => y.id === x.id)) same.push(x); });
+    }
+    if (same.length) {
+      $('dup').innerHTML = '已經有相同姓名或身分證字號的個案：' + same.map(x => `<a href="個案資料.html?id=${x.id}">${esc(x.name)}（${esc(x.status)}）</a>`).join('、') +
+        '<br>確定是不同的人，請再按一次「儲存個案」。';
+      $('dup').style.display = 'block'; dupOk = true; return;
+    }
+  }
+  const row = HDCase.toRow(vals);
+  row.status = row.status || '服務中';
+  row.updated_by = currentUserName(); row.updated_at = new Date().toISOString();
+  $('saveBtn').disabled = true; setStatus('儲存中…', 'busy');
+  const r = await db.from('cases').insert(row).select('id,name').single();
+  $('saveBtn').disabled = false;
+  if (r.error) { setStatus('儲存失敗', 'err'); alert('儲存失敗：' + r.error.message); return; }
+  setStatus('已存到雲端 ' + new Date().toTimeString().slice(0, 5), 'ok');
+  $('doneTitle').textContent = '已新增：' + r.data.name;
+  $('viewLink').href = '個案資料.html?id=' + r.data.id;
+  $('form').style.display = 'none'; $('done').classList.add('on');
+  window.scrollTo(0, 0);
+});
+
+async function init() {
+  if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); return; }
+  try { await requireLogin(); } catch (e) { setStatus('登入錯誤', 'err'); showMsg('登入功能發生錯誤：' + esc(e.message || e)); return; }
+  db = getClient();
+  try { await HDCase.prepare(); }
+  catch (e) {
+    setStatus('讀取失敗', 'err');
+    showMsg('讀取個案欄位失敗：' + esc(e.message) + (/does not exist|schema cache|Could not find/i.test(e.message) ? '<br>資料庫還沒有個案資料表，請先到 Supabase 的 SQL Editor 執行建立個案資料表的 SQL。' : ''));
+    return;
+  }
+  quick = HDCase.fields.filter(f => f.quick_add || f.field_key === 'name');
+  build();
+  setStatus('已連線雲端資料庫', 'ok');
+}
+init();
+</script>
+</body>
+</html>

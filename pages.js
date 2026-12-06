@@ -60,6 +60,9 @@ window.LZ_REGISTRY = {
     ledger:   { file: '核銷支出記帳.html', desc: '依市府核銷表格式每日記帳：人事費、業務費、管理費、認知促進模組分欄，自動加總核定經費、累計支用與剩餘，可匯出 Excel、列印，即時存入雲端。', badge: '核銷記帳・雲端即時儲存', hot: true },
     backup:   { file: '資料匯出匯入.html', desc: '一鍵把全部資料匯出成 Excel 與備份檔，可指定存放資料夾；也能用備份檔還原資料（還原前自動先備份目前資料）。', badge: '備份還原・交接用' },
     settings: { file: '系統設定.html', desc: '維護據點基本資料，以及各頁下拉選單的選項（性別、失智程度、轉介來源、課程類別…），在畫面上就能增減、排序、停用。', badge: '下拉選項・不用改程式' },
+    cases:    { file: '個案資料.html', desc: '個案名單與完整資料，可搜尋、依狀態篩選；手機版用卡片顯示、電話可直接撥打，可自己勾選要顯示的欄位。修改後自動存入雲端。', badge: '個案管理・手機可用', hot: true },
+    caseAdd:  { file: '個案快速新增.html', desc: '只填常用欄位、大字大按鈕，手機也好填；會檢查是否已有相同姓名或身分證字號。', badge: '手機快速登錄' },
+    caseFields: { file: '個案欄位設定.html', desc: '個案資料要有哪些欄位、分在哪個群組、哪些出現在列表與快速新增，都在這裡調整，不用改程式。', badge: '欄位自訂' },
   },
 
   /* ===== 三、首頁區塊與分頁（也是導覽列下拉選單的來源） ===== */
@@ -67,7 +70,11 @@ window.LZ_REGISTRY = {
     {
       key: 'case', title: '一、個案與照顧者', short: '個案與照顧者', tag: '翡翠綠專區',
       plan: '個案基本資料、失智程度與評估結果、照顧者資料、轉介與追蹤。',
-      tabs: [ { key: 'main', title: '', items: [] } ]
+      tabs: [ { key: 'main', title: '', items: [
+        'cases',
+        'caseAdd',
+        'caseFields',
+      ] } ]
     },
     {
       key: 'service', title: '二、服務與評估記錄', short: '服務與評估記錄', tag: '琥珀橘專區',
@@ -117,6 +124,7 @@ window.LZ_REGISTRY = {
 
   /* ===== 四、第二列「快速切換」分組（還沒有頁面的區塊不必列） ===== */
   quick: [
+    { key: 'case', title: '個案與照顧者', from: ['case'] },
     { key: 'course', title: '課程與活動', from: ['course'] },
     { key: 'fund', title: '經費與核銷', from: ['fund'] },
     { key: 'share', title: '分享連結', from: ['share'] },

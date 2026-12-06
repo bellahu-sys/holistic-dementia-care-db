@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="個案資料.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>個案資料 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="options.js"></script>
+  <script src="case-fields.js"></script>
+  <style>
+    :root { --primary: #3f7d6e; --dark: #2f5f54; --soft: #eef5f2; --bg: #f1f5f4; --border: #cbd5e1; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; }
+    .container { max-width: 1400px; margin: 16px auto 40px auto; padding: 0 14px; }
+    .hero { background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--primary); border-radius: 12px;
+      padding: 12px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .hero h1 { margin: 0; font-size: 1.3rem; color: var(--dark); }
+    .hero .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .status { font-weight: bold; font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; }
+    .status.ok { background: #dcfce7; color: #166534; } .status.err { background: #fee2e2; color: #b91c1c; } .status.busy { background: #fef3c7; color: #92400e; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .msg { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+    .btn { font-size: 15px; font-weight: bold; padding: 8px 14px; border-radius: 7px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff; text-decoration: none; white-space: nowrap; display: inline-block; }
+    .btn.light { background: #fff; color: var(--dark); }
+    .btn.del { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .filters input, .filters select { font-size: 16px; padding: 7px 9px; border: 1px solid #94a3b8; border-radius: 7px; background: #fff; color: #0f172a; }
+    .filters input { width: 240px; }
+    .count { font-weight: bold; color: var(--dark); }
+    .picker { display: none; margin-top: 10px; padding: 10px 12px; background: var(--soft); border-radius: 8px; }
+    .picker.on { display: block; }
+    .picker .grid { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
+    .picker label { font-size: 15px; font-weight: normal; }
+    .hint { font-size: 14px; color: #334155; margin-top: 6px; line-height: 1.6; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; background: #fff; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: var(--soft); color: var(--dark); white-space: nowrap; position: sticky; top: 0; }
+    tbody tr { cursor: pointer; } tbody tr:hover { background: #f8fafc; }
+    .wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--border); border-radius: 10px; }
+    .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 14px; font-weight: bold; background: #dcfce7; color: #166534; white-space: nowrap; }
+    .tag.結案 { background: #e2e8f0; color: #334155; } .tag.暫停 { background: #fef3c7; color: #92400e; }
+    .cards { display: grid; gap: 10px; }
+    .ccard { background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--primary); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+    .ccard .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .ccard .nm { font-size: 1.15rem; font-weight: bold; color: var(--dark); }
+    .ccard .ln { font-size: 16px; padding: 2px 0; }
+    .ccard .ln b { color: #1e293b; }
+    .ccard a.tel { color: #0f5132; font-weight: bold; text-decoration: none; border: 1px solid #a9cbbf; background: var(--soft); padding: 1px 8px; border-radius: 6px; }
+    .empty { padding: 24px; text-align: center; color: #334155; }
+    /* 個案詳細資料 */
+    .mask { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 9000; display: none; }
+    .mask.on { display: block; }
+    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100vw); background: #fff; z-index: 9001; display: none; flex-direction: column; box-shadow: -6px 0 24px rgba(0,0,0,.2); }
+    .drawer.on { display: flex; }
+    .dh { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--soft); }
+    .dh h2 { margin: 0; font-size: 1.2rem; color: var(--dark); }
+    .db { padding: 12px 16px 30px; overflow: auto; flex: 1; }
+    .grp { margin-bottom: 16px; }
+    .grp h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--dark); border-bottom: 2px solid var(--soft); padding-bottom: 4px; }
+    .fg { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 14px; }
+    .fg .f { display: flex; flex-direction: column; gap: 4px; }
+    .fg .f.wide { grid-column: 1 / -1; }
+    .fg label.t { font-weight: bold; font-size: 15px; color: #1e293b; }
+    .fg label.t .req { color: #b91c1c; }
+    .fg input, .fg select, .fg textarea { font-size: 16px; padding: 8px 9px; border: 1px solid #94a3b8; border-radius: 7px; background: #fff; color: #0f172a; width: 100%; }
+    .multi { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 0; }
+    .multi label, .chk { font-size: 16px; }
+    .muted { color: #475569; font-size: 14px; }
+    @media (max-width: 760px) {
+      .filters input { width: 100%; }
+      .hero h1 { font-size: 1.2rem; }
+    }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <h1>個案資料</h1>
+    <div class="acts">
+      <span id="status" class="status">連線中…</span>
+      <a class="btn" href="個案快速新增.html">新增個案</a>
+      <button type="button" class="btn light" onclick="togglePicker()">顯示欄位</button>
+      <a class="btn light" href="個案欄位設定.html">欄位設定</a>
+    </div>
+  </div>
+  <div id="msg" class="msg"></div>
+
+  <div class="card">
+    <div class="filters">
+      <input type="search" id="kw" placeholder="搜尋姓名、電話、身分證…">
+      <select id="stSel"><option value="">全部狀態</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="picker" id="picker">
+      <b id="pickTitle"></b>
+      <div class="grid" id="pickGrid"></div>
+      <div class="hint">勾選後立即儲存，只影響您自己的畫面；電腦和手機分開記住。</div>
+    </div>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<div class="mask" id="mask" onclick="closeCase()"></div>
+<div class="drawer" id="drawer">
+  <div class="dh">
+    <h2 id="dTitle">個案資料</h2>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn del" onclick="delCase()">刪除</button>
+      <button type="button" class="btn" onclick="closeCase()">關閉</button>
+    </div>
+  </div>
+  <div class="db" id="dBody"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => HDCase.esc(s);
+let db = null, cases = [], view = null, curId = null, pending = 0;
+const timers = {};
+const mq = window.matchMedia('(max-width: 760px)');
+const mode = () => mq.matches ? 'mobile' : 'desktop';
+
+function setStatus(t, c) { const s = $('status'); s.textContent = t; s.className = 'status' + (c ? ' ' + c : ''); }
+function showMsg(t) { const m = $('msg'); m.style.display = t ? 'block' : 'none'; m.innerHTML = t || ''; }
+function viewKey() { return 'case_view:' + ((typeof _loginUser !== 'undefined' && _loginUser && _loginUser.email) || 'all'); }
+
+/* ===== 顯示欄位（每個帳號、電腦／手機分開記住） ===== */
+function shownFields() {
+  const keys = view && view[mode()];
+  const fs = HDCase.fields;
+  if (Array.isArray(keys)) return fs.filter(f => f.field_key === 'name' || keys.includes(f.field_key));
+  return fs.filter(f => f.field_key === 'name' || (mode() === 'mobile' ? f.show_mobile : f.show_list));
+}
+function buildPicker() {
+  $('pickTitle').textContent = (mode() === 'mobile' ? '手機' : '電腦') + '畫面要顯示的欄位：';
+  const on = new Set(shownFields().map(f => f.field_key));
+  $('pickGrid').innerHTML = HDCase.fields.map(f =>
+    `<label><input type="checkbox" value="${esc(f.field_key)}" ${on.has(f.field_key) ? 'checked' : ''} ${f.field_key === 'name' ? 'disabled' : ''}> ${esc(f.label)}</label>`).join('');
+}
+function togglePicker() { $('picker').classList.toggle('on'); buildPicker(); }
+$('pickGrid').addEventListener('change', () => {
+  const keys = [...$('pickGrid').querySelectorAll('input:checked')].map(i => i.value);
+  view = view || {};
+  view[mode()] = keys;
+  render();
+  clearTimeout(timers.view);
+  timers.view = setTimeout(() => save(db.from('app_settings').upsert({ key: viewKey(), value: JSON.stringify(view), updated_by: currentUserName(), updated_at: new Date().toISOString() })), 500);
+});
+
+/* ===== 列表 ===== */
+function filtered() {
+  const kw = $('kw').value.trim().toLowerCase(), st = $('stSel').value;
+  return cases.filter(c => {
+    if (st && c.status !== st) return false;
+    if (!kw) return true;
+    return (c.name + ' ' + JSON.stringify(c.data || {})).toLowerCase().includes(kw);
+  });
+}
+function cellHtml(c, f) {
+  const t = HDCase.show(c, f);
+  if (!t) return '';
+  if (f.field_key === 'status') return `<span class="tag ${esc(t)}">${esc(t)}</span>`;
+  if (f.field_type === 'tel' && mode() === 'mobile') return `<a class="tel" href="tel:${esc(String(t).replace(/[^\d+#*]/g, ''))}" onclick="event.stopPropagation()">${esc(t)}</a>`;
+  return esc(t);
+}
+function render() {
+  const list = filtered(), fs = shownFields();
+  $('count').textContent = '共 ' + list.length + ' 位' + (list.length !== cases.length ? '（全部 ' + cases.length + ' 位）' : '');
+  if (!cases.length) { $('list').innerHTML = '<div class="card empty">還沒有個案資料，請按「新增個案」。</div>'; return; }
+  if (!list.length) { $('list').innerHTML = '<div class="card empty">找不到符合的個案。</div>'; return; }
+  if (mode() === 'mobile') {
+    const rest = fs.filter(f => f.field_key !== 'name' && f.field_key !== 'status');
+    const hasSt = fs.some(f => f.field_key === 'status');
+    $('list').innerHTML = '<div class="cards">' + list.map(c =>
+      `<div class="ccard" data-id="${c.id}"><div class="top"><span class="nm">${esc(c.name)}</span>${hasSt ? cellHtml(c, { field_key: 'status' }) : ''}</div>` +
+      rest.map(f => { const h = cellHtml(c, f); return h ? `<div class="ln"><b>${esc(f.label)}：</b>${h}</div>` : ''; }).join('') + '</div>').join('') + '</div>';
+  } else {
+    $('list').innerHTML = '<div class="wrap"><table><thead><tr>' + fs.map(f => `<th>${esc(f.label)}</th>`).join('') + '</tr></thead><tbody>' +
+      list.map(c => `<tr data-id="${c.id}">` + fs.map(f => `<td>${cellHtml(c, f)}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+  }
+}
+$('list').addEventListener('click', e => { const el = e.target.closest('[data-id]'); if (el) openCase(+el.dataset.id); });
+$('kw').addEventListener('input', render);
+$('stSel').addEventListener('change', render);
+mq.addEventListener('change', () => { render(); if ($('picker').classList.contains('on')) buildPicker(); });
+
+/* ===== 個案詳細資料（修改後自動儲存） ===== */
+function openCase(id) {
+  const c = cases.find(x => x.id === id); if (!c) return;
+  curId = id;
+  $('dTitle').textContent = c.name;
+  $('dBody').innerHTML = HDCase.groups().map(g => `<div class="grp"><h3>${esc(g.name)}</h3><div class="fg">` +
+    g.fields.map(f => `<div class="f${f.field_type === 'textarea' || f.field_type === 'multiselect' ? ' wide' : ''}">` +
+      `<label class="t" for="f_${esc(f.field_key)}">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>` +
+      HDCase.input(f, HDCase.get(c, f)) + '</div>').join('') + '</div></div>').join('') +
+    `<div class="muted">最後修改：${esc(c.updated_by || '')} ${c.updated_at ? new Date(c.updated_at).toLocaleString('zh-TW') : ''}</div>`;
+  $('mask').classList.add('on'); $('drawer').classList.add('on');
+  history.replaceState(null, '', '?id=' + id);
+}
+function closeCase() {
+  Object.keys(timers).filter(k => k.startsWith('f:')).forEach(k => { clearTimeout(timers[k]); });
+  flushAll();
+  $('mask').classList.remove('on'); $('drawer').classList.remove('on');
+  curId = null; history.replaceState(null, '', location.pathname);
+  render();
+}
+const dirty = {};
+function onField(e, wait) {
+  const el = e.target.closest('[data-k]'); if (!el || curId == null) return;
+  const k = el.dataset.k;
+  dirty[k] = HDCase.read(el);
+  clearTimeout(timers['f:' + k]);
+  timers['f:' + k] = setTimeout(flushAll, wait);
+}
+$('dBody').addEventListener('input', e => { if (!e.target.closest('[data-multi]') && e.target.tagName !== 'SELECT' && e.target.type !== 'checkbox') onField(e, 800); });
+$('dBody').addEventListener('change', e => onField(e, 0));
+async function flushAll() {
+  const keys = Object.keys(dirty); if (!keys.length || curId == null) return;
+  const c = cases.find(x => x.id === curId); if (!c) return;
+  const vals = {}; keys.forEach(k => { vals[k] = dirty[k]; delete dirty[k]; });
+  if ('name' in vals && !vals.name) { alert('姓名不能空白'); delete vals.name; if (!Object.keys(vals).length) return; }
+  const row = HDCase.toRow(vals, c);
+  row.updated_by = currentUserName(); row.updated_at = new Date().toISOString();
+  const r = await save(db.from('cases').update(row).eq('id', c.id));
+  if (r) {
+    Object.assign(c, row);
+    if (row.name) $('dTitle').textContent = row.name;
+  }
+}
+async function delCase() {
+  const c = cases.find(x => x.id === curId); if (!c) return;
+  if (!confirm('確定要刪除「' + c.name + '」的所有資料嗎？\n不再服務的個案，建議把「狀態」改成「結案」，資料會保留。')) return;
+  if (await save(db.from('cases').delete().eq('id', c.id))) {
+    cases = cases.filter(x => x.id !== c.id);
+    $('mask').classList.remove('on'); $('drawer').classList.remove('on'); curId = null;
+    history.replaceState(null, '', location.pathname);
+    render();
+  }
+}
+async function save(p) {
+  pending++; setStatus('儲存中…', 'busy');
+  const r = await p; pending--;
+  if (r.error) { setStatus('儲存失敗', 'err'); alert('儲存失敗：' + r.error.message); return null; }
+  if (!pending) setStatus('已存到雲端 ' + new Date().toTimeString().slice(0, 5), 'ok');
+  return r;
+}
+window.addEventListener('pagehide', flushAll);
+
+/* ===== 開頁 ===== */
+async function init() {
+  if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); return; }
+  try { await requireLogin(); } catch (e) { setStatus('登入錯誤', 'err'); showMsg('登入功能發生錯誤：' + esc(e.message || e)); return; }
+  db = getClient();
+  try { await HDCase.prepare(); }
+  catch (e) {
+    setStatus('讀取失敗', 'err');
+    showMsg('讀取個案欄位失敗：' + esc(e.message) + (/does not exist|schema cache|Could not find/i.test(e.message) ? '<br>資料庫還沒有個案資料表，請先到 Supabase 的 SQL Editor 執行建立個案資料表的 SQL。' : ''));
+    return;
+  }
+  const [r, v, st] = await Promise.all([
+    db.from('cases').select('*').order('name').range(0, 4999),
+    db.from('app_settings').select('value').eq('key', viewKey()).maybeSingle(),
+    HDOptions.list('個案狀態')
+  ]);
+  if (r.error) { setStatus('讀取失敗', 'err'); showMsg('讀取個案失敗：' + esc(r.error.message)); return; }
+  cases = r.data || [];
+  if (!v.error && v.data && v.data.value) { try { view = JSON.parse(v.data.value); } catch (e) { view = null; } }
+  $('stSel').innerHTML = '<option value="">全部狀態</option>' + (st.length ? st : ['服務中', '暫停', '結案']).map(s => `<option${s === '服務中' ? ' selected' : ''}>${esc(s)}</option>`).join('');
+  render();
+  setStatus('已連線雲端資料庫', 'ok');
+  const id = +new URLSearchParams(location.search).get('id');
+  if (id) openCase(id);
+}
+init();
+</script>
+</body>
+</html>

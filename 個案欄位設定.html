@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="個案欄位設定.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>個案欄位設定 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --primary: #3f7d6e; --dark: #2f5f54; --soft: #eef5f2; --bg: #f1f5f4; --border: #cbd5e1; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; }
+    .container { max-width: 1400px; margin: 16px auto 40px auto; padding: 0 14px; }
+    .hero { background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--primary); border-radius: 12px;
+      padding: 12px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .hero h1 { margin: 0; font-size: 1.3rem; color: var(--dark); }
+    .status { font-weight: bold; font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; }
+    .status.ok { background: #dcfce7; color: #166534; } .status.err { background: #fee2e2; color: #b91c1c; } .status.busy { background: #fef3c7; color: #92400e; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 1.1rem; color: var(--dark); }
+    .msg { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+    .hint { font-size: 14px; color: #334155; margin-top: 8px; line-height: 1.7; }
+    .btn { font-size: 15px; font-weight: bold; padding: 7px 14px; border-radius: 7px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff; white-space: nowrap; text-decoration: none; display: inline-block; }
+    .btn.light { background: #fff; color: var(--dark); }
+    .btn.sm { padding: 3px 9px; font-size: 14px; }
+    .btn.del { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+    .btn:disabled { opacity: .35; cursor: not-allowed; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 6px; text-align: left; vertical-align: middle; }
+    th { background: var(--soft); color: var(--dark); white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    td.c, th.c { text-align: center; }
+    td input[type=text], td select { font-size: 15px; padding: 5px 7px; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; color: #0f172a; width: 100%; min-width: 90px; }
+    td input[type=checkbox] { width: 20px; height: 20px; }
+    tr.off td { background: #f8fafc; }
+    tr.off input[type=text] { color: #64748b; }
+    tr.grp-start td { border-top: 2px solid #a9cbbf; }
+    .wrap { overflow: auto; max-height: 70vh; }
+    .add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    .add .f { display: flex; flex-direction: column; gap: 4px; }
+    .add label { font-weight: bold; font-size: 15px; }
+    .add input, .add select { font-size: 16px; padding: 7px 9px; border: 1px solid #94a3b8; border-radius: 7px; }
+    .core { font-size: 13px; color: #2f5f54; font-weight: bold; }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <h1>個案欄位設定</h1>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span id="status" class="status">連線中…</span>
+      <a class="btn light" href="個案資料.html">回個案資料</a>
+      <a class="btn light" href="系統設定.html">下拉選項設定</a>
+    </div>
+  </div>
+  <div id="msg" class="msg"></div>
+
+  <div class="card">
+    <h2>新增欄位</h2>
+    <div class="add">
+      <div class="f"><label for="nGroup">群組</label><input type="text" id="nGroup" list="groupList" placeholder="例：基本資料" style="width:160px"></div>
+      <div class="f"><label for="nLabel">欄位名稱</label><input type="text" id="nLabel" placeholder="例：血型" style="width:180px"></div>
+      <div class="f"><label for="nType">類型</label><select id="nType"></select></div>
+      <div class="f"><label for="nCat">選項類別</label><select id="nCat"></select></div>
+      <button type="button" class="btn" onclick="addField()">新增欄位</button>
+    </div>
+    <datalist id="groupList"></datalist>
+    <div class="hint">「下拉單選」「多選」要指定選項類別，選項內容到「系統設定」的下拉選項維護；沒有合適的類別，可以先到系統設定新增類別。</div>
+  </div>
+
+  <div class="card">
+    <h2>個案資料的欄位</h2>
+    <div class="wrap">
+      <table>
+        <thead><tr>
+          <th class="c">順序</th><th>群組</th><th>欄位名稱</th><th>類型</th><th>選項類別</th>
+          <th class="c">必填</th><th class="c">電腦列表</th><th class="c">手機列表</th><th class="c">快速新增</th><th class="c">啟用</th><th></th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="hint">
+      修改後立即儲存。<b>電腦列表／手機列表</b>是預設顯示的欄位，每個人還可以在個案資料頁按「顯示欄位」自己調整。
+      <b>快速新增</b>勾選的欄位會出現在「個案快速新增」頁。<br>
+      不再使用的欄位建議取消「啟用」：畫面上不再出現，但已經填過的資料仍保留，之後重新啟用就會回來。
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TYPES = { text: '文字', tel: '電話', number: '數字', date: '日期', textarea: '多行文字', select: '下拉單選', multiselect: '多選', checkbox: '是／否' };
+const CORE = new Set(['name', 'status']);
+const FLAGS = ['required', 'show_list', 'show_mobile', 'quick_add', 'active'];
+let db = null, fields = [], cats = [], pending = 0;
+const timers = {};
+
+function setStatus(t, c) { const s = $('status'); s.textContent = t; s.className = 'status' + (c ? ' ' + c : ''); }
+function showMsg(t) { const m = $('msg'); m.style.display = t ? 'block' : 'none'; m.innerHTML = t || ''; }
+async function save(p) {
+  pending++; setStatus('儲存中…', 'busy');
+  const r = await p; pending--;
+  if (r.error) { setStatus('儲存失敗', 'err'); alert('儲存失敗：' + r.error.message); return null; }
+  if (!pending) setStatus('已存到雲端 ' + new Date().toTimeString().slice(0, 5), 'ok');
+  return r;
+}
+function stamp(o) { return Object.assign(o, { updated_by: currentUserName(), updated_at: new Date().toISOString() }); }
+function typeOpts(v) { return Object.keys(TYPES).map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${TYPES[k]}</option>`).join(''); }
+function catOpts(v) { const list = cats.slice(); if (v && !list.includes(v)) list.push(v); return '<option value="">（不用）</option>' + list.map(c => `<option${c === v ? ' selected' : ''}>${esc(c)}</option>`).join(''); }
+const needCat = t => t === 'select' || t === 'multiselect';
+
+function build() {
+  let lastG = null;
+  $('tb').innerHTML = fields.map((f, i) => {
+    const core = CORE.has(f.field_key), g = f.group_name || '';
+    const start = g !== lastG; lastG = g;
+    return `<tr data-id="${f.id}" class="${f.active ? '' : 'off'}${start && i ? ' grp-start' : ''}">
+      <td class="c" style="white-space:nowrap"><button type="button" class="btn light sm" data-mv="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" class="btn light sm" data-mv="1" ${i === fields.length - 1 ? 'disabled' : ''}>↓</button></td>
+      <td><input type="text" data-f="group_name" value="${esc(g)}" list="groupList"></td>
+      <td><input type="text" data-f="label" value="${esc(f.label)}">${core ? '<span class="core">固定欄位</span>' : ''}</td>
+      <td><select data-f="field_type" ${core ? 'disabled' : ''}>${typeOpts(f.field_type)}</select></td>
+      <td><select data-f="options_category" ${needCat(f.field_type) ? '' : 'disabled'}>${catOpts(f.options_category)}</select></td>
+      ${FLAGS.map(k => `<td class="c"><input type="checkbox" data-f="${k}" ${f[k] ? 'checked' : ''} ${core && (k === 'active' || (k === 'required' && f.field_key === 'name')) ? 'disabled' : ''}></td>`).join('')}
+      <td class="c">${core ? '' : '<button type="button" class="btn del sm" data-del="1">刪除</button>'}</td></tr>`;
+  }).join('');
+  const groups = [...new Set(fields.map(f => f.group_name).filter(Boolean))];
+  $('groupList').innerHTML = groups.map(g => `<option value="${esc(g)}">`).join('');
+}
+
+$('tb').addEventListener('change', async e => {
+  const tr = e.target.closest('tr[data-id]'), k = e.target.dataset.f; if (!tr || !k) return;
+  const f = fields.find(x => x.id === +tr.dataset.id); if (!f) return;
+  let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value.trim();
+  if (k === 'label' && !v) { e.target.value = f.label; return; }
+  if (k === 'field_type') {
+    const used = await usedCount(f.field_key);
+    if (used && !confirm('已有 ' + used + ' 位個案填過「' + f.label + '」，改類型後舊資料可能無法正確顯示。確定要改嗎？')) { e.target.value = f.field_type; return; }
+  }
+  const patch = { [k]: v === '' && k === 'options_category' ? null : v };
+  if (k === 'field_type' && !needCat(v)) patch.options_category = null;
+  if (await save(db.from('case_fields').update(stamp(patch)).eq('id', f.id))) {
+    Object.assign(f, patch);
+    if (k === 'field_type' || k === 'active' || k === 'group_name') build();
+  } else build();
+});
+$('tb').addEventListener('click', async e => {
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  const id = +tr.dataset.id, f = fields.find(x => x.id === id);
+  if (e.target.dataset.del) {
+    const used = await usedCount(f.field_key);
+    const tip = used ? '已有 ' + used + ' 位個案填過這個欄位。刪除後畫面上不再顯示（資料仍留在資料庫裡），建議改用取消「啟用」。\n\n' : '';
+    if (!confirm(tip + '確定要刪除欄位「' + f.label + '」嗎？')) return;
+    if (await save(db.from('case_fields').delete().eq('id', id))) { fields = fields.filter(x => x.id !== id); build(); }
+  } else if (e.target.dataset.mv) {
+    const i = fields.findIndex(x => x.id === id), j = i + (+e.target.dataset.mv);
+    if (j < 0 || j >= fields.length) return;
+    [fields[i], fields[j]] = [fields[j], fields[i]];
+    const changed = [];
+    fields.forEach((x, n) => { if (x.sort_order !== (n + 1) * 10) { x.sort_order = (n + 1) * 10; changed.push(x); } });
+    build();
+    for (const x of changed) await save(db.from('case_fields').update(stamp({ sort_order: x.sort_order })).eq('id', x.id));
+  }
+});
+async function usedCount(key) {
+  if (CORE.has(key)) return 0;
+  const r = await db.from('cases').select('id', { count: 'exact', head: true }).not('data->>' + key, 'is', null);
+  return r.error ? 0 : (r.count || 0);
+}
+
+$('nType').addEventListener('change', () => { $('nCat').disabled = !needCat($('nType').value); });
+async function addField() {
+  const label = $('nLabel').value.trim(), type = $('nType').value, cat = $('nCat').value;
+  if (!label) { alert('請輸入欄位名稱'); $('nLabel').focus(); return; }
+  if (fields.some(f => f.label === label)) { alert('已經有「' + label + '」這個欄位'); return; }
+  if (needCat(type) && !cat) { alert('下拉單選、多選要指定選項類別'); return; }
+  const g = $('nGroup').value.trim() || '其他';
+  // 放在同一群組的最後面；沒有這個群組就放在最後
+  const inG = fields.filter(f => (f.group_name || '其他') === g);
+  const after = inG.length ? inG[inG.length - 1].sort_order : (fields.length ? fields[fields.length - 1].sort_order : 0);
+  const row = stamp({
+    field_key: 'f_' + Date.now().toString(36), label, field_type: type, options_category: needCat(type) ? cat : null,
+    group_name: g, sort_order: after + 5, required: false, show_list: false, show_mobile: false, quick_add: false, active: true
+  });
+  const r = await save(db.from('case_fields').insert(row).select().single());
+  if (!r) return;
+  fields.push(r.data);
+  fields.sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  const changed = [];
+  fields.forEach((x, n) => { if (x.sort_order !== (n + 1) * 10) { x.sort_order = (n + 1) * 10; changed.push(x); } });
+  build();
+  $('nLabel').value = '';
+  for (const x of changed) await save(db.from('case_fields').update(stamp({ sort_order: x.sort_order })).eq('id', x.id));
+}
+
+async function init() {
+  if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); return; }
+  try { await requireLogin(); } catch (e) { setStatus('登入錯誤', 'err'); showMsg('登入功能發生錯誤：' + esc(e.message || e)); return; }
+  db = getClient();
+  const [r, o] = await Promise.all([
+    db.from('case_fields').select('*').order('sort_order').order('id'),
+    db.from('system_options').select('category')
+  ]);
+  if (r.error) {
+    setStatus('讀取失敗', 'err');
+    showMsg('讀取欄位設定失敗：' + esc(r.error.message) + (/does not exist|schema cache|Could not find/i.test(r.error.message) ? '<br>資料庫還沒有個案資料表，請先到 Supabase 的 SQL Editor 執行建立個案資料表的 SQL。' : ''));
+    return;
+  }
+  fields = r.data || [];
+  cats = [...new Set((o.data || []).map(x => x.category))];
+  $('nType').innerHTML = typeOpts('text');
+  $('nCat').innerHTML = catOpts(''); $('nCat').disabled = true;
+  build();
+  setStatus('已連線雲端資料庫', 'ok');
+}
+init();
+</script>
+</body>
+</html>
