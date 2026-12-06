@@ -63,6 +63,7 @@ window.LZ_REGISTRY = {
     cases:    { file: '個案資料.html', desc: '個案名單與完整資料，可搜尋、依狀態篩選；手機版用卡片顯示、電話可直接撥打，可自己勾選要顯示的欄位。修改後自動存入雲端。', badge: '個案管理・手機可用', hot: true },
     caseAdd:  { file: '個案快速新增.html', desc: '只填常用欄位、大字大按鈕，手機也好填；會檢查是否已有相同姓名或身分證字號。', badge: '手機快速登錄' },
     caseFields: { file: '個案欄位設定.html', desc: '個案資料要有哪些欄位、分在哪個群組、哪些出現在列表與快速新增，都在這裡調整，不用改程式。', badge: '欄位自訂' },
+    handover: { file: '交接打包.html', desc: '一鍵把目前所有頁面與資料打包成「本機版」壓縮檔，交給接手的人在自己電腦使用，不需要 Supabase、GitHub 帳號。', badge: '交接用・本機版' },
   },
 
   /* ===== 三、首頁區塊與分頁（也是導覽列下拉選單的來源） ===== */
@@ -118,6 +119,7 @@ window.LZ_REGISTRY = {
         'audit',
         'backup',
         'settings',
+        'handover',
       ] } ]
     },
   ],

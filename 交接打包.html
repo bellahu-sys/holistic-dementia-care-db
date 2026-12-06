@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="交接打包.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>交接打包 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    :root { --primary: #4b5160; --dark: #374151; --bg: #f1f1f0; --border: #cbd5e1; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; }
+    .container { max-width: 980px; margin: 16px auto 40px auto; padding: 0 14px; }
+    .hero { background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--primary); border-radius: 12px;
+      padding: 12px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .hero h1 { margin: 0; font-size: 1.3rem; color: var(--dark); }
+    .status { font-weight: bold; font-size: 15px; padding: 3px 10px; border-radius: 999px; background: #e2e8f0; }
+    .status.ok { background: #dcfce7; color: #166534; } .status.err { background: #fee2e2; color: #b91c1c; } .status.busy { background: #fef3c7; color: #92400e; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; line-height: 1.7; }
+    .card h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--dark); }
+    .msg { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+    .btn { font-size: 17px; font-weight: bold; padding: 10px 20px; border-radius: 8px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .warn { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+    .log { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 14px; max-height: 320px; overflow: auto; white-space: pre-wrap; display: none; margin-top: 12px; }
+    ul { margin: 4px 0; padding-left: 22px; }
+    label.opt { font-weight: bold; display: block; margin: 6px 0; }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <h1>交接打包</h1>
+    <span id="status" class="status">連線中…</span>
+  </div>
+  <div id="msg" class="msg"></div>
+
+  <div class="card">
+    <h2>產生「本機版」壓縮檔</h2>
+    按一次就會把<b>目前網站上最新的所有頁面</b>和<b>目前所有資料</b>打包成一個 zip 檔，交給接手的人：
+    <ul>
+      <li>對方解壓縮後，用 Chrome 或 Edge 開啟 index.html 就能使用，<b>不需要 Supabase、GitHub 帳號，也不會連到您的帳號</b>。</li>
+      <li>資料存在對方電腦的資料夾裡，每天自動備份；匯出的 Excel 和備份檔可以存到對方指定的資料夾。</li>
+      <li>欄位、下拉選項可以在「系統設定」「個案欄位設定」自己調整，不用改程式。</li>
+      <li>本機版沒有：手機使用、唯讀分享連結（這兩項需要雲端）。</li>
+    </ul>
+    <label class="opt"><input type="checkbox" id="withData" checked> 包含目前所有資料（不勾選＝只給空白系統）</label>
+    <div class="warn">壓縮檔含個案個人資料，請用隨身碟當面交付或加密傳送，不要用 LINE、Email 直接傳。</div>
+    <button type="button" class="btn" id="goBtn" onclick="build()">一鍵打包下載</button>
+    <div id="log" class="log"></div>
+  </div>
+
+  <div class="card">
+    <h2>試用方式</h2>
+    下載後解壓縮，把整個資料夾放到「文件」裡，用 Chrome 開啟資料夾裡的 index.html，第一次開啟時「選擇資料夾」選<b>這個資料夾本身</b>，就能看到打包時的資料。
+    在本機版修改資料，不會影響雲端版。詳細步驟在壓縮檔裡的「使用說明.txt」。
+  </div>
+</div>
+
+<script>
+/* 打包時不放進本機版的頁面 */
+const EXCLUDE = new Set(['交接打包.html', '分享連結管理.html', 'sw.js', 'manifest.json', 'local-config.js']);
+/* 一定要放的共用檔（另外也會自動掃描各頁引用的檔案） */
+const BASE_FILES = ['index.html', 'config.js', 'cloud-store.js', 'nav.js', 'pages.js', 'readable.css', 'options.js', 'case-fields.js', 'office-calendar.js', 'share.js', 'text-mode.js'];
+/* 要匯出的資料表（與「資料匯出匯入」相同；不存在的會自動略過） */
+const TABLES = ['app_settings', 'system_options', 'case_fields', 'cases', 'office_calendar_years', 'office_calendar',
+  'budget_need_plans', 'budget_need_items', 'budget_plans', 'budget_items', 'equipment_materials', 'sc_kv',
+  'expense_ledger_settings', 'expense_ledger_entries', 'instructors', 'course_idea_bank', 'course_schedules',
+  'daily_work_checklists', 'annual_schedule_themes', 'schedule_templates', 'schedule_versions', 'schedule_version_cells',
+  'quarterly_weekly_schedules', 'share_links', 'audit_log'];
+const FOLDER = '全人關懷據點_本機版';
+
+const CLOUD_STUB = '/* 本機版：資料都存在本機資料夾，不需要雲端同步（交接打包時自動產生） */\r\n' +
+  'window.LZCloud = { isSynced: function () { return false; }, loadedAtStart: false, flush: function () {}, pendingKeys: function () { return []; } };\r\n';
+const PAGES_OVERRIDE = '\r\n/* ===== 本機版調整（交接打包時自動加入）：拿掉需要雲端的頁面 ===== */\r\n' +
+  '(function (R) {\r\n' +
+  '  if (!R) return;\r\n' +
+  '  delete R.pages.shares; delete R.pages.handover;\r\n' +
+  '  R.sections = R.sections.filter(function (s) { return s.key !== \'share\'; });\r\n' +
+  '  R.sections.forEach(function (s) { s.tabs.forEach(function (t) { t.items = t.items.filter(function (it) { return R.pages[typeof it === \'string\' ? it : it.page]; }); }); });\r\n' +
+  '  R.quick = R.quick.filter(function (q) { return q.key !== \'share\'; });\r\n' +
+  '  R.site.logout = false;\r\n' +
+  '  R.site.brand = String(R.site.brand).replace(\'雲端系統\', \'本機版\');\r\n' +
+  '})(window.LZ_REGISTRY);\r\n';
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+let db = null;
+function setStatus(t, c) { const s = $('status'); s.textContent = t; s.className = 'status' + (c ? ' ' + c : ''); }
+function showMsg(t) { const m = $('msg'); m.style.display = t ? 'block' : 'none'; m.textContent = t || ''; }
+function log(t) { const el = $('log'); el.style.display = 'block'; el.textContent += t + '\n'; el.scrollTop = el.scrollHeight; }
+function today() { const d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+
+async function getText(name) {
+  const res = await fetch(encodeURI(name) + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!res.ok) throw new Error(name + '（' + res.status + '）');
+  return await res.text();
+}
+// 找出檔案裡引用的本機檔案（js、css、圖片、其他頁面）
+function localRefs(text) {
+  const out = new Set();
+  const re = /(?:src|href)\s*=\s*["']([^"'#?:]+?\.(?:html|js|css|png|jpe?g|gif|svg|ico|webp))["']/gi;
+  let m; while ((m = re.exec(text))) out.add(decodeURI(m[1]).replace(/^\.\//, ''));
+  const re2 = /['"]([\w\-一-鿿]+\.(?:js|css))['"]/g;
+  while ((m = re2.exec(text))) out.add(m[1]);
+  return [...out].filter(f => !/^\//.test(f) && !f.includes('/'));
+}
+async function fetchAll(name) {
+  let useOrder = true, out = [];
+  for (let from = 0; ; from += 1000) {
+    let q = db.from(name).select('*').range(from, from + 999);
+    if (useOrder) q = q.order('id', { ascending: true });
+    let r = await q;
+    if (r.error && useOrder) { useOrder = false; r = await db.from(name).select('*').range(from, from + 999); }
+    if (r.error) throw new Error(r.error.message);
+    out = out.concat(r.data || []);
+    if (!r.data || r.data.length < 1000) break;
+  }
+  return out;
+}
+const tableText = rows => '[\n' + rows.map(r => JSON.stringify(r)).join(',\n') + '\n]\n';
+const crlf = s => s.replace(/\r?\n/g, '\r\n');
+
+function guide(withData) {
+  return crlf(`全人關懷失智社區服務據點（本機版）使用說明
+打包日期：${new Date().toLocaleString('zh-TW')}
+
+一、第一次使用
+1. 把整個「${FOLDER}」資料夾放到固定位置，例如「文件」裡。
+   不要放在「下載」或「桌面」本身，也不要放在 OneDrive、Google 雲端硬碟等會自動同步的資料夾。
+2. 在資料夾裡的 index.html 按右鍵 →「開啟檔案」→ 選 Google Chrome 或 Microsoft Edge。
+   （其他瀏覽器不能存取電腦資料夾，無法使用。）
+3. 輸入「使用者名稱」（會記錄在資料修改紀錄裡），按「選擇資料夾」，
+   選「${FOLDER}」這個資料夾本身（就是有 index.html 的那一層）。
+4. 瀏覽器詢問是否允許存取或編輯檔案時，按「允許」／「編輯檔案」。
+   ${withData ? '資料已經放在 data 資料夾裡，開啟後就能看到。' : '這是空白系統，開啟後可以從頭開始輸入。'}
+5. 建議把 index.html 加到瀏覽器書籤，以後從書籤開啟。
+
+二、之後每次開啟
+用 Chrome／Edge 開 index.html，按「開啟系統」，瀏覽器詢問時按「允許」即可。
+（若瀏覽器有「每次造訪都允許」，選它以後就不用再問。）
+
+三、資料存在哪裡
+‧data 資料夾：所有資料（每個資料表一個 .json 檔），請不要手動修改。
+‧自動備份 資料夾：每天第一次開啟時自動備份一份，保留 30 天。
+  資料出問題時，把某一天備份裡的檔案複製回 data 資料夾即可還原。
+‧換電腦時：把整個「${FOLDER}」資料夾複製到新電腦，再依「一」的步驟開啟。
+
+四、匯出 Excel、備份檔
+系統首頁 →「報表與系統」→「資料匯出匯入」：
+‧可以先「選擇資料夾」，之後匯出的檔案都會存到那裡。
+‧建議每個月匯出一次備份檔（.json），另外存到隨身碟。
+
+五、自己調整欄位與選項（不用改程式）
+‧「系統設定」：據點基本資料、各種下拉選單的選項。
+‧「個案欄位設定」：個案資料要有哪些欄位、列表顯示哪些、快速新增要填哪些。
+
+六、注意事項
+‧本機版的資料只在這台電腦，沒有手機版，也沒有唯讀分享連結。
+‧同一份資料不要同時在兩台電腦使用，以免互相覆蓋。
+‧資料含個案個人資料，請妥善保管電腦與隨身碟。
+`);
+}
+
+async function build() {
+  const withData = $('withData').checked;
+  if (typeof JSZip === 'undefined') { alert('壓縮元件沒有載入，請確認網路後重新整理。'); return; }
+  $('goBtn').disabled = true; $('log').textContent = ''; setStatus('打包中…', 'busy');
+  const zip = new JSZip(), dir = zip.folder(FOLDER);
+  const warn = [];
+  try {
+    /* 1. 收集網站檔案 */
+    const R = window.LZ_REGISTRY || { pages: {} };
+    const todo = new Set(BASE_FILES);
+    Object.keys(R.pages).forEach(k => todo.add(R.pages[k].file));
+    const done = new Set(), texts = {}, optional = new Set();
+    while (todo.size) {
+      const f = todo.values().next().value; todo.delete(f);
+      if (done.has(f) || EXCLUDE.has(f)) continue;
+      done.add(f);
+      let text;
+      if (/\.(png|jpe?g|gif|ico|webp)$/i.test(f)) {
+        try { const res = await fetch(encodeURI(f), { cache: 'no-store' }); if (!res.ok) throw new Error(res.status); dir.file(f, await res.blob()); log('圖片 ' + f); }
+        catch (e) { if (!optional.has(f)) warn.push('找不到 ' + f); }
+        continue;
+      }
+      try { text = await getText(f); } catch (e) { if (!optional.has(f)) warn.push('找不到 ' + f); continue; }
+      texts[f] = text;
+      if (/\.(html|js|css)$/i.test(f)) localRefs(text).forEach(x => { if (!done.has(x) && !todo.has(x)) { todo.add(x); optional.add(x); } });
+    }
+    log('讀取網站檔案 ' + Object.keys(texts).length + ' 個');
+
+    /* 2. 轉成本機版 */
+    const libs = {};
+    for (const f of Object.keys(texts)) {
+      let t = texts[f];
+      if (/\.html$/i.test(f)) {
+        t = t.replace(/[ \t]*<script[^>]*src=["']https?:\/\/[^"']*supabase[^"']*["'][^>]*>\s*<\/script>[ \t]*\r?\n?/gi, '');
+        t = t.replace(/(<script[^>]*src=["'])(https?:\/\/cdn\.jsdelivr\.net\/[^"']+|https?:\/\/unpkg\.com\/[^"']+|https?:\/\/cdnjs\.cloudflare\.com\/[^"']+)(["'])/gi, (all, a, url, b) => {
+          const name = url.split('/').pop().split('?')[0];
+          libs[name] = url;
+          return a + 'lib/' + name + b;
+        });
+      }
+      if (f === 'config.js') { t = await getText('local-config.js'); t = crlf(t); }
+      if (f === 'cloud-store.js') t = CLOUD_STUB;
+      if (f === 'pages.js') t = t + PAGES_OVERRIDE;
+      if (/\.html$/i.test(f) || f === 'pages.js') t = t.replace(/雲端/g, '本機');   // 畫面文字改成「本機」
+      dir.file(f, t);
+    }
+    for (const name of Object.keys(libs)) {
+      try { const res = await fetch(libs[name]); if (!res.ok) throw new Error(res.status); dir.file('lib/' + name, await res.text()); log('程式庫 ' + name); }
+      catch (e) { warn.push('程式庫 ' + name + ' 下載失敗（本機版開啟時仍會嘗試從網路載入）'); }
+    }
+
+    /* 3. 資料 */
+    if (withData) {
+      let total = 0;
+      for (const t of TABLES) {
+        try { const rows = await fetchAll(t); dir.file('data/' + t + '.json', tableText(rows)); total += rows.length; log('資料 ' + t + '：' + rows.length + ' 筆'); }
+        catch (e) { if (!/does not exist|schema cache|Could not find/i.test(e.message)) warn.push('資料表 ' + t + ' 讀取失敗：' + e.message); }
+      }
+      log('資料共 ' + total.toLocaleString() + ' 筆');
+    }
+    dir.file('使用說明.txt', guide(withData));
+
+    /* 4. 壓縮下載 */
+    log('壓縮中…');
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    const name = FOLDER + '_' + today() + '.zip';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    warn.forEach(w => log('注意：' + w));
+    log('完成：' + name + '（' + (blob.size / 1024 / 1024).toFixed(1) + ' MB）');
+    setStatus('打包完成', 'ok');
+  } catch (e) {
+    log('打包失敗：' + e.message); setStatus('打包失敗', 'err');
+  }
+  $('goBtn').disabled = false;
+}
+
+async function init() {
+  if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); return; }
+  try { await requireLogin(); } catch (e) { setStatus('登入錯誤', 'err'); showMsg('登入功能發生錯誤：' + (e.message || e)); return; }
+  db = getClient();
+  setStatus('可以打包', 'ok');
+}
+init();
+</script>
+</body>
+</html>

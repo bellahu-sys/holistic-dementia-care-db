@@ -236,6 +236,7 @@ async function fetchAll(name) {
 }
 // 找出資料庫裡有、但 TABLES 沒列到的資料表（資料庫不提供清單時就略過）
 async function extraTables() {
+  if (window.HD_LOCAL) return [];   // 本機版沒有資料庫清單可讀
   try {
     const { data } = await db.auth.getSession();
     const token = data.session ? data.session.access_token : SUPABASE_ANON_KEY;
