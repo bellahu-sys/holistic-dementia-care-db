@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>團體活動設計範本（社會工作團體工作）</title>
+<style>
+  :root{
+    --head:#9fbdbd;      /* 表頭藍綠灰 */
+    --head-text:#ffffff;
+    --row-a:#e6ecec;
+    --row-b:#f3f6f6;
+    --line:#ffffff;
+    --text:#222;
+    --title-line:#222;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:24px;
+    font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+    color:var(--text);background:#fafafa;line-height:1.6;
+  }
+  .toolbar{
+    max-width:1100px;margin:0 auto 16px;display:flex;gap:8px;justify-content:flex-end;
+  }
+  .toolbar button{
+    border:1px solid #2f5d50;background:#fff;color:#2f5d50;border-radius:6px;
+    padding:6px 14px;font-size:14px;cursor:pointer;font-family:inherit;
+  }
+  .toolbar button:hover{background:#2f5d50;color:#fff}
+  .hint{max-width:1100px;margin:0 auto 20px;font-size:13px;color:#666}
+  section.page{
+    max-width:1100px;margin:0 auto 36px;background:#fff;padding:28px 32px;
+    border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.08);
+  }
+  h2{
+    display:inline-block;margin:0 0 18px;font-size:26px;font-weight:700;
+    border-bottom:3px solid var(--title-line);padding-bottom:2px;
+  }
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  th,td{border:2px solid var(--line);padding:6px 10px;vertical-align:top}
+  th{background:var(--head);color:var(--head-text);font-weight:700;text-align:center;vertical-align:middle}
+  tbody tr:nth-child(odd) td{background:var(--row-a)}
+  tbody tr:nth-child(even) td{background:var(--row-b)}
+  td.label{white-space:nowrap}
+  td.center{text-align:center;vertical-align:middle}
+  td.mid{vertical-align:middle}
+  ol,ul{margin:0;padding-left:1.4em}
+  ul{list-style:disc}
+  ol ol{list-style:none;padding-left:0}
+  ol ol li{padding-left:1.6em;text-indent:-1.6em}
+  [contenteditable="true"]:focus{outline:2px solid #e0b84f;outline-offset:-2px}
+  .checks{display:grid;grid-template-columns:repeat(3,auto);gap:2px 28px;justify-content:start}
+  .gray-head{background:var(--head)!important;color:#fff;font-weight:700}
+  .note{font-size:13px;color:#666;margin-top:10px}
+  @media print{
+    body{background:#fff;padding:0}
+    .toolbar,.hint{display:none}
+    section.page{box-shadow:none;padding:10mm 8mm;margin:0;page-break-after:always}
+    section.page:last-child{page-break-after:auto}
+    th,td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+  @page{size:A4 landscape;margin:10mm}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button type="button" onclick="window.print()">列印 / 另存 PDF</button>
+</div>
+<p class="hint">說明：本檔為團體工作活動設計範本，共三部分：一、團體概述與運作特質；二、各次團體目標；三、單次團體內容設計。表格內文字可直接點選修改（重新整理後會回復原範例，不會暫存）。</p>
+
+<!-- ========== 一、團體概述、運作特質 ========== -->
+<section class="page">
+  <h2>一、團體概述、運作特質</h2>
+  <table>
+    <colgroup><col style="width:30%"><col style="width:70%"></colgroup>
+    <thead>
+      <tr><th></th><th>填寫欄位</th></tr>
+    </thead>
+    <tbody contenteditable="true">
+      <tr>
+        <td class="label">（一）團體目標：</td>
+        <td>
+          <ol>
+            <li>瞭解及建立友善身心障礙兒少表意及參與之模式、參考原則或相關措施。</li>
+            <li>推動身心障礙兒少意見表達平台或多元管道，使政府及各界重視身心障礙兒少意見。</li>
+            <li>透過身心障礙兒少本身實際參與，提升其自信心，培養議題思考，勇於表達意見，支持身心障礙兒少參與與自己相關的公共事務及政策決策過程。</li>
+          </ol>
+        </td>
+      </tr>
+      <tr><td class="label">（二）團體參與對象：</td><td>身心障礙兒少</td></tr>
+      <tr><td class="label">（三）團體預計成員人數：</td><td>5～6人</td></tr>
+      <tr><td class="label">（四）團體預計進行次數：</td><td>12次</td></tr>
+      <tr>
+        <td class="label">（五）團體運作特質：</td>
+        <td>
+          <div class="checks">
+            <span>□支持性團體</span><span>□教育性團體</span><span>■成長性團體</span>
+            <span>□治療性／矯治性團體</span><span>□自助團體</span><span>□社會化團體</span>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ========== 二、各次團體目標 ========== -->
+<section class="page">
+  <h2>二、各次團體目標</h2>
+  <table>
+    <colgroup><col style="width:10%"><col style="width:10%"><col style="width:33%"><col style="width:47%"></colgroup>
+    <thead>
+      <tr><th>團體次數</th><th>主題項目</th><th>目標</th><th>內容及說明</th></tr>
+    </thead>
+    <tbody contenteditable="true">
+      <tr>
+        <td class="center">第1次至<br>第3次</td>
+        <td class="center">認識自我<br>及團隊</td>
+        <td>
+          <ol>
+            <li>覺察及認識自我</li>
+            <li>建立團隊默契</li>
+          </ol>
+        </td>
+        <td>
+          <ol>
+            <li>透過故事創作、圖畫或分享覺察及認識自我</li>
+            <li>並藉由團體活動建立默契。</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td class="center">第4次至<br>第7次</td>
+        <td class="center">議題探索<br>及學習公<br>約內容</td>
+        <td class="mid">
+          <ol>
+            <li>討論各種不同公共議題，表達自己的意見與想法，並凝聚團隊共識</li>
+            <li>藉由議題探索及討論，連結並學習CRC及CRPD權利，使兒少將自身生活經驗與公共議題連結</li>
+          </ol>
+        </td>
+        <td>
+          <ol>
+            <li>藉由團體活動及討論，瞭解各種不同面向的公共議題：
+              <ul>
+                <li>校園生活及學生權利</li>
+                <li>休閒娛樂文化</li>
+                <li>表達意見及社會參與</li>
+                <li>心理健康及輔導</li>
+              </ul>
+            </li>
+            <li>瞭解CRC及CRPD相關權利及結論性意見內容</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td class="center">第8次至<br>12次</td>
+        <td class="center">表達技能<br>學習及實<br>作</td>
+        <td>
+          <ol>
+            <li>依身心障礙兒少團隊需求，邀請講師教導多元表達技巧</li>
+            <li>帶領團隊討論有關議題表達的呈現方式，如設置粉絲專頁、網頁平台、電子報、剪輯影音或企劃故事（如規劃無障礙旅遊行程、生活困境及未來發展限制）分享等多元方式</li>
+          </ol>
+        </td>
+        <td>
+          <ol>
+            <li>表達技能學習課程
+              <ul>
+                <li>口語表達相關技能</li>
+                <li>書寫、繪畫、戲劇及排演或文案撰擬相關技能</li>
+                <li>影音錄製及剪輯相關技能</li>
+                <li>公開發表意見技能</li>
+                <li>其他</li>
+              </ul>
+            </li>
+            <li>表意平台實作：依討論內容呈現</li>
+          </ol>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ========== 三、第1次團體內容設計 ========== -->
+<section class="page">
+  <h2>三、第1次團體內容設計（單次設計範例）</h2>
+  <table>
+    <colgroup><col style="width:11%"><col style="width:52%"><col style="width:7%"><col style="width:30%"></colgroup>
+    <tbody contenteditable="true">
+      <tr>
+        <td class="center gray-head">單元名稱</td>
+        <td>第1次－認識我自己</td>
+        <td class="center gray-head">日期</td>
+        <td class="center">112.10.21（六）</td>
+      </tr>
+      <tr>
+        <td class="center gray-head">地點</td>
+        <td>OO大會議室</td>
+        <td class="center gray-head">時間</td>
+        <td class="center">上午9時30分－11時30分（120分鐘）</td>
+      </tr>
+      <tr>
+        <td class="center gray-head">本次目標</td>
+        <td colspan="3">
+          <ol>
+            <li>成員認識自我特質及需求並讓團隊成員可以理解</li>
+            <li>建立團隊默契及團體規範</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td class="center gray-head">活動名稱</td>
+        <td class="center gray-head">活動流程</td>
+        <td class="center gray-head">時間</td>
+        <td class="center gray-head">注意事項</td>
+      </tr>
+      <tr>
+        <td class="center">同心協力</td>
+        <td>
+          <ol>
+            <li>領導者跟成員說明團體主題，以及未來大家要一起完成的事情，預計會有幾次的聚會等。</li>
+            <li>進行「氣球不要掉下來」任務：
+              <ol>
+                <li>1) 告訴成員唯一的任務就是讓氣球不要掉下來</li>
+                <li>2) 領導者引導成員自行討論，如何互相合作達成任務。</li>
+                <li>3) 引導成員可以利用現有的物品（絲巾布、紙板），讓成員討論並嘗試讓氣球不要掉到地上，領導者視狀況增加氣球數量。</li>
+              </ol>
+            </li>
+          </ol>
+        </td>
+        <td class="center">15分</td>
+        <td>
+          <ol>
+            <li>事先佈置場地，將桌子收起或在牆壁四周擺放桌子，中間區域保留活動空間，讓成員可以圍圈坐。</li>
+            <li>氣球*3顆、絲巾布*2條、紙板*3塊</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td class="center">畫出自我</td>
+        <td>
+          <ol>
+            <li>請成員座位分散坐，距離是不要讓其他人看到自己作品的內容。畫一個可以代表自己的圖（可以是動物、物品、畫面等等）。</li>
+            <li>成員完成後，將各作品擺在桌上，讓成員間猜哪一張作品是哪一位成員</li>
+            <li>讓成員輪流口頭分享自己的畫及介紹自己，及被其他人猜中的心情。</li>
+          </ol>
+        </td>
+        <td class="center">40分</td>
+        <td>
+          <ol>
+            <li>A3大小雲彩紙*5張</li>
+            <li>彩色筆、蠟筆*5盒</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td class="center">休息</td>
+        <td></td>
+        <td class="center">5分</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="center">我們是夥伴</td>
+        <td>
+          <ol>
+            <li>引導成員在自己的畫旁邊，寫上自己的名字，及覺得自己有哪些優點、特色、擅長的地方、獨特的地方。</li>
+            <li>將成員分成兩組互相分享，並讓成員回到大團體中輪流互相介紹對方優點。</li>
+          </ol>
+        </td>
+        <td class="center">30分</td>
+        <td>
+          <ol>
+            <li>彩色筆、蠟筆</li>
+            <li>原子筆</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td class="center">我們是團隊</td>
+        <td>
+          <ol>
+            <li>領導者引導成員討論團體規範，大家可以一起完成、互相協助的規則或原則。</li>
+            <li>整理成員們的想法後，寫在壁報紙上，每次活動時都張貼在牆壁上。</li>
+          </ol>
+        </td>
+        <td class="center">25分</td>
+        <td>
+          <ol>
+            <li>壁報紙</li>
+            <li>彩色筆、蠟筆或麥克／油性筆</li>
+          </ol>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">※ 各活動時間加總應等於本次總時數（本例：15＋40＋5＋30＋25＝115分，另保留約5分鐘彈性／收尾）。</p>
+</section>
+
+</body>
+</html>
