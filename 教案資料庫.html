@@ -2,10 +2,14 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
+<meta name="lz-file" content="教案資料庫.html">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>教案資料庫</title>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js" onerror="window.__noConfig=true"></script>
+<link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
 <style>
   :root{
     --bg:#f6f5f1; --card:#fff; --line:#dedbd2; --ink:#2b2a27; --sub:#6d6a62;
@@ -25,7 +29,7 @@
   button:disabled{opacity:.5;cursor:default}
   .wrap{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px 20px;align-items:start}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:8px}
-  .side{position:sticky;top:12px;max-height:calc(100vh - 100px);display:flex;flex-direction:column}
+  .side{position:sticky;top:calc(var(--lz-nav-h,90px) + 12px);max-height:calc(100vh - var(--lz-nav-h,90px) - 30px);display:flex;flex-direction:column}
   .side .filters{padding:12px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
   .side .filters .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .list{overflow:auto;flex:1}
@@ -58,15 +62,11 @@
   .empty{padding:40px;text-align:center;color:var(--sub)}
   .msg{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
   .msg.show{opacity:.92}
-  .lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9}
-  .lock .box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:24px;width:360px;display:grid;gap:10px}
-  .lock h2{margin:0 0 4px;font-size:18px}
-  .lock .hint{font-size:13px;color:var(--sub);line-height:1.6}
   #printArea{display:none}
   @media (max-width:900px){.wrap{grid-template-columns:1fr}.side{position:static;max-height:none}.grid{grid-template-columns:1fr 1fr}.span4{grid-column:span 2}}
   @media print{
     body{background:#fff}
-    header,.wrap,.msg,.lock{display:none!important}
+    header,.wrap,.msg{display:none!important}
     #printArea{display:block;font-size:14px;line-height:1.7}
     #printArea h1{font-size:20px;text-align:center;margin:0 0 10px}
     #printArea table{font-size:14px}
@@ -76,10 +76,6 @@
 </style>
 </head>
 <body>
-
-<div class="lock" id="lock">
-  <div class="box" id="lockBox"></div>
-</div>
 
 <header>
   <h1>教案資料庫</h1>
@@ -134,61 +130,15 @@ const FIELDS = [
 
 let sb = null, plans = [], current = null, records = [];
 
-/* ---------- 連線設定：優先讀 config.js，沒有才在頁面輸入 ---------- */
-function readConfig(){
-  const c = window.CONFIG || window.APP_CONFIG || window.SUPABASE_CONFIG || {};
-  const url  = window.SUPABASE_URL || c.SUPABASE_URL || c.url || c.supabaseUrl;
-  const key  = window.SUPABASE_ANON_KEY || window.SUPABASE_KEY || c.SUPABASE_ANON_KEY || c.SUPABASE_KEY || c.anonKey || c.key;
-  const pass = window.STATION_PASSCODE || c.STATION_PASSCODE || c.passcode;
-  if (url && key) return {url, key, pass, from:'config'};
-  try{
-    const s = JSON.parse(localStorage.getItem('lesson_db_conn') || 'null');
-    if (s && s.url && s.key) return {...s, from:'local'};
-  }catch(e){}
-  return null;
-}
-
-function showSetup(){
-  document.getElementById('lockBox').innerHTML = `
-    <h2>連線設定</h2>
-    <div class="hint">找不到 config.js。請到 Supabase 專案的 Settings → API 複製 Project URL 與 anon public key。只會存在這台電腦的瀏覽器。</div>
-    <input id="cUrl" placeholder="Project URL（https://xxxx.supabase.co）">
-    <input id="cKey" placeholder="anon public key">
-    <button id="cSave">儲存並連線</button>`;
-  document.getElementById('cSave').onclick = () => {
-    const url = document.getElementById('cUrl').value.trim();
-    const key = document.getElementById('cKey').value.trim();
-    if (!url || !key) return toast('請填寫兩個欄位');
-    try{ localStorage.setItem('lesson_db_conn', JSON.stringify({url,key})); }catch(e){}
-    start({url,key});
-  };
-}
-
-function showPass(cfg){
-  document.getElementById('lockBox').innerHTML = `
-    <h2>教案資料庫</h2>
-    <input id="pIn" type="password" placeholder="請輸入通行密碼">
-    <button id="pBtn">進入</button>`;
-  const go = () => {
-    if (document.getElementById('pIn').value === String(cfg.pass)) {
-      try{ sessionStorage.setItem('lesson_db_ok','1'); }catch(e){}
-      connect(cfg);
-    } else toast('密碼不正確');
-  };
-  document.getElementById('pBtn').onclick = go;
-  document.getElementById('pIn').onkeydown = e => { if (e.key === 'Enter') go(); };
-  document.getElementById('pIn').focus();
-}
-
-function start(cfg){
-  let ok = false;
-  try{ ok = sessionStorage.getItem('lesson_db_ok') === '1'; }catch(e){}
-  if (cfg.pass && !ok) showPass(cfg); else connect(cfg);
-}
-
-function connect(cfg){
-  sb = supabase.createClient(cfg.url, cfg.key);
-  document.getElementById('lock').style.display = 'none';
+/* ---------- 連線：沿用 config.js 的帳號密碼登入（與其他頁相同） ---------- */
+async function connect(){
+  const fail = m => { document.getElementById('count').textContent = m; toast(m); };
+  if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined')
+    return fail('找不到 config.js，請確認它和本頁放在同一個資料夾');
+  if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請檢查網路後按 Ctrl+F5');
+  try { if (typeof requireLogin === 'function') await requireLogin(); }
+  catch (e) { return fail('登入功能發生錯誤：' + (e.message || e)); }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   loadPlans();
 }
 
@@ -413,10 +363,7 @@ document.getElementById('quickInput').onkeydown = e => { if (e.key === 'Enter') 
 document.getElementById('newBtn').onclick = () => openPlan(null);
 document.getElementById('reloadBtn').onclick = () => loadPlans(current && current.id);
 
-window.addEventListener('load', () => {
-  const cfg = readConfig();
-  if (cfg) start(cfg); else showSetup();
-});
+connect();
 </script>
 </body>
 </html>
