@@ -112,6 +112,39 @@
   .sheet h3{font-size:17px;margin:24px 0 8px;padding-left:8px;border-left:5px solid var(--main)}
   .rv-tip{font-size:14px;color:#444;text-align:center;margin:12px 0 0}
 
+
+  /* ---------- 整體構思 ---------- */
+  body.board .side{display:none}
+  body.board .wrap{grid-template-columns:1fr}
+  body.board #boardBtn{background:var(--main);color:#fff}
+  .btool{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .btool h2{margin:0;font-size:20px}
+  .btool .bsum{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:#333}
+  .btool .lg{display:inline-flex;align-items:center;gap:4px}
+  .btool .lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .btool .right{margin-left:auto;display:flex;gap:8px}
+  .btool .right select,.btool .right input{width:auto}
+  .btip{font-size:15px;margin:8px 0 14px;color:#333}
+  .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
+  .bcard{border:1px solid #c9d6cf;border-radius:10px;background:#fbfcfb;padding:10px 10px 12px}
+  .bhead{display:flex;align-items:center;gap:8px;padding:2px 4px 6px}
+  .bhead b{font-size:17px;color:#1f3d33}
+  .bslot{font-size:13px;padding:0 8px;border-radius:999px;background:#e3ebe6;color:#24443a;font-weight:700}
+  .bn{margin-left:auto;font-size:14px;color:#444;font-weight:600}
+  .sbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:0 4px 8px;background:#eee}
+  .btype{border-top:1px dashed #d7ddd9;padding:8px 4px 6px;border-radius:6px}
+  .btype.over{background:#fff7d6;outline:2px dashed #e0b84f}
+  .btname{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .btname .tn{font-weight:700;font-size:15px;color:#24443a;padding:1px 4px;border-radius:4px;outline:none;cursor:text}
+  .btname .tn:hover{background:#eef3f0}
+  .btname .tn:focus{background:#fffbe8;box-shadow:0 0 0 2px #e0b84f}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{font-size:14px;line-height:1.4;background:#fff;border:1px solid #d4d0c4;border-left:4px solid #999;border-radius:5px;padding:2px 7px;cursor:pointer;user-select:none}
+  .chip:hover{background:#f1f6f3;border-color:#9fb8ac}
+  .chip.dragging{opacity:.45}
+  .chips .none{font-size:14px;color:#555}
+  .bidea,.bnewtype{margin-top:6px;font-size:14px;padding:4px 8px;border-style:dashed;background:transparent}
+  .bnewtype{margin:10px 4px 0;width:calc(100% - 8px)}
   /* ---------- 類別管理 ---------- */
   .catmgr table td{vertical-align:middle}
   .catmgr td.n{width:80px;text-align:center}
@@ -152,6 +185,7 @@
     <button id="quickBtn">存靈感</button>
   </div>
   <button class="ghost" id="newBtn">新增完整教案</button>
+  <button class="ghost" id="boardBtn">整體構思</button>
   <button class="ghost" id="catBtn">管理分類</button>
   <button class="ghost" id="reloadBtn">重新讀取</button>
 </header>
@@ -474,12 +508,13 @@ async function quickSave(){
   inp.value = '';
   plans.unshift(data);
   toast('已存成靈感');
-  renderList();
+  if (boardOn) renderBoard(); else renderList();
 }
 
 // 新增完整教案：先在雲端建立一筆，之後所有修改都即時儲存
 async function newPlan(){
   await flushPlan();
+  if (boardOn) closeBoard();
   const category = filterType();
   const { data, error } = await sb.from('lesson_plans').insert({ title:'新教案', status:'草稿', category }).select().single();
   if (error) return toast('新增失敗：' + error.message);
@@ -852,6 +887,131 @@ async function groupExport(kind, name, act){
   else { document.getElementById('printArea').innerHTML = wrapDoc(body); window.print(); }
 }
 
+/* ================= 整體構思（全部課程一次看清、直接編輯） ================= */
+let boardOn = false, boardStatus = '', dragId = null;
+const ST_COLOR = { '靈感':'#c9a227', '草稿':'#7a8fb0', '定稿':'#3f6b5a', '已執行':'#24443a', '參考資料':'#8a6d9e' };
+
+async function openBoard(){
+  await flushPlan();
+  boardOn = true;
+  current = null;
+  document.body.classList.add('board');
+  document.getElementById('boardBtn').textContent = '回到教案清單';
+  renderBoard();
+}
+function closeBoard(){
+  boardOn = false;
+  document.body.classList.remove('board');
+  document.getElementById('boardBtn').textContent = '整體構思';
+  document.getElementById('editor').innerHTML = '<div class="empty">從左邊選一份教案，或按「新增完整教案」</div>';
+  renderList();
+}
+function renderBoard(){
+  const q = (document.getElementById('bSearch') || {}).value || '';
+  const ql = q.trim().toLowerCase();
+  const show = p => (!boardStatus || p.status === boardStatus) && (!ql || FIELDS.some(([k]) => String(p[k] ?? '').toLowerCase().includes(ql)));
+  const stat = list => STATUSES.map(s => ({ s, n: list.filter(p => p.status === s).length })).filter(x => x.n);
+  const cards = courseNames().map(k => {
+    const types = typesOf(k);
+    const all = plans.filter(p => p.category && types.includes(p.category));
+    const st = stat(all);
+    const bar = all.length ? `<div class="sbar">${st.map(x => `<i style="flex:${x.n};background:${ST_COLOR[x.s]}" title="${x.s} ${x.n}"></i>`).join('')}</div>` : '';
+    const slot = (courses.find(c => c.name === k) || {}).slot || '';
+    return `<section class="bcard">
+      <div class="bhead"><b>${esc(k)}</b><span class="bslot">${esc(slot)}</span><span class="bn">${all.length} 份</span></div>
+      ${bar}
+      ${types.map(t => {
+        const list = plans.filter(p => p.category === t);
+        const vis = list.filter(show);
+        return `<div class="btype" data-type="${esc(t)}">
+          <div class="btname"><span class="tn" contenteditable="plaintext-only" data-old="${esc(t)}" title="點一下可改名">${esc(t)}</span><span class="bn">${list.length}</span></div>
+          <div class="chips">${vis.map(p => `<span class="chip" draggable="true" data-id="${p.id}" style="border-left-color:${ST_COLOR[p.status] || '#999'}" title="${esc(p.status)}｜點一下開啟，拖曳可移到別的類型">${esc(p.title)}</span>`).join('') || (list.length ? '<span class="none">（篩選後沒有）</span>' : '<span class="none">還沒有教案，拖曳或在下方新增</span>')}</div>
+          <input class="bidea" placeholder="＋ 新點子，按 Enter">
+        </div>`;
+      }).join('')}
+      ${k !== NOCOURSE ? `<input class="bnewtype" data-course="${esc(k)}" placeholder="＋ 新增活動類型，按 Enter">` : ''}
+    </section>`;
+  }).join('');
+  const total = plans.length, counts = stat(plans);
+  document.getElementById('editor').innerHTML = `
+    <div class="btool">
+      <h2>整體構思</h2>
+      <span class="bsum">全部 ${total} 份：${counts.map(x => `<span class="lg"><i style="background:${ST_COLOR[x.s]}"></i>${x.s} ${x.n}</span>`).join('')}</span>
+      <div class="right">
+        <select id="bStatus"><option value="">全部狀態</option>${STATUSES.map(s => `<option ${s === boardStatus ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <input id="bSearch" placeholder="找教案" value="${esc(q)}">
+      </div>
+    </div>
+    <p class="btip">一次看全部課程與活動類型：點教案名稱開啟、把教案拖到別的類型就會搬過去、點類型名稱可直接改名、在類型下方輸入新點子按 Enter 就存成「靈感」。所有修改都即時存入雲端。</p>
+    <div class="bgrid">${cards}</div>`;
+  bindBoard();
+}
+function bindBoard(){
+  const ed = document.getElementById('editor');
+  document.getElementById('bStatus').onchange = e => { boardStatus = e.target.value; renderBoard(); };
+  const bs = document.getElementById('bSearch');
+  bs.oninput = () => { clearTimeout(bs._t); bs._t = setTimeout(() => { const pos = bs.selectionStart; renderBoard(); const n = document.getElementById('bSearch'); n.focus(); n.setSelectionRange(pos, pos); }, 300); };
+  ed.querySelectorAll('.chip').forEach(c => {
+    c.onclick = () => { const p = plans.find(x => x.id === +c.dataset.id); closeBoard(); openPlan(p); };
+    c.ondragstart = e => { dragId = +c.dataset.id; e.dataTransfer.setData('text/plain', c.dataset.id); c.classList.add('dragging'); };
+    c.ondragend = () => c.classList.remove('dragging');
+  });
+  ed.querySelectorAll('.btype').forEach(b => {
+    b.ondragover = e => { e.preventDefault(); b.classList.add('over'); };
+    b.ondragleave = () => b.classList.remove('over');
+    b.ondrop = async e => {
+      e.preventDefault(); b.classList.remove('over');
+      const p = plans.find(x => x.id === dragId); dragId = null;
+      const t = b.dataset.type;
+      if (!p || p.category === t) return;
+      const { error } = await sb.from('lesson_plans').update({ category: t }).eq('id', p.id);
+      if (error) return toast('搬移失敗：' + error.message);
+      p.category = t;
+      toast(`已把「${p.title}」移到「${t}」`);
+      renderBoard();
+    };
+  });
+  ed.querySelectorAll('.bidea').forEach(inp => inp.onkeydown = async e => {
+    if (e.key !== 'Enter' || !inp.value.trim()) return;
+    const text = inp.value.trim(), t = inp.closest('.btype').dataset.type;
+    const title = text.length > 30 ? text.slice(0, 30) + '…' : text;
+    const { data, error } = await sb.from('lesson_plans').insert({ title, status:'靈感', category:t, inspiration: text.length > 30 ? text : null }).select().single();
+    if (error) return toast('儲存失敗：' + error.message);
+    plans.unshift(data);
+    toast('已存成靈感');
+    renderBoard();
+    const again = document.querySelector(`.btype[data-type="${CSS.escape(t)}"] .bidea`); if (again) again.focus();
+  });
+  ed.querySelectorAll('.bnewtype').forEach(inp => inp.onkeydown = async e => {
+    if (e.key !== 'Enter' || !inp.value.trim()) return;
+    const name = inp.value.trim();
+    if (allCategories().includes(name)) return toast('已有這個類型');
+    const { error } = await sb.from('lesson_categories').insert({ name, course: inp.dataset.course, sort_order: Math.max(0, ...cats.map(c => c.sort_order || 0)) + 10 });
+    if (error) return toast('新增失敗：' + error.message);
+    await loadCats(); fillCategoryFilter(); renderBoard(); toast('已新增類型');
+  });
+  ed.querySelectorAll('.tn').forEach(el => {
+    el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); el.blur(); } if (e.key === 'Escape'){ el.textContent = el.dataset.old; el.blur(); } };
+    el.onblur = async () => {
+      const old = el.dataset.old, name = el.textContent.trim();
+      if (!name || name === old){ el.textContent = old; return; }
+      if (allCategories().includes(name)){ el.textContent = old; return toast('已有這個類型名稱'); }
+      const c = cats.find(x => x.name === old);
+      if (c){
+        const r = await sb.from('lesson_categories').update({ name }).eq('id', c.id);
+        if (r.error){ el.textContent = old; return toast('改名失敗：' + r.error.message); }
+      } else {
+        const r = await sb.from('lesson_categories').insert({ name, course: '課表外', sort_order: 9000 });
+        if (r.error){ el.textContent = old; return toast('改名失敗：' + r.error.message); }
+      }
+      const r2 = await sb.from('lesson_plans').update({ category: name }).eq('category', old);
+      if (r2.error) return toast('教案類型更新失敗：' + r2.error.message);
+      plans.forEach(p => { if (p.category === old) p.category = name; });
+      await loadCats(); fillCategoryFilter(); renderBoard(); toast('已改名');
+    };
+  });
+}
+
 /* ================= 備忘區（只有一張備忘） ================= */
 async function loadMemo(){
   const { data, error } = await sb.from('lesson_memos').select('*').order('id', { ascending:true });
@@ -909,8 +1069,9 @@ STATUSES.forEach(s => document.getElementById('fStatus').insertAdjacentHTML('bef
 document.getElementById('quickBtn').onclick = quickSave;
 document.getElementById('quickInput').onkeydown = e => { if (e.key === 'Enter') quickSave(); };
 document.getElementById('newBtn').onclick = newPlan;
-document.getElementById('catBtn').onclick = openCatManager;
-document.getElementById('reloadBtn').onclick = async () => { await flushPlan(); await loadCats(); loadPlans(current && current.id); loadMemo(); };
+document.getElementById('catBtn').onclick = async () => { if (boardOn) closeBoard(); openCatManager(); };
+document.getElementById('boardBtn').onclick = () => boardOn ? closeBoard() : openBoard();
+document.getElementById('reloadBtn').onclick = async () => { await flushPlan(); await loadCats(); await loadPlans(current && current.id); loadMemo(); if (boardOn) renderBoard(); };
 document.getElementById('memoHead').onclick = toggleMemo;
 
 connect();
