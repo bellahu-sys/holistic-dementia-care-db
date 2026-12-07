@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="lz-file" content="素材收集.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素材收集</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --line:#dedbd2; --ink:#222; --main:#5b6aa8; --main-dark:#444f82; --main-soft:#eff0f7; --warn:#a4462f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+  .wrap{max-width:1100px;margin:0 auto;padding:14px 16px 40px}
+  h1{font-size:20px;margin:4px 0 10px}
+  input,select,textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid #c9c5ba;border-radius:8px;background:#fff;color:var(--ink);width:100%}
+  textarea{resize:vertical;line-height:1.6}
+  button{font:inherit;font-size:16px;padding:9px 16px;border-radius:8px;border:1px solid var(--main);background:var(--main);color:#fff;cursor:pointer;font-weight:700;white-space:nowrap}
+  button.ghost{background:#fff;color:var(--main-dark)}
+  button.danger{background:#fff;color:var(--warn);border-color:var(--warn)}
+  button.small{font-size:14px;padding:4px 10px}
+  label{font-weight:700;font-size:15px;display:block;margin:10px 0 4px}
+
+  /* 快速保存區 */
+  .save{background:var(--card);border:1px solid #d6d9ea;border-radius:12px;padding:14px 16px;box-shadow:inset 0 4px 0 var(--main)}
+  .save .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .save .big{width:100%;font-size:18px;padding:12px;margin-top:14px}
+  .preview{display:flex;gap:12px;align-items:center;margin-top:10px;min-height:0}
+  .preview img{width:120px;border-radius:6px;flex:none}
+  .preview .pf{font-size:14px;font-weight:700;color:var(--main-dark)}
+  .hint{font-size:15px;color:#333;margin:8px 0 0}
+  .state{font-size:14px;font-weight:700;margin-left:8px}
+
+  /* 清單 */
+  .tools{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 10px;align-items:center}
+  .tools select,.tools input{width:auto;flex:1;min-width:140px}
+  .count{font-size:15px;color:#333;margin-bottom:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+  .card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  .card .thumb{display:block;aspect-ratio:16/9;background:#e9e8f2 center/cover no-repeat;position:relative}
+  .card .thumb span{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px}
+  .card .thumb.noimg{aspect-ratio:auto;height:44px;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;color:var(--main-dark);font-weight:700;font-size:15px;text-decoration:none}
+  .card .body{padding:10px 12px;display:grid;gap:6px}
+  .card .t{font-weight:700;line-height:1.45;word-break:break-word;overflow-wrap:anywhere}
+  .card .t a{color:var(--ink);text-decoration:none}
+  .card .t a:hover{text-decoration:underline}
+  .card .meta{font-size:14px;color:#444}
+  .card select,.card textarea{font-size:15px;padding:6px 8px}
+  .card textarea{min-height:40px;overflow:hidden;resize:none}
+  .card .ops{display:flex;gap:6px;flex-wrap:wrap}
+  .card .done{font-size:14px;color:#2f5f54;font-weight:700}
+  .empty{padding:30px;text-align:center;color:#444;background:#fff;border-radius:10px;border:1px dashed var(--line)}
+  .msg{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900;max-width:90vw}
+  .msg.show{opacity:.95}
+  @media (max-width:640px){
+    .wrap{padding:10px 10px 40px}
+    .save .row{grid-template-columns:1fr}
+    .preview img{width:96px}
+  }
+</style>
+<link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>素材收集</h1>
+
+  <section class="save">
+    <label for="sIn" style="margin-top:0">貼上影片連結（或手機「分享」過來的文字）</label>
+    <textarea id="sIn" rows="2" placeholder="例：https://youtube.com/shorts/xxxx 或整段分享文字"></textarea>
+    <div class="preview" id="pv"></div>
+    <div class="row">
+      <div><label for="sTitle">標題</label><input id="sTitle" placeholder="會自動帶入，也可以自己改"></div>
+      <div><label for="sCat">放到哪個活動類型</label><select id="sCat"></select></div>
+    </div>
+    <label for="sNote">可以用在哪裡（選填）</label>
+    <input id="sNote" placeholder="例：手指操可當暖身、聖誕節帶動唱">
+    <button class="big" id="saveBtn">存進素材庫</button>
+    <p class="hint">手機上可以從 YouTube、Facebook 等 App 按「分享」直接送到這裡（需先把系統加到主畫面，見說明）。</p>
+  </section>
+
+  <div class="tools">
+    <select id="fCat"></select>
+    <select id="fStatus"><option value="">全部狀態</option><option>未整理</option><option>已轉教案</option></select>
+    <input id="fq" placeholder="搜尋標題、備註">
+  </div>
+  <div class="count" id="count">載入中…</div>
+  <div class="grid" id="list"></div>
+</div>
+<div class="msg" id="msg"></div>
+
+<script>
+const TABLE = 'lesson_sources';
+let sb = null, items = [], courses = [], cats = [], noteTimers = {};
+
+/* ---------- 連線 ---------- */
+async function connect(){
+  const fail = m => { document.getElementById('count').textContent = m; toast(m); };
+  if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined') return fail('找不到 config.js');
+  if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請檢查網路後重新整理');
+  try { if (typeof requireLogin === 'function') await requireLogin(); }
+  catch (e) { return fail('登入功能發生錯誤：' + (e.message || e)); }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  await loadCats();
+  await load();
+  takeShared();
+}
+async function loadCats(){
+  const [a, b] = await Promise.all([
+    sb.from('lesson_courses').select('*').order('sort_order').order('id'),
+    sb.from('lesson_categories').select('*').order('sort_order').order('id')
+  ]);
+  courses = a.data || []; cats = b.data || [];
+  const opts = (withCourse, v) => courses.map(k => {
+    const ts = cats.filter(c => c.course === k.name);
+    if (!ts.length) return '';
+    return `<optgroup label="${esc(k.name)}">` + (withCourse ? `<option value="c:${esc(k.name)}">【整堂】${esc(k.name)}</option>` : '')
+      + ts.map(c => `<option value="${withCourse ? 't:' : ''}${esc(c.name)}">${esc(c.name)}</option>`).join('') + '</optgroup>';
+  }).join('');
+  document.getElementById('sCat').innerHTML = '<option value="">（先不分類）</option>' + opts(false);
+  document.getElementById('fCat').innerHTML = '<option value="">全部課程與類型</option><option value="none">未分類</option>' + opts(true);
+}
+const courseOf = t => (cats.find(c => c.name === t) || {}).course || '';
+
+async function load(){
+  const { data, error } = await sb.from(TABLE).select('*').order('created_at', { ascending:false });
+  if (error){
+    document.getElementById('count').textContent = '讀取失敗：' + error.message;
+    if (/relation|does not exist|schema cache/i.test(error.message)) toast('找不到資料表，請先在 Supabase 執行建表 SQL');
+    return;
+  }
+  items = data || [];
+  render();
+}
+
+/* ---------- 連結解析 ---------- */
+function extractUrl(text){
+  const m = String(text || '').match(/https?:\/\/[^\s<>"'）)]+/i);
+  return m ? m[0].replace(/[。，、！？]+$/, '') : '';
+}
+function platformOf(url){
+  const u = url.toLowerCase();
+  if (/youtube\.com|youtu\.be/.test(u)) return /\/shorts\//.test(u) ? 'YouTube 短影音' : 'YouTube';
+  if (/facebook\.com|fb\.watch|fb\.com/.test(u)) return 'Facebook';
+  if (/instagram\.com/.test(u)) return 'Instagram';
+  if (/tiktok\.com/.test(u)) return 'TikTok';
+  if (/line\.me/.test(u)) return 'LINE';
+  return '網頁';
+}
+function ytId(url){
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/i);
+  return m ? m[1] : null;
+}
+function thumbOf(url){ const id = ytId(url); return id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : ''; }
+function titleFromText(text, url){
+  // 分享文字常是「標題 + 連結」，去掉連結後剩下的當標題
+  return String(text || '').replace(url, '').replace(/\s+/g, ' ').replace(/^[\s\-–—:：|｜]+|[\s\-–—:：|｜]+$/g, '').slice(0, 120);
+}
+async function fetchTitle(url){
+  try {
+    const r = await fetch('https://noembed.com/embed?url=' + encodeURIComponent(url));
+    const j = await r.json();
+    return j && j.title ? j.title : '';
+  } catch (e) { return ''; }
+}
+
+let lastUrl = '';
+async function onInput(){
+  const text = document.getElementById('sIn').value;
+  const url = extractUrl(text);
+  const pv = document.getElementById('pv');
+  if (!url){ pv.innerHTML = ''; lastUrl = ''; return; }
+  if (url === lastUrl) return;
+  lastUrl = url;
+  const th = thumbOf(url);
+  pv.innerHTML = (th ? `<img src="${th}" alt="">` : '') + `<div><div class="pf">${esc(platformOf(url))}</div><div style="font-size:14px;word-break:break-all">${esc(url)}</div></div>`;
+  const tEl = document.getElementById('sTitle');
+  const fromText = titleFromText(text, url);
+  if (!tEl.value && fromText) tEl.value = fromText;
+  if (!tEl.value || tEl.dataset.auto === '1'){
+    const t = await fetchTitle(url);
+    if (t && (!tEl.value || tEl.dataset.auto === '1' || tEl.value === fromText)){ tEl.value = t; tEl.dataset.auto = '1'; }
+  }
+  const dup = items.find(x => x.url === url);
+  if (dup) toast('這個連結之前存過了：' + (dup.title || ''));
+}
+
+async function saveNew(){
+  const text = document.getElementById('sIn').value.trim();
+  const url = extractUrl(text);
+  if (!url) return toast('找不到連結，請貼上網址');
+  const title = document.getElementById('sTitle').value.trim() || titleFromText(text, url) || url;
+  const row = { url, title, platform: platformOf(url), category: document.getElementById('sCat').value || null, note: document.getElementById('sNote').value.trim() || null, status:'未整理' };
+  const btn = document.getElementById('saveBtn'); btn.disabled = true; btn.textContent = '儲存中…';
+  const { data, error } = await sb.from(TABLE).insert(row).select().single();
+  btn.disabled = false; btn.textContent = '存進素材庫';
+  if (error) return toast('儲存失敗：' + error.message);
+  items.unshift(data);
+  ['sIn','sTitle','sNote'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('sTitle').dataset.auto = '';
+  document.getElementById('pv').innerHTML = ''; lastUrl = '';
+  toast('已存進素材庫');
+  render();
+}
+
+// 從手機「分享」打開時（網址帶 title / text / url），自動填好
+function takeShared(){
+  const q = new URLSearchParams(location.search);
+  const shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join(' ');
+  if (!shared) return;
+  history.replaceState(null, '', location.pathname);
+  document.getElementById('sIn').value = shared;
+  if (q.get('title')) document.getElementById('sTitle').value = q.get('title');
+  onInput();
+  document.getElementById('sCat').focus();
+  toast('已收到分享的連結，選好類型後按「存進素材庫」');
+}
+
+/* ---------- 清單 ---------- */
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function catSelect(v){
+  return '<option value="">（未分類）</option>' + courses.map(k => {
+    const ts = cats.filter(c => c.course === k.name);
+    return ts.length ? `<optgroup label="${esc(k.name)}">${ts.map(c => `<option ${c.name === v ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : '';
+  }).join('') + (v && !cats.some(c => c.name === v) ? `<option selected>${esc(v)}</option>` : '');
+}
+function render(){
+  const fc = document.getElementById('fCat').value, fs = document.getElementById('fStatus').value, q = document.getElementById('fq').value.trim().toLowerCase();
+  const rows = items.filter(x => {
+    if (fc === 'none' && x.category) return false;
+    if (fc.startsWith('t:') && x.category !== fc.slice(2)) return false;
+    if (fc.startsWith('c:') && courseOf(x.category) !== fc.slice(2)) return false;
+    if (fs && x.status !== fs) return false;
+    return !q || ((x.title || '') + (x.note || '') + (x.url || '')).toLowerCase().includes(q);
+  });
+  document.getElementById('count').textContent = `共 ${rows.length} 則` + (rows.length !== items.length ? `（全部 ${items.length} 則）` : '');
+  document.getElementById('list').innerHTML = rows.map(x => {
+    const th = thumbOf(x.url);
+    return `<div class="card" data-id="${x.id}">
+      <a class="thumb ${th ? '' : 'noimg'}" href="${esc(x.url)}" target="_blank" rel="noopener" style="${th ? `background-image:url('${th}')` : ''}"><span>${esc(x.platform || '網頁')}</span>${th ? '' : '開啟連結 ›'}</a>
+      <div class="body">
+        <div class="t"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a></div>
+        <select data-f="category">${catSelect(x.category)}</select>
+        <textarea data-f="note" rows="1" placeholder="可以用在哪裡…">${esc(x.note)}</textarea>
+        <div class="meta">${x.category ? esc(courseOf(x.category)) + '・' : ''}${new Date(x.created_at).toLocaleDateString('zh-TW')} 存</div>
+        <div class="ops">
+          ${x.plan_id ? `<span class="done">已轉成教案靈感</span>` : `<button class="ghost small" data-act="toPlan">轉成教案靈感</button>`}
+          <button class="ghost small" data-act="copy">複製連結</button>
+          <button class="danger small" data-act="del">刪除</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty">還沒有素材。看到好影片時，貼上連結或從手機分享過來就能存。</div>';
+  document.querySelectorAll('.card textarea').forEach(grow);
+}
+function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+
+async function update(id, patch){
+  const { error } = await sb.from(TABLE).update(patch).eq('id', id);
+  if (error){ toast('儲存失敗：' + error.message); return false; }
+  Object.assign(items.find(x => x.id === id), patch);
+  return true;
+}
+document.getElementById('list').addEventListener('change', async e => {
+  const card = e.target.closest('.card'); if (!card) return;
+  if (e.target.dataset.f === 'category'){ if (await update(+card.dataset.id, { category: e.target.value || null })){ toast('已更新類型'); render(); } }
+});
+document.getElementById('list').addEventListener('input', e => {
+  const card = e.target.closest('.card'); if (!card || e.target.dataset.f !== 'note') return;
+  grow(e.target);
+  const id = +card.dataset.id, v = e.target.value;
+  clearTimeout(noteTimers[id]);
+  noteTimers[id] = setTimeout(() => { delete noteTimers[id]; update(id, { note: v.trim() || null }); }, 1500);
+});
+document.getElementById('list').addEventListener('focusout', e => {
+  const card = e.target.closest && e.target.closest('.card');
+  if (card && noteTimers[+card.dataset.id]){ const id = +card.dataset.id; clearTimeout(noteTimers[id]); delete noteTimers[id]; update(id, { note: e.target.value.trim() || null }); }
+});
+document.getElementById('list').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = +b.closest('.card').dataset.id, x = items.find(i => i.id === id);
+  if (b.dataset.act === 'copy'){
+    try { await navigator.clipboard.writeText(x.url); toast('已複製連結'); } catch (err) { prompt('複製這個連結：', x.url); }
+  }
+  if (b.dataset.act === 'del'){
+    if (!confirm('刪除這則素材？')) return;
+    const { error } = await sb.from(TABLE).delete().eq('id', id);
+    if (error) return toast('刪除失敗：' + error.message);
+    items = items.filter(i => i.id !== id); render(); toast('已刪除');
+  }
+  if (b.dataset.act === 'toPlan'){
+    const row = { title: (x.title || '影片素材').slice(0, 60), status:'靈感', category: x.category || null,
+      inspiration: `【影片素材】${x.platform || ''}\n${x.url}` + (x.note ? `\n${x.note}` : '') };
+    const { data, error } = await sb.from('lesson_plans').insert(row).select().single();
+    if (error) return toast('轉成教案失敗：' + error.message);
+    if (await update(id, { plan_id: data.id, status:'已轉教案' })){ render(); toast('已在教案資料庫建立靈感'); }
+  }
+});
+
+let tt;
+function toast(t){ const m = document.getElementById('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => m.classList.remove('show'), 3000); }
+
+let inTimer;
+document.getElementById('sIn').addEventListener('input', () => { clearTimeout(inTimer); inTimer = setTimeout(onInput, 400); });
+document.getElementById('sTitle').addEventListener('input', e => e.target.dataset.auto = '');
+document.getElementById('saveBtn').onclick = saveNew;
+['fCat','fStatus'].forEach(id => document.getElementById(id).onchange = render);
+document.getElementById('fq').oninput = render;
+window.addEventListener('beforeunload', e => { if (Object.keys(noteTimers).length){ e.preventDefault(); e.returnValue = ''; } });
+
+connect();
+</script>
+</body>
+</html>
