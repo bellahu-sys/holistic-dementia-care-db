@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="lz-file" content="規則說明.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>規則說明</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --line:#dedbd2; --ink:#222; --sub:#444;
+    --main:#6f7438; --main-dark:#53572a; --main-soft:#f1f2e6; --warn:#a4462f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+  header.pagehead{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  header.pagehead h1{font-size:19px;margin:0 6px 0 0;font-weight:700}
+  #saveState{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2ee;color:#2f5f54}
+  #saveState.busy{background:#fff4dd;color:#8a5a00}
+  #saveState.err{background:#fde8e4;color:var(--warn)}
+  .quick{flex:1;display:flex;gap:8px;min-width:320px}
+  .quick input{flex:1}
+  .quick input.cat{flex:none;width:170px}
+  input,select,textarea{font:inherit;font-size:16px;padding:7px 9px;border:1px solid #c9c5ba;border-radius:6px;background:#fff;color:var(--ink);width:100%}
+  textarea{resize:vertical;min-height:44px;line-height:1.6;overflow:hidden}
+  button{font:inherit;font-size:15px;padding:7px 14px;border-radius:6px;border:1px solid var(--main);background:var(--main);color:#fff;cursor:pointer;white-space:nowrap;font-weight:700}
+  button.ghost{background:#fff;color:var(--main-dark)}
+  button.danger{background:#fff;color:var(--warn);border-color:var(--warn)}
+  button.small{padding:3px 10px;font-size:14px}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 20px 0}
+  .toolbar select{width:auto}
+  .toolbar .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .hint{padding:6px 20px 0;font-size:15px;color:#333}
+  .wrap{padding:12px 20px 40px;max-width:1150px}
+  .cat{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:16px;overflow:hidden}
+  .cat h2{margin:0;font-size:18px;padding:10px 14px;background:var(--main-soft);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .cat h2 .n{font-size:14px;font-weight:600;color:#444}
+  .rule{display:grid;grid-template-columns:32px 1fr 180px 150px;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start}
+  .rule:last-child{border-bottom:none}
+  .rule .no{font-weight:700;padding-top:8px;text-align:right}
+  .rule .body{display:grid;gap:6px}
+  .rule .body input.title{font-weight:700}
+  .rule .ops{display:flex;gap:4px;flex-wrap:wrap;padding-top:2px}
+  .rule.draft{background:#fffdf6}
+  .rule .meta{font-size:14px;color:#444}
+  .empty{padding:40px;text-align:center;color:#444}
+  .msg{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900}
+  .msg.show{opacity:.94}
+  #printArea{display:none}
+  @media (max-width:800px){
+    .rule{grid-template-columns:26px 1fr}
+    .rule .st,.rule .ops{grid-column:2}
+    .quick{min-width:0;flex-wrap:wrap}.quick input.cat{width:100%}
+  }
+  /* 列印：給長輩看的大字版 */
+  .pr h1{text-align:center;font-size:28px;margin:0 0 6px}
+  .pr .sub{text-align:center;font-size:18px;margin:0 0 18px}
+  .pr h2{font-size:22px;margin:18px 0 8px;padding:4px 10px;background:#eee;border-left:6px solid #555;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pr ol{margin:0;padding-left:1.6em;font-size:20px;line-height:1.8}
+  .pr li{margin-bottom:8px;page-break-inside:avoid}
+  .pr li b{display:block}
+  .pr li span{display:block;white-space:pre-wrap}
+  @media print{
+    body{background:#fff}
+    header.pagehead,.toolbar,.hint,.wrap,.msg{display:none!important}
+    #printArea{display:block}
+  }
+  @page{size:A4 portrait;margin:15mm}
+</style>
+<link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="pagehead">
+  <h1>規則說明</h1>
+  <span id="saveState">連線中…</span>
+  <div class="quick">
+    <input class="cat" id="qCat" list="catList" placeholder="類別">
+    <input id="qText" placeholder="想到的規則先打下來，按 Enter 存起來（之後再補說明）">
+    <button id="qBtn">存規則</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <label>顯示：</label>
+  <select id="fStatus"><option value="">全部</option><option>草稿</option><option>定稿</option></select>
+  <input id="search" placeholder="搜尋規則" style="width:220px">
+  <div class="right">
+    <button class="ghost" id="printBtn">列印給長輩（只印定稿）</button>
+    <button class="ghost" id="printAllBtn">列印全部（含草稿）</button>
+  </div>
+</div>
+<p class="hint">平時想到的教室規則都記在這裡，先存成「草稿」；確定要用的改成「定稿」。據點開始運作後，可以一次列印成大字版，向長輩與家屬說明。修改後會自動存入雲端。</p>
+
+<datalist id="catList"></datalist>
+<div class="wrap" id="list"><div class="empty">載入中…</div></div>
+<div id="printArea" class="pr"></div>
+<div class="msg" id="msg"></div>
+
+<script>
+const TABLE = 'station_rules';
+const DEFAULT_CATS = ['上課與教室規範','安全與健康','出缺席與請假','用餐與點心','交通與接送','物品與費用','家屬配合','其他'];
+let sb = null, rules = [], timers = {};
+
+/* ---------- 連線（與其他頁相同） ---------- */
+async function connect(){
+  const fail = m => { setState(m, 'err'); document.getElementById('list').innerHTML = `<div class="empty">${esc(m)}</div>`; };
+  if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined') return fail('找不到 config.js');
+  if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請按 Ctrl+F5');
+  try { if (typeof requireLogin === 'function') await requireLogin(); }
+  catch (e) { return fail('登入功能發生錯誤：' + (e.message || e)); }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  load();
+}
+
+async function load(){
+  const { data, error } = await sb.from(TABLE).select('*').order('sort_order', { ascending:true }).order('id', { ascending:true });
+  if (error){
+    setState('讀取失敗', 'err');
+    document.getElementById('list').innerHTML = `<div class="empty">讀取失敗：${esc(error.message)}</div>`;
+    if (/relation|does not exist|schema cache/i.test(error.message)) toast('找不到資料表，請先在 Supabase 執行建表 SQL');
+    return;
+  }
+  rules = data || [];
+  setState('已連線');
+  render();
+}
+
+function cats(){
+  const used = [...new Set(rules.map(r => r.category).filter(Boolean))];
+  return DEFAULT_CATS.concat(used.filter(c => !DEFAULT_CATS.includes(c)));
+}
+
+/* ---------- 新增 ---------- */
+async function quickAdd(){
+  const t = document.getElementById('qText'), c = document.getElementById('qCat');
+  const title = t.value.trim();
+  if (!title) return;
+  const category = c.value.trim() || '其他';
+  const maxSort = Math.max(0, ...rules.filter(r => r.category === category).map(r => r.sort_order || 0));
+  setState('儲存中…', 'busy');
+  const { data, error } = await sb.from(TABLE).insert({ category, title, status:'草稿', sort_order: maxSort + 10 }).select().single();
+  if (error){ setState('儲存失敗', 'err'); return toast('儲存失敗：' + error.message); }
+  rules.push(data);
+  t.value = '';
+  setState('已儲存');
+  toast('已存成草稿');
+  render();
+}
+
+/* ---------- 修改（停止打字 1.5 秒後自動存） ---------- */
+function scheduleSave(id){
+  setState('修改中…', 'busy');
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(() => saveRule(id), 1500);
+}
+async function saveRule(id){
+  delete timers[id];
+  const r = rules.find(x => x.id === id);
+  if (!r) return;
+  setState('儲存中…', 'busy');
+  const { error } = await sb.from(TABLE).update({ category:r.category, title:r.title, content:r.content, status:r.status, sort_order:r.sort_order }).eq('id', id);
+  if (error){ setState('儲存失敗', 'err'); return toast('儲存失敗：' + error.message); }
+  if (!Object.keys(timers).length) setState('已儲存');
+}
+async function flushAll(){ for (const id of Object.keys(timers)){ clearTimeout(timers[id]); await saveRule(+id); } }
+
+async function delRule(id){
+  const r = rules.find(x => x.id === id);
+  if (!confirm('刪除規則「' + (r.title || '') + '」？')) return;
+  clearTimeout(timers[id]); delete timers[id];
+  const { error } = await sb.from(TABLE).delete().eq('id', id);
+  if (error) return toast('刪除失敗：' + error.message);
+  rules = rules.filter(x => x.id !== id);
+  render(); toast('已刪除');
+}
+
+async function move(id, d){
+  const r = rules.find(x => x.id === id);
+  const list = rules.filter(x => x.category === r.category).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id);
+  const i = list.indexOf(r), j = i + d;
+  if (j < 0 || j >= list.length) return;
+  list.splice(i, 1); list.splice(j, 0, r);
+  list.forEach((x, k) => x.sort_order = (k + 1) * 10);
+  render();
+  setState('儲存中…', 'busy');
+  for (const x of list){
+    const { error } = await sb.from(TABLE).update({ sort_order:x.sort_order }).eq('id', x.id);
+    if (error){ setState('儲存失敗', 'err'); return toast('排序儲存失敗：' + error.message); }
+  }
+  setState('已儲存');
+}
+
+/* ---------- 畫面 ---------- */
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+
+function render(){
+  document.getElementById('catList').innerHTML = cats().map(c => `<option value="${esc(c)}">`).join('');
+  const fs = document.getElementById('fStatus').value;
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const shown = rules.filter(r => (!fs || r.status === fs) && (!q || ((r.title || '') + (r.content || '') + (r.category || '')).toLowerCase().includes(q)));
+  const box = document.getElementById('list');
+  if (!rules.length){ box.innerHTML = '<div class="empty">還沒有規則。在上方輸入框打下想到的規則，按 Enter 就會存起來。</div>'; return; }
+  const html = cats().map(c => {
+    const list = shown.filter(r => r.category === c).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id);
+    if (!list.length) return '';
+    const done = list.filter(r => r.status === '定稿').length;
+    return `<div class="cat"><h2><span>${esc(c)}</span><span class="n">${list.length} 條（定稿 ${done}）</span></h2>` +
+      list.map((r, i) => `
+      <div class="rule ${r.status === '草稿' ? 'draft' : ''}" data-id="${r.id}">
+        <div class="no">${i + 1}.</div>
+        <div class="body">
+          <input class="title" data-f="title" value="${esc(r.title)}" placeholder="規則（一句話）">
+          <textarea data-f="content" rows="1" placeholder="補充說明（為什麼、怎麼做、例外情況）">${esc(r.content)}</textarea>
+        </div>
+        <div class="st">
+          <select data-f="status"><option ${r.status === '草稿' ? 'selected' : ''}>草稿</option><option ${r.status === '定稿' ? 'selected' : ''}>定稿</option></select>
+          <input data-f="category" list="catList" value="${esc(r.category)}" title="類別" style="margin-top:6px">
+        </div>
+        <div class="ops">
+          <button class="ghost small" onclick="move(${r.id},-1)" title="上移">↑</button>
+          <button class="ghost small" onclick="move(${r.id},1)" title="下移">↓</button>
+          <button class="danger small" onclick="delRule(${r.id})">刪除</button>
+        </div>
+      </div>`).join('') + '</div>';
+  }).join('');
+  box.innerHTML = html || '<div class="empty">沒有符合的規則</div>';
+  box.querySelectorAll('textarea').forEach(grow);
+}
+
+document.getElementById('list').addEventListener('input', e => {
+  const t = e.target, row = t.closest('.rule');
+  if (!row || !t.dataset.f) return;
+  const r = rules.find(x => x.id === +row.dataset.id);
+  if (t.tagName === 'TEXTAREA') grow(t);
+  r[t.dataset.f] = t.value;
+  if (t.dataset.f === 'status') row.classList.toggle('draft', t.value === '草稿');
+  scheduleSave(r.id);
+});
+// 類別改完（離開欄位）才重新分組，避免打字中畫面跳動
+document.getElementById('list').addEventListener('change', e => {
+  if (e.target.dataset.f === 'category'){
+    const r = rules.find(x => x.id === +e.target.closest('.rule').dataset.id);
+    r.category = e.target.value.trim() || '其他';
+    r.sort_order = Math.max(0, ...rules.filter(x => x.category === r.category && x.id !== r.id).map(x => x.sort_order || 0)) + 10;
+    scheduleSave(r.id); render();
+  }
+});
+
+/* ---------- 列印（大字版） ---------- */
+async function printRules(onlyFinal){
+  await flushAll();
+  const list = rules.filter(r => !onlyFinal || r.status === '定稿');
+  if (!list.length) return toast(onlyFinal ? '還沒有「定稿」的規則' : '還沒有規則');
+  let n = 0;
+  const body = cats().map(c => {
+    const rs = list.filter(r => r.category === c).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id);
+    if (!rs.length) return '';
+    return `<h2>${esc(c)}</h2><ol start="${n + 1}">` + rs.map(r => { n++; return `<li><b>${esc(r.title)}</b>${r.content ? `<span>${esc(r.content)}</span>` : ''}</li>`; }).join('') + '</ol>';
+  }).join('');
+  const brand = (window.LZ_REGISTRY && LZ_REGISTRY.site && LZ_REGISTRY.site.brand || '').split('｜')[0].trim();
+  document.getElementById('printArea').innerHTML = `<h1>上課規則說明</h1><p class="sub">${esc(brand)}${onlyFinal ? '' : '（含草稿）'}</p>` + body;
+  window.print();
+}
+
+function setState(t, cls){ const s = document.getElementById('saveState'); s.textContent = t; s.className = cls || ''; }
+let tt;
+function toast(t){ const m = document.getElementById('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => m.classList.remove('show'), 2600); }
+
+window.addEventListener('beforeunload', e => { if (Object.keys(timers).length){ flushAll(); e.preventDefault(); e.returnValue = ''; } });
+document.getElementById('qBtn').onclick = quickAdd;
+document.getElementById('qText').onkeydown = e => { if (e.key === 'Enter') quickAdd(); };
+document.getElementById('fStatus').onchange = render;
+document.getElementById('search').oninput = render;
+document.getElementById('printBtn').onclick = () => printRules(true);
+document.getElementById('printAllBtn').onclick = () => printRules(false);
+
+connect();
+</script>
+</body>
+</html>

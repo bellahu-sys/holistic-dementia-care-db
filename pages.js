@@ -39,6 +39,7 @@ window.LZ_REGISTRY = {
   colors: {
     case:    { main: '#3f7d6e', dark: '#2f5f54', bg: '#eef5f2', border: '#d3e4dd', badgeBg: '#e3efea', badgeText: '#2f5f54', hotBg: '#f4f9f7', hotBorder: '#a9cbbf', tint: '#ffffff' },
     service: { main: '#b7793a', dark: '#8a5a2a', bg: '#f8f1e7', border: '#ead9c2', badgeBg: '#f3e6d4', badgeText: '#8a5a2a', hotBg: '#fbf6ef', hotBorder: '#d9b88f', tint: '#ffffff' },
+    admin:   { main: '#6f7438', dark: '#53572a', bg: '#f3f4ea', border: '#dcdec8', badgeBg: '#e9ebd9', badgeText: '#53572a', hotBg: '#f8f9f1', hotBorder: '#b9bd8e', tint: '#ffffff' },
     course:  { main: '#5b6aa8', dark: '#444f82', bg: '#eff0f7', border: '#d6d9ea', badgeBg: '#e4e6f2', badgeText: '#444f82', hotBg: '#f5f6fb', hotBorder: '#aab1d4', tint: '#ffffff' },
     staff:   { main: '#4a86a8', dark: '#366581', bg: '#edf4f8', border: '#d1e2ec', badgeBg: '#e1edf4', badgeText: '#366581', hotBg: '#f4f8fb', hotBorder: '#a3c4d7', tint: '#ffffff' },
     fund:    { main: '#a8556a', dark: '#824052', bg: '#f8eef1', border: '#ead4da', badgeBg: '#f2e2e7', badgeText: '#824052', hotBg: '#fbf5f7', hotBorder: '#d4a5b2', tint: '#ffffff' },
@@ -66,6 +67,7 @@ window.LZ_REGISTRY = {
     lessons:  { file: '教案資料庫.html', desc: '隨手記活動靈感、撰寫完整教案（目標、材料、流程、分級調整、安全注意），可搜尋與依類別篩選、列印教案，並記錄每次執行的長輩反應與改進。', badge: '教案・靈感速記' },
     groupPlan:   { file: '團體活動設計.html', desc: '依社工團體工作格式設計團體：團體概述與運作特質、各次團體目標、每次的活動流程與時間，可多份設計、複製、自動核對時間，列印成範本格式，即時存入雲端。', badge: '團體設計・雲端即時儲存' },
     groupDesign: { file: '團體活動設計範本.html', desc: '固定保留的團體工作設計參考範本（身心障礙兒少表意參與團體），只供參考與列印，可一鍵帶入「團體活動設計」當作起點。', badge: '參考範本・不可修改' },
+    rules:    { file: '規則說明.html', desc: '平時想到的教室規則與上課規範隨手記下，分類、排序、標記草稿或定稿；據點開始運作後一次列印成大字版，向長輩與家屬說明。即時存入雲端。', badge: '規則記錄・大字列印' },
     handover: { file: '交接打包.html', desc: '一鍵把目前所有頁面與資料打包成「本機版」壓縮檔，交給接手的人在自己電腦使用，不需要 Supabase、GitHub 帳號。', badge: '交接用・本機版' },
   },
 
@@ -84,6 +86,13 @@ window.LZ_REGISTRY = {
       key: 'service', title: '二、服務與評估記錄', short: '服務與評估記錄', tag: '琥珀橘專區',
       plan: '每日服務與出席、電話問安、健康管理、前後測評估、安全看視與事件記錄。',
       tabs: [ { key: 'main', title: '', items: [] } ]
+    },
+    {
+      key: 'admin', title: '二、行政與記錄', short: '行政與記錄', tag: '橄欖綠專區',
+      plan: '據點規則、行政事項與各類記錄。',
+      tabs: [ { key: 'main', title: '', items: [
+        'rules',
+      ] } ]
     },
     {
       key: 'course', title: '三、課程與活動', short: '課程與活動', tag: '靛紫藍專區',
@@ -133,6 +142,7 @@ window.LZ_REGISTRY = {
   /* ===== 四、第二列「快速切換」分組（還沒有頁面的區塊不必列） ===== */
   quick: [
     { key: 'case', title: '個案與照顧者', from: ['case'] },
+    { key: 'admin', title: '行政與記錄', from: ['admin'] },
     { key: 'course', title: '課程與活動', from: ['course'] },
     { key: 'fund', title: '經費與核銷', from: ['fund'] },
     { key: 'share', title: '分享連結', from: ['share'] },
