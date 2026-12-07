@@ -9,22 +9,41 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
-    --bg:#f6f5f1; --card:#fff; --line:#dedbd2; --ink:#2b2a27; --sub:#6d6a62;
-    --main:#3f6b5a; --main-soft:#e6efe9; --warn:#a4462f;
+    --bg:#f6f5f1; --card:#fff; --line:#dedbd2; --ink:#2b2a27; --sub:#444;
+    --main:#3f6b5a; --main-soft:#e6efe9; --warn:#a4462f; --memo:#b58a1e; --memo-soft:#fbf5e3;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
-  header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   header h1{font-size:19px;margin:0;font-weight:700}
   header .quick{flex:1;display:flex;gap:8px;min-width:280px}
   header .quick input{flex:1}
-  input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+  input,select,textarea{font:inherit;font-size:15px;padding:7px 9px;border:1px solid #cfcabd;border-radius:6px;background:#fff;color:var(--ink);width:100%}
   textarea{resize:vertical;min-height:70px;line-height:1.6}
-  button{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--main);background:var(--main);color:#fff;cursor:pointer;white-space:nowrap}
+  button{font:inherit;font-size:15px;padding:7px 14px;border-radius:6px;border:1px solid var(--main);background:var(--main);color:#fff;cursor:pointer;white-space:nowrap;font-weight:700}
   button.ghost{background:#fff;color:var(--main)}
   button.danger{background:#fff;color:var(--warn);border-color:var(--warn)}
+  button.small{padding:3px 10px;font-size:14px}
   button:disabled{opacity:.5;cursor:default}
-  .wrap{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px 20px;align-items:start}
+
+  /* ---------- 備忘區 ---------- */
+  .memo{margin:14px 20px 0;background:var(--card);border:1px solid #e3d6ad;border-radius:8px;box-shadow:inset 4px 0 0 var(--memo)}
+  .memo-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px 10px 18px}
+  .memo-head b{font-size:17px;color:#6b5210;cursor:pointer;white-space:nowrap}
+  .memo-head .cnt{font-size:14px;color:#444}
+  .memo-head .add{flex:1;min-width:240px;display:flex;gap:8px}
+  .memo-head select{width:auto}
+  .memo-list{max-height:270px;overflow:auto;border-top:1px solid #efe5c6;padding:4px 14px 8px 18px}
+  .memo-list.hide{display:none}
+  .mi{display:grid;grid-template-columns:26px 1fr 92px 60px;gap:8px;align-items:start;padding:6px 0;border-bottom:1px dashed #eee3c4}
+  .mi:last-child{border-bottom:none}
+  .mi input[type=checkbox]{width:20px;height:20px;margin-top:8px}
+  .mi textarea{min-height:38px;overflow:hidden;resize:none;background:var(--memo-soft);border-color:#eadcae}
+  .mi.done textarea{text-decoration:line-through;color:#666;background:#f6f6f3}
+  .mi .d{font-size:14px;color:#444;padding-top:8px}
+  .memo-empty{padding:10px 0;color:#444;font-size:15px}
+
+  .wrap{display:grid;grid-template-columns:330px 1fr;gap:16px;padding:14px 20px;align-items:start}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:8px}
   .side{position:sticky;top:calc(var(--lz-nav-h,90px) + 12px);max-height:calc(100vh - var(--lz-nav-h,90px) - 30px);display:flex;flex-direction:column}
   .side .filters{padding:12px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
@@ -32,50 +51,93 @@
   .list{overflow:auto;flex:1}
   .item{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
   .item:hover{background:#faf9f6}
-  .item.active{background:var(--main-soft)}
-  .item .t{font-weight:600}
+  .item.active{background:var(--main-soft);box-shadow:inset 4px 0 0 var(--main)}
+  .item .t{font-weight:700}
   .item .m{font-size:14px;color:#444;margin-top:3px}
-  .grp{padding:8px 12px;background:#f1efe9;border-bottom:1px solid var(--line);font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1}
+  .grp{padding:7px 10px 7px 12px;background:#f1efe9;border-bottom:1px solid var(--line);font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px;position:sticky;top:0;z-index:1}
   .grp:hover{background:#e9e6dd}
-  .grp .n{font-size:14px;color:#444;font-weight:600}
   .grp .arrow{display:inline-block;width:1.2em}
-  .badge{display:inline-block;font-size:13px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--sub);margin-right:4px}
-  .badge.s-靈感{border-color:#c9a227;color:#8a6d0b}
+  .grp .gops{display:flex;gap:4px;align-items:center;flex:none}
+  .grp .n{font-size:14px;color:#444;font-weight:600;margin-right:2px}
+  .grp .mini{padding:1px 7px;font-size:13px;background:#fff;color:var(--main);border-color:#b9cbc2}
+  .badge{display:inline-block;font-size:13px;padding:1px 7px;border-radius:10px;border:1px solid #bbb;color:#444;margin-right:4px}
+  .badge.s-靈感{border-color:#c9a227;color:#7a5f08}
   .badge.s-草稿{border-color:#7a8fb0;color:#3f5680}
   .badge.s-定稿{border-color:var(--main);color:var(--main)}
   .badge.s-已執行{background:var(--main);color:#fff;border-color:var(--main)}
   .badge.s-參考資料{border-color:#8a6d9e;color:#5f4a70}
-  .count{padding:8px 12px;font-size:14px;color:#444;display:flex;justify-content:space-between;gap:8px}
-  .count a{color:var(--main);cursor:pointer;white-space:nowrap}
+  .count{padding:8px 12px;font-size:14px;color:#444;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .count a{color:var(--main);cursor:pointer;white-space:nowrap;font-weight:600}
   .editor{padding:18px 20px}
-  .editor h2{margin:0 0 14px;font-size:17px}
+  .editor h2{margin:0 0 14px;font-size:18px}
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .f{display:flex;flex-direction:column;gap:4px}
-  .f label{font-size:14px;color:var(--ink);font-weight:700}
+  .f label{font-size:15px;color:var(--ink);font-weight:700}
   .span2{grid-column:span 2}.span4{grid-column:span 4}
   .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
   .actions .right{margin-left:auto;display:flex;gap:8px}
   .records{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
-  .records h3{font-size:16px;margin:0 0 10px}
-  table{width:100%;border-collapse:collapse;font-size:14px}
+  .records h3{font-size:17px;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:15px}
   th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-  th{background:#f1efe9;font-weight:600}
-  .rec-form{display:grid;grid-template-columns:140px 90px 1fr;gap:8px;margin-top:10px}
+  th{background:#f1efe9;font-weight:700}
+  .rec-form{display:grid;grid-template-columns:150px 90px 1fr;gap:8px;margin-top:10px}
   .rec-form .full{grid-column:span 3}
-  .empty{padding:40px;text-align:center;color:var(--sub)}
-  .msg{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
-  .msg.show{opacity:.92}
+  .empty{padding:40px;text-align:center;color:#444}
+  .msg{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900}
+  .msg.show{opacity:.94}
   #printArea{display:none}
-  @media (max-width:900px){.wrap{grid-template-columns:1fr}.side{position:static;max-height:none}.grid{grid-template-columns:1fr 1fr}.span4{grid-column:span 2}}
+
+  /* ---------- 模式切換列 ---------- */
+  .modebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .seg{display:inline-flex;border:1px solid var(--main);border-radius:8px;overflow:hidden}
+  .seg button{border:none;border-radius:0;background:#fff;color:var(--main);font-weight:700;padding:7px 16px}
+  .seg button.on{background:var(--main);color:#fff}
+  .modebar .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .rvstate{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2ee;color:#2f5f54}
+  .rvstate:empty{display:none}
+  .rvstate.busy{background:#fff4dd;color:#8a5a00}
+  .rvstate.err{background:#fde8e4;color:var(--warn)}
+
+  /* ---------- 檢閱模式：文件式表格 ---------- */
+  .sheet{max-width:920px;margin:0 auto;background:#fff;border:1px solid #d8d3c6;border-radius:10px;padding:28px 34px 32px;box-shadow:0 2px 10px rgba(60,50,30,.06)}
+  .sheet .doc-title{font-size:24px;font-weight:700;text-align:center;margin:0 0 6px;padding:6px 10px;border-radius:6px;outline:none;white-space:pre-wrap}
+  .sheet .meta{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;align-items:center;padding-bottom:14px;margin-bottom:18px;border-bottom:3px double var(--main);font-size:15px}
+  .sheet .meta label{font-weight:700;color:#333;display:flex;gap:6px;align-items:center}
+  .sheet .meta select{width:auto;padding:4px 8px}
+  .sheet .meta .upd{color:#444}
+  table.rv{width:100%;border-collapse:collapse;font-size:16px;table-layout:fixed}
+  table.rv th{width:128px;background:var(--main-soft);color:#24443a;font-weight:700;text-align:left;vertical-align:top;padding:9px 12px;border:1px solid #c9d6cf;font-size:15px}
+  table.rv td{padding:0;border:1px solid #c9d6cf;vertical-align:top}
+  .cell{min-height:1.75em;padding:9px 12px;white-space:pre-wrap;word-break:break-word;line-height:1.8;outline:none;cursor:text}
+  .cell:hover{background:#fbfaf5}
+  .cell:focus,.doc-title:focus{background:#fffbe8;box-shadow:inset 0 0 0 2px #e0b84f}
+  .cell:empty::before,.doc-title:empty::before{content:attr(data-ph);color:#8a877f}
+  .cell.tall{min-height:7em}
+  .sheet h3{font-size:17px;margin:24px 0 8px;padding-left:8px;border-left:5px solid var(--main)}
+  .rv-tip{font-size:14px;color:#444;text-align:center;margin:12px 0 0}
+
+  /* ---------- 類別管理 ---------- */
+  .catmgr table td{vertical-align:middle}
+  .catmgr td.n{width:80px;text-align:center}
+  .catmgr td.ops{width:340px}
+  .catmgr .ops{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .catmgr .ops select{width:auto;max-width:150px;padding:3px 6px}
+  .catmgr .addrow{display:flex;gap:8px;margin-top:12px;max-width:520px}
+
+  @media (max-width:900px){
+    .sheet{padding:16px 12px}table.rv th{width:88px}
+    .wrap{grid-template-columns:1fr;padding:10px}.side{position:static;max-height:none}
+    .grid{grid-template-columns:1fr 1fr}.span4{grid-column:span 2}
+    .memo{margin:10px 10px 0}.mi{grid-template-columns:26px 1fr 50px}.mi .d{display:none}
+  }
   @media print{
     body{background:#fff}
-    header,.wrap,.msg{display:none!important}
-    #printArea{display:block;font-size:14px;line-height:1.7}
-    #printArea h1{font-size:20px;text-align:center;margin:0 0 10px}
-    #printArea table{font-size:14px}
-    #printArea th{width:110px;white-space:nowrap}
-    #printArea td{white-space:pre-wrap}
+    header,.wrap,.msg,.memo{display:none!important}
+    #printArea{display:block}
+    #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
+  @page{size:A4 portrait;margin:15mm}
 </style>
 <link rel="stylesheet" href="readable.css">
 <script src="pages.js"></script>
@@ -90,8 +152,23 @@
     <button id="quickBtn">存靈感</button>
   </div>
   <button class="ghost" id="newBtn">新增完整教案</button>
+  <button class="ghost" id="catBtn">管理類別</button>
   <button class="ghost" id="reloadBtn">重新讀取</button>
 </header>
+
+<!-- 備忘區：記錄教案設計的構思與想做的事 -->
+<section class="memo">
+  <div class="memo-head">
+    <b id="memoToggle" title="點此收合／展開">▾ 教案設計備忘</b>
+    <span class="cnt" id="memoCnt"></span>
+    <div class="add">
+      <input id="memoInput" placeholder="記下構思或想做的事，按 Enter 存起來">
+      <button id="memoBtn">記下</button>
+    </div>
+    <select id="memoFilter"><option value="open">只看未完成</option><option value="all">全部（含已完成）</option></select>
+  </div>
+  <div class="memo-list" id="memoList"><div class="memo-empty">載入中…</div></div>
+</section>
 
 <div class="wrap">
   <aside class="panel side">
@@ -115,16 +192,7 @@
 <div class="msg" id="msg"></div>
 
 <script>
-const STATUSES   = ['靈感','草稿','定稿','已執行','參考資料'];
-// 類別：依 OneNote「據點教案」筆記整理（2026-12）；舊資料若有不在清單內的類別，會自動附加在最後
-const CATEGORIES = ['課程規劃與教室經營','體能與團康遊戲','健康操與運動','腦力鍛鍊','增強記憶','桌遊',
-  '歌曲歡唱與音樂輔療','手功能與手作','藝術創作與繪圖','園藝與芳香療法','懷舊與說故事',
-  '表演與舞蹈','美食烹飪','長輩當講師','科技與AI','創意產品設計','靈性與心理','情境思考題'];
-function allCategories(){
-  const extra = [...new Set(plans.map(p => p.category).filter(c => c && !CATEGORIES.includes(c)))];
-  return CATEGORIES.concat(extra);
-}
-const openGroups = new Set();   // 清單中展開的類別（只存在畫面上，不暫存）
+const STATUSES = ['靈感','草稿','定稿','已執行','參考資料'];
 const FIELDS = [
   ['title','教案名稱','text','span2'],
   ['status','狀態','status',''],
@@ -142,9 +210,14 @@ const FIELDS = [
   ['tags','標籤（用頓號分隔）','text','span2']
 ];
 
-let sb = null, plans = [], current = null, records = [];
+let sb = null, plans = [], cats = [], memos = [], current = null, records = [];
+let viewMode = 'review';          // 開啟教案時預設「檢閱模式」（畫面狀態，不暫存）
+let saveTimer = null;             // 教案自動儲存計時
+const memoTimers = {};            // 備忘自動儲存計時
+const openGroups = new Set();     // 清單中展開的類別
+let memoOpen = true;
 
-/* ---------- 連線：沿用 config.js 的帳號密碼登入（與其他頁相同） ---------- */
+/* ================= 連線 ================= */
 async function connect(){
   const fail = m => { document.getElementById('count').textContent = m; toast(m); };
   if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined')
@@ -153,17 +226,126 @@ async function connect(){
   try { if (typeof requireLogin === 'function') await requireLogin(); }
   catch (e) { return fail('登入功能發生錯誤：' + (e.message || e)); }
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  await loadCats();
   loadPlans();
+  loadMemos();
 }
 
-/* ---------- 資料讀寫 ---------- */
+/* ================= 類別 ================= */
+async function loadCats(){
+  const { data, error } = await sb.from('lesson_categories').select('*').order('sort_order').order('id');
+  if (error){
+    toast('類別讀取失敗：' + error.message + (/relation|does not exist|schema cache/i.test(error.message) ? '（請先執行建表 SQL）' : ''));
+    cats = [];
+    return;
+  }
+  cats = data || [];
+}
+function allCategories(){
+  const names = cats.map(c => c.name);
+  const extra = [...new Set(plans.map(p => p.category).filter(c => c && !names.includes(c)))];
+  return names.concat(extra);
+}
+function fillCategoryFilter(){
+  const sel = document.getElementById('fCategory'), v = sel.value;
+  sel.innerHTML = '<option value="">全部類別</option>' + allCategories().map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('');
+}
+
+async function openCatManager(){
+  await flushPlan();
+  current = null;
+  renderList();
+  const counts = name => plans.filter(p => p.category === name).length;
+  const others = name => allCategories().filter(c => c !== name);
+  const rows = cats.map((c, i) => `<tr data-id="${c.id}">
+      <td><input class="cname" value="${esc(c.name)}" data-old="${esc(c.name)}"></td>
+      <td class="n">${counts(c.name)} 筆</td>
+      <td class="ops">
+        <button class="ghost small" onclick="moveCat(${c.id},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="ghost small" onclick="moveCat(${c.id},1)" ${i === cats.length - 1 ? 'disabled' : ''}>↓</button>
+        ${counts(c.name)
+          ? `<select class="moveTo"><option value="">刪除前先移到…</option>${others(c.name).map(o => `<option>${esc(o)}</option>`).join('')}</select><button class="danger small" onclick="delCat(${c.id})">刪除</button>`
+          : `<button class="danger small" onclick="delCat(${c.id})">刪除</button>`}
+      </td></tr>`).join('');
+  const orphan = allCategories().filter(n => !cats.some(c => c.name === n));
+  document.getElementById('editor').innerHTML = `
+    <div class="catmgr">
+      <h2>管理類別</h2>
+      <p style="margin:0 0 12px;font-size:15px">修改名稱後離開欄位就會存檔，該類別的教案會一起改名；用 ↑↓ 調整左側清單的順序。有教案的類別要先選擇移到哪個類別，才能刪除。</p>
+      <table><tr><th>類別名稱</th><th style="text-align:center">教案數</th><th>排序／刪除</th></tr>${rows}</table>
+      ${orphan.length ? `<p style="font-size:15px;margin:10px 0 0">另有教案使用未登錄的類別：${orphan.map(esc).join('、')}。<button class="ghost small" onclick="registerOrphans()">加入類別清單</button></p>` : ''}
+      <div class="addrow"><input id="newCat" placeholder="新類別名稱"><button id="addCatBtn">新增類別</button></div>
+    </div>`;
+  document.querySelectorAll('.cname').forEach(el => el.addEventListener('change', () => renameCat(+el.closest('tr').dataset.id, el)));
+  document.getElementById('addCatBtn').onclick = addCat;
+  document.getElementById('newCat').onkeydown = e => { if (e.key === 'Enter') addCat(); };
+}
+async function addCat(){
+  const el = document.getElementById('newCat'), name = el.value.trim();
+  if (!name) return;
+  if (allCategories().includes(name)) return toast('已有這個類別');
+  const sort = Math.max(0, ...cats.map(c => c.sort_order || 0)) + 10;
+  const { error } = await sb.from('lesson_categories').insert({ name, sort_order: sort });
+  if (error) return toast('新增失敗：' + error.message);
+  await loadCats(); fillCategoryFilter(); renderList(); openCatManager();
+  toast('已新增類別');
+}
+async function registerOrphans(){
+  const orphan = allCategories().filter(n => !cats.some(c => c.name === n));
+  let sort = Math.max(0, ...cats.map(c => c.sort_order || 0));
+  const { error } = await sb.from('lesson_categories').insert(orphan.map(name => ({ name, sort_order: sort += 10 })));
+  if (error) return toast('加入失敗：' + error.message);
+  await loadCats(); openCatManager();
+}
+async function renameCat(id, el){
+  const old = el.dataset.old, name = el.value.trim();
+  if (!name || name === old){ el.value = old; return; }
+  const me = cats.find(c => c.id === id);
+  if (me && me.name === name) return;
+  if (allCategories().includes(name)){ el.value = old; return toast('已有這個類別名稱'); }
+  let r = await sb.from('lesson_categories').update({ name }).eq('id', id);
+  if (r.error){ el.value = old; return toast('改名失敗：' + r.error.message); }
+  r = await sb.from('lesson_plans').update({ category: name }).eq('category', old);
+  if (r.error) return toast('教案類別更新失敗：' + r.error.message);
+  plans.forEach(p => { if (p.category === old) p.category = name; });
+  if (openGroups.delete(old)) openGroups.add(name);
+  await loadCats(); fillCategoryFilter(); renderList(); openCatManager();
+  toast('已改名，並更新該類別的教案');
+}
+async function moveCat(id, d){
+  const i = cats.findIndex(c => c.id === id), j = i + d;
+  if (j < 0 || j >= cats.length) return;
+  [cats[i], cats[j]] = [cats[j], cats[i]];
+  for (let k = 0; k < cats.length; k++){
+    cats[k].sort_order = (k + 1) * 10;
+    const { error } = await sb.from('lesson_categories').update({ sort_order: cats[k].sort_order }).eq('id', cats[k].id);
+    if (error) return toast('排序儲存失敗：' + error.message);
+  }
+  fillCategoryFilter(); renderList(); openCatManager();
+}
+async function delCat(id){
+  const c = cats.find(x => x.id === id);
+  const n = plans.filter(p => p.category === c.name).length;
+  if (n){
+    const to = document.querySelector(`tr[data-id="${id}"] .moveTo`).value;
+    if (!to) return toast('請先選擇這 ' + n + ' 筆教案要移到哪個類別');
+    if (!confirm(`把「${c.name}」的 ${n} 筆教案移到「${to}」，再刪除這個類別？`)) return;
+    const r = await sb.from('lesson_plans').update({ category: to }).eq('category', c.name);
+    if (r.error) return toast('移動教案失敗：' + r.error.message);
+    plans.forEach(p => { if (p.category === c.name) p.category = to; });
+  } else if (!confirm(`刪除類別「${c.name}」？`)) return;
+  const { error } = await sb.from('lesson_categories').delete().eq('id', id);
+  if (error) return toast('刪除失敗：' + error.message);
+  await loadCats(); fillCategoryFilter(); renderList(); openCatManager();
+  toast('已刪除類別');
+}
+
+/* ================= 教案讀取與新增 ================= */
 async function loadPlans(keepId){
   document.getElementById('count').textContent = '載入中…';
-  const { data, error } = await sb.from('lesson_plans').select('*').order('updated_at', {ascending:false});
+  const { data, error } = await sb.from('lesson_plans').select('*').order('updated_at', { ascending:false });
   if (error){
     document.getElementById('count').textContent = '讀取失敗：' + error.message;
-    if (/relation|does not exist|schema cache/i.test(error.message))
-      toast('找不到資料表，請先在 Supabase 執行「教案資料庫_建表.sql」');
     return;
   }
   plans = data || [];
@@ -176,73 +358,101 @@ async function quickSave(){
   const inp = document.getElementById('quickInput');
   const text = inp.value.trim();
   if (!text) return;
-  const title = text.length > 30 ? text.slice(0,30) + '…' : text;
-  const { data, error } = await sb.from('lesson_plans')
-    .insert({ title, status:'靈感', inspiration:text }).select().single();
+  const title = text.length > 30 ? text.slice(0, 30) + '…' : text;
+  const category = document.getElementById('fCategory').value || null;
+  const { data, error } = await sb.from('lesson_plans').insert({ title, status:'靈感', inspiration:text, category }).select().single();
   if (error) return toast('儲存失敗：' + error.message);
   inp.value = '';
+  plans.unshift(data);
   toast('已存成靈感');
-  await loadPlans(data.id);
+  renderList();
 }
 
-async function savePlan(){
-  const row = {};
-  FIELDS.forEach(([k,,type]) => {
-    const el = document.getElementById('f_' + k);
-    let v = el.value.trim();
-    if (type === 'number') v = v === '' ? null : parseInt(v, 10);
-    row[k] = v === '' ? null : v;
-  });
-  if (!row.title) return toast('請填教案名稱');
-  const btn = document.getElementById('saveBtn'); btn.disabled = true;
-  let res;
-  if (current && current.id) res = await sb.from('lesson_plans').update(row).eq('id', current.id).select().single();
-  else res = await sb.from('lesson_plans').insert(row).select().single();
-  btn.disabled = false;
-  if (res.error) return toast('儲存失敗：' + res.error.message);
-  toast('已儲存到雲端');
-  await loadPlans(res.data.id);
+// 新增完整教案：先在雲端建立一筆，之後所有修改都即時儲存
+async function newPlan(){
+  await flushPlan();
+  const category = document.getElementById('fCategory').value || null;
+  const { data, error } = await sb.from('lesson_plans').insert({ title:'新教案', status:'草稿', category }).select().single();
+  if (error) return toast('新增失敗：' + error.message);
+  plans.unshift(data);
+  fillCategoryFilter();
+  openPlan(data);
+  const t = document.querySelector(viewMode === 'review' ? '.doc-title' : '#f_title');
+  if (t){ t.focus(); if (t.select) t.select(); else document.execCommand('selectAll'); }
+  toast('已建立新教案，直接修改即可，會自動存檔');
 }
 
 async function deletePlan(){
   if (!current || !current.id) return;
   if (!confirm('確定刪除「' + current.title + '」？執行紀錄也會一起刪除。')) return;
+  clearTimeout(saveTimer); saveTimer = null;
   const { error } = await sb.from('lesson_plans').delete().eq('id', current.id);
   if (error) return toast('刪除失敗：' + error.message);
+  plans = plans.filter(p => p.id !== current.id);
   current = null;
   document.getElementById('editor').innerHTML = '<div class="empty">已刪除</div>';
   toast('已刪除');
-  loadPlans();
+  renderList();
 }
 
 async function duplicatePlan(){
   if (!current || !current.id) return;
+  await flushPlan();
   const row = {};
   FIELDS.forEach(([k]) => row[k] = current[k]);
   row.title = current.title + '（複製）';
   row.status = '草稿';
   const { data, error } = await sb.from('lesson_plans').insert(row).select().single();
   if (error) return toast('複製失敗：' + error.message);
+  plans.unshift(data);
   toast('已複製一份草稿');
-  loadPlans(data.id);
+  openPlan(data);
 }
 
+/* ================= 教案自動儲存（兩種模式共用） ================= */
+function fieldChanged(k, v, immediate){
+  if (k === 'duration_min'){
+    const n = String(v ?? '').replace(/[^\d]/g, '');
+    v = n === '' ? null : parseInt(n, 10);
+  } else if (typeof v === 'string' && v.trim() === '') v = null;
+  current[k] = v;
+  setState('修改中…', 'busy');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(savePlan, immediate ? 0 : 1500);
+}
+async function flushPlan(){ if (saveTimer){ clearTimeout(saveTimer); await savePlan(); } }
+async function savePlan(){
+  saveTimer = null;
+  if (!current || !current.id) return;
+  if (!current.title || !String(current.title).trim()){ setState('教案名稱不可空白，尚未儲存', 'err'); return; }
+  const row = {};
+  FIELDS.forEach(([k]) => row[k] = current[k] ?? null);
+  setState('儲存中…', 'busy');
+  const { data, error } = await sb.from('lesson_plans').update(row).eq('id', current.id).select().single();
+  if (error){ setState('儲存失敗', 'err'); return toast('儲存失敗：' + error.message); }
+  if (data && data.updated_at) current.updated_at = data.updated_at;
+  setState('已儲存');
+  renderList();
+}
+function setState(t, cls){ const s = document.getElementById('rvState'); if (s){ s.textContent = t; s.className = 'rvstate ' + (cls || ''); } }
+
+/* ================= 執行紀錄 ================= */
 async function loadRecords(){
   records = [];
   if (!current || !current.id) return renderRecords();
-  const { data, error } = await sb.from('lesson_plan_records').select('*')
-    .eq('plan_id', current.id).order('run_date', {ascending:false});
+  const id = current.id;
+  const { data, error } = await sb.from('lesson_plan_records').select('*').eq('plan_id', id).order('run_date', { ascending:false });
   if (error) toast('執行紀錄讀取失敗：' + error.message);
+  if (!current || current.id !== id) return;
   records = data || [];
   renderRecords();
 }
-
 async function addRecord(){
   const g = id => document.getElementById(id).value.trim();
   const row = {
     plan_id: current.id,
     run_date: g('r_date') || null,
-    participants: g('r_n') ? parseInt(g('r_n'),10) : null,
+    participants: g('r_n') ? parseInt(g('r_n'), 10) : null,
     leader: g('r_leader') || null,
     observation: g('r_obs') || null,
     improvement: g('r_imp') || null,
@@ -252,52 +462,64 @@ async function addRecord(){
   const { error } = await sb.from('lesson_plan_records').insert(row);
   if (error) return toast('新增失敗：' + error.message);
   if (current.status !== '已執行'){
-    await sb.from('lesson_plans').update({status:'已執行'}).eq('id', current.id);
-    current.status = '已執行';
-    const p = plans.find(x => x.id === current.id); if (p) p.status = '已執行';
-    document.getElementById('f_status').value = '已執行';
-    renderList();
+    fieldChanged('status', '已執行', true);
+    const s = document.getElementById('f_status'); if (s) s.value = '已執行';
   }
+  ['r_n','r_leader','r_obs','r_imp','r_photo'].forEach(id => document.getElementById(id).value = '');
   toast('已新增執行紀錄');
   loadRecords();
 }
-
 async function delRecord(id){
   if (!confirm('刪除這筆執行紀錄？')) return;
   const { error } = await sb.from('lesson_plan_records').delete().eq('id', id);
   if (error) return toast('刪除失敗：' + error.message);
   loadRecords();
 }
-
-/* ---------- 畫面 ---------- */
-function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-
-function fillCategoryFilter(){
-  const sel = document.getElementById('fCategory'), v = sel.value;
-  sel.innerHTML = '<option value="">全部類別</option>' + allCategories().map(c => `<option ${c===v?'selected':''}>${esc(c)}</option>`).join('');
+function renderRecords(){
+  const box = document.getElementById('recTable');
+  if (!box) return;
+  if (!records.length){ box.innerHTML = '<div style="color:#444;font-size:15px">尚無執行紀錄</div>'; return; }
+  box.innerHTML = `<table>
+    <tr><th style="width:105px">日期</th><th style="width:55px">人數</th><th style="width:80px">帶領人</th><th>長輩反應／觀察</th><th>下次改進</th><th style="width:60px">照片</th><th style="width:50px"></th></tr>
+    ${records.map(r => `<tr>
+      <td>${esc(r.run_date)}</td><td>${esc(r.participants)}</td><td>${esc(r.leader)}</td>
+      <td style="white-space:pre-wrap">${esc(r.observation)}</td><td style="white-space:pre-wrap">${esc(r.improvement)}</td>
+      <td>${r.photo_link ? `<a href="${esc(r.photo_link)}" target="_blank" rel="noopener">開啟</a>` : ''}</td>
+      <td>${viewMode === 'review' ? '' : `<button class="danger" style="padding:2px 8px" onclick="delRecord(${r.id})">刪</button>`}</td></tr>`).join('')}
+  </table>`;
 }
 
-function renderList(){
+/* ================= 左側清單 ================= */
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function filteredRows(){
   const q  = document.getElementById('search').value.trim().toLowerCase();
   const fs = document.getElementById('fStatus').value;
   const fc = document.getElementById('fCategory').value;
-  const rows = plans.filter(p => {
+  return plans.filter(p => {
     if (fs && p.status !== fs) return false;
     if (fc && p.category !== fc) return false;
     if (!q) return true;
     return FIELDS.some(([k]) => String(p[k] ?? '').toLowerCase().includes(q));
   });
-  const filtering = !!(q || fs || fc);
+}
+function groupsOf(rows){
+  return allCategories().concat(['（未分類）'])
+    .map(c => ({ c, items: rows.filter(p => (p.category || '（未分類）') === c) }))
+    .filter(g => g.items.length);
+}
+
+function renderList(){
+  const rows = filteredRows();
+  const filtering = !!(document.getElementById('search').value.trim() || document.getElementById('fStatus').value || document.getElementById('fCategory').value);
   document.getElementById('count').innerHTML = `<span>共 ${rows.length} 筆` + (rows.length !== plans.length ? `（全部 ${plans.length} 筆）` : '') + `</span>`
     + `<span><a id="expAll">全部展開</a>｜<a id="colAll">全部收合</a></span>`;
-
-  const cats = allCategories().concat(['（未分類）']);
-  const groups = cats.map(c => ({ c, items: rows.filter(p => (p.category || '（未分類）') === c) })).filter(g => g.items.length);
   if (current && current.id && current.category) openGroups.add(current.category);
 
-  document.getElementById('list').innerHTML = groups.map(g => {
+  document.getElementById('list').innerHTML = groupsOf(rows).map(g => {
     const open = filtering || openGroups.has(g.c);
-    return `<div class="grp" data-c="${esc(g.c)}"><span><span class="arrow">${open ? '▾' : '▸'}</span>${esc(g.c)}</span><span class="n">${g.items.length}</span></div>`
+    return `<div class="grp" data-c="${esc(g.c)}"><span><span class="arrow">${open ? '▾' : '▸'}</span>${esc(g.c)}</span>
+        <span class="gops"><span class="n">${g.items.length}</span><button class="mini" data-act="word" title="這一類全部下載成一份 Word">Word</button><button class="mini" data-act="print" title="列印這一類全部教案">列印</button></span></div>`
       + (open ? g.items.map(p => `
     <div class="item ${current && current.id === p.id ? 'active' : ''}" data-id="${p.id}">
       <div class="t">${esc(p.title)}</div>
@@ -305,38 +527,65 @@ function renderList(){
     </div>`).join('') : '');
   }).join('') || '<div class="empty">沒有符合的教案</div>';
 
-  document.querySelectorAll('.grp').forEach(el => el.onclick = () => {
-    const c = el.dataset.c;
+  document.querySelectorAll('.grp').forEach(el => el.onclick = e => {
+    const c = el.dataset.c, act = e.target.dataset && e.target.dataset.act;
+    if (act){ e.stopPropagation(); return categoryExport(c, act); }
     if (openGroups.has(c)) openGroups.delete(c); else openGroups.add(c);
     renderList();
   });
-  document.querySelectorAll('.item').forEach(el => el.onclick = () => openPlan(plans.find(p => p.id === +el.dataset.id)));
+  document.querySelectorAll('.item').forEach(el => el.onclick = async () => {
+    await flushPlan();
+    openPlan(plans.find(p => p.id === +el.dataset.id));
+  });
   document.getElementById('expAll').onclick = () => { allCategories().concat(['（未分類）']).forEach(c => openGroups.add(c)); renderList(); };
   document.getElementById('colAll').onclick = () => { openGroups.clear(); renderList(); };
 }
 
-function fieldHtml([k,label,type,span], v){
-  v = v ?? '';
-  let input;
-  if (type === 'status') input = `<select id="f_${k}">${STATUSES.map(s => `<option ${s===v?'selected':''}>${s}</option>`).join('')}</select>`;
-  else if (type === 'category') input = `<select id="f_${k}"><option value=""></option>${allCategories().concat(v && !allCategories().includes(v) ? [v] : []).map(s => `<option ${s===v?'selected':''}>${s}</option>`).join('')}</select>`;
-  else if (type.startsWith('area')) input = `<textarea id="f_${k}" rows="${type.includes('tall') ? 8 : 4}">${esc(v)}</textarea>`;
-  else input = `<input id="f_${k}" type="${type==='number'?'number':'text'}" value="${esc(v)}">`;
-  return `<div class="f ${span}"><label for="f_${k}">${label}</label>${input}</div>`;
+/* ================= 開啟教案：檢閱模式／編輯模式（都即時儲存） ================= */
+function openPlan(p){
+  if (!p) return;
+  current = p;
+  if (viewMode === 'review') renderReview(); else renderEdit();
+}
+function modeBar(){
+  return `<div class="modebar">
+    <div class="seg"><button class="${viewMode === 'review' ? 'on' : ''}" onclick="setMode('review')">檢閱模式</button><button class="${viewMode === 'edit' ? 'on' : ''}" onclick="setMode('edit')">編輯模式</button></div>
+    <span id="rvState" class="rvstate">已儲存</span>
+    <div class="right">
+      <button class="ghost" onclick="printPlan()">列印</button>
+      <button class="ghost" onclick="downloadWord()">下載 Word</button>
+    </div>
+  </div>`;
+}
+async function setMode(m){
+  if (m === viewMode) return;
+  await flushPlan();
+  viewMode = m;
+  openPlan(current);
 }
 
-function openPlan(p){
-  current = p || {status:'草稿'};
-  const isNew = !current.id;
+function catOptions(v){
+  return '<option value=""></option>' + allCategories().concat(v && !allCategories().includes(v) ? [v] : [])
+    .map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('');
+}
+
+function renderEdit(){
+  const field = ([k, label, type, span]) => {
+    const v = current[k] ?? '';
+    let input;
+    if (type === 'status') input = `<select id="f_${k}" data-k="${k}">${STATUSES.map(s => `<option ${s === v ? 'selected' : ''}>${s}</option>`).join('')}</select>`;
+    else if (type === 'category') input = `<select id="f_${k}" data-k="${k}">${catOptions(v)}</select>`;
+    else if (type.startsWith('area')) input = `<textarea id="f_${k}" data-k="${k}" rows="${type.includes('tall') ? 8 : 4}">${esc(v)}</textarea>`;
+    else input = `<input id="f_${k}" data-k="${k}" type="${type === 'number' ? 'number' : 'text'}" value="${esc(v)}">`;
+    return `<div class="f ${span}"><label for="f_${k}">${label}</label>${input}</div>`;
+  };
   document.getElementById('editor').innerHTML = `
-    <h2>${isNew ? '新增教案' : '編輯教案'}</h2>
-    <div class="grid">${FIELDS.map(f => fieldHtml(f, current[f[0]])).join('')}</div>
+    ${modeBar()}
+    <div class="grid">${FIELDS.map(field).join('')}</div>
     <div class="actions">
-      <button id="saveBtn">儲存</button>
-      ${isNew ? '' : '<button class="ghost" id="printBtn">列印教案</button><button class="ghost" id="dupBtn">複製成新草稿</button>'}
-      ${isNew ? '' : '<div class="right"><button class="danger" id="delBtn">刪除</button></div>'}
+      <button class="ghost" onclick="duplicatePlan()">複製成新草稿</button>
+      <div class="right"><button class="danger" onclick="deletePlan()">刪除教案</button></div>
     </div>
-    ${isNew ? '' : `
     <div class="records">
       <h3>執行紀錄</h3>
       <div id="recTable">載入中…</div>
@@ -347,60 +596,237 @@ function openPlan(p){
         <textarea id="r_obs" class="full" rows="2" placeholder="長輩反應／觀察"></textarea>
         <textarea id="r_imp" class="full" rows="2" placeholder="下次改進"></textarea>
         <input id="r_photo" class="full" placeholder="照片連結（Google 雲端硬碟資料夾或相簿網址）">
-        <div class="full"><button id="recBtn">新增執行紀錄</button></div>
+        <div class="full"><button onclick="addRecord()">新增執行紀錄</button></div>
       </div>
-    </div>`}`;
-  document.getElementById('saveBtn').onclick = savePlan;
-  if (!isNew){
-    document.getElementById('delBtn').onclick = deletePlan;
-    document.getElementById('dupBtn').onclick = duplicatePlan;
-    document.getElementById('printBtn').onclick = printPlan;
-    document.getElementById('recBtn').onclick = addRecord;
-    loadRecords();
-  }
+    </div>`;
+  document.querySelectorAll('#editor .grid [data-k]').forEach(el =>
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => fieldChanged(el.dataset.k, el.value, el.tagName === 'SELECT')));
+  document.querySelectorAll('#editor .grid input, #editor .grid textarea').forEach(el => el.addEventListener('blur', flushPlan));
   renderList();
-  document.getElementById('f_title').focus();
+  loadRecords();
 }
 
-function renderRecords(){
-  const box = document.getElementById('recTable');
-  if (!box) return;
-  if (!records.length){ box.innerHTML = '<div style="color:var(--sub);font-size:14px">尚無執行紀錄</div>'; return; }
-  box.innerHTML = `<table>
-    <tr><th style="width:105px">日期</th><th style="width:55px">人數</th><th style="width:80px">帶領人</th><th>長輩反應／觀察</th><th>下次改進</th><th style="width:60px">照片</th><th style="width:50px"></th></tr>
-    ${records.map(r => `<tr>
-      <td>${esc(r.run_date)}</td><td>${esc(r.participants)}</td><td>${esc(r.leader)}</td>
-      <td style="white-space:pre-wrap">${esc(r.observation)}</td><td style="white-space:pre-wrap">${esc(r.improvement)}</td>
-      <td>${r.photo_link ? `<a href="${esc(r.photo_link)}" target="_blank" rel="noopener">開啟</a>` : ''}</td>
-      <td><button class="danger" style="padding:2px 8px" onclick="delRecord(${r.id})">刪</button></td></tr>`).join('')}
-  </table>`;
-}
-
-function printPlan(){
+const RV_ROWS = [
+  ['pair', 'theme', '單元主題', 'target_group', '適用對象'],
+  ['pair', 'duration_min', '時間（分鐘）', 'group_size', '人數'],
+  ['full', 'objectives', '活動目標'],
+  ['full', 'materials', '準備材料'],
+  ['full', 'procedure', '活動流程', 'tall'],
+  ['full', 'adaptations', '分級調整'],
+  ['full', 'safety_notes', '安全注意事項'],
+  ['full', 'inspiration', '靈感來源／筆記'],
+  ['full', 'tags', '標籤']
+];
+function renderReview(){
   const p = current;
-  const row = (l, v) => `<tr><th>${l}</th><td>${esc(v)}</td></tr>`;
-  document.getElementById('printArea').innerHTML = `
-    <h1>${esc(p.title)}</h1>
-    <table>
-      ${row('類別', p.category)}${row('單元主題', p.theme)}${row('適用對象', p.target_group)}
-      ${row('時間', p.duration_min ? p.duration_min + ' 分鐘' : '')}${row('人數', p.group_size)}
-      ${row('活動目標', p.objectives)}${row('準備材料', p.materials)}${row('活動流程', p.procedure)}
-      ${row('分級調整', p.adaptations)}${row('安全注意事項', p.safety_notes)}
-    </table>`;
+  const cell = (k, cls) => `<div class="cell ${cls || ''}" contenteditable="plaintext-only" data-k="${k}" data-ph="點此輸入…">${esc(p[k] ?? '')}</div>`;
+  const rows = RV_ROWS.map(r => r[0] === 'pair'
+    ? `<tr><th>${r[2]}</th><td>${cell(r[1])}</td><th>${r[4]}</th><td>${cell(r[3])}</td></tr>`
+    : `<tr><th>${r[2]}</th><td colspan="3">${cell(r[1], r[3])}</td></tr>`).join('');
+  const upd = p.updated_at ? new Date(p.updated_at).toLocaleString('zh-TW', { hour12:false }) : '';
+  document.getElementById('editor').innerHTML = `
+    ${modeBar()}
+    <div class="sheet">
+      <div class="doc-title" contenteditable="plaintext-only" data-k="title" data-ph="教案名稱">${esc(p.title)}</div>
+      <div class="meta">
+        <label>類別 <select data-k="category">${catOptions(p.category)}</select></label>
+        <label>狀態 <select data-k="status">${STATUSES.map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+        ${upd ? `<span class="upd">最後更新：${upd}</span>` : ''}
+      </div>
+      <table class="rv"><colgroup><col style="width:128px"><col><col style="width:128px"><col></colgroup>${rows}</table>
+      <h3>執行紀錄</h3>
+      <div id="recTable">載入中…</div>
+      <p class="rv-tip">點任何格子就能直接修改，停止打字後自動存入雲端；新增執行紀錄、複製或刪除教案請切換到「編輯模式」。</p>
+    </div>`;
+  const ed = document.getElementById('editor');
+  ed.querySelectorAll('[data-k]').forEach(el => {
+    if (el.tagName === 'SELECT') el.addEventListener('change', () => fieldChanged(el.dataset.k, el.value, true));
+    else {
+      el.addEventListener('input', () => fieldChanged(el.dataset.k, el.innerText.replace(/\n+$/, '')));
+      el.addEventListener('blur', flushPlan);
+    }
+  });
+  const t = ed.querySelector('.doc-title');
+  t.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); t.blur(); } });
+  renderList();
+  loadRecords();
+}
+
+/* ================= 列印與 Word（單份與整類） ================= */
+const TH = 'background:#e6efe9;border:1px solid #8fa89c;padding:6pt 8pt;text-align:left;vertical-align:top;font-weight:bold;color:#24443a;';
+const TD = 'border:1px solid #8fa89c;padding:6pt 8pt;vertical-align:top;line-height:1.7;';
+const TDS = 'border:1px solid #8fa89c;padding:3pt 6pt;vertical-align:top;line-height:1.3;';
+function docHtml(p, recs, pageBreak){
+  const v = k => esc(p[k] ?? '').replace(/\n/g, '<br>');
+  const rows = RV_ROWS.map(r => r[0] === 'pair'
+    ? `<tr><th width="18%" style="${TH}width:18%">${r[2]}</th><td width="32%" style="${TD}width:32%">${r[1] === 'duration_min' && p.duration_min ? p.duration_min + ' 分鐘' : v(r[1])}</td><th width="18%" style="${TH}width:18%">${r[4]}</th><td width="32%" style="${TD}width:32%">${v(r[3])}</td></tr>`
+    : `<tr><th style="${TH}">${r[2]}</th><td colspan="3" style="${TD}">${v(r[1])}</td></tr>`).join('');
+  const rec = (recs && recs.length) ? `<p style="font-size:13pt;font-weight:bold;margin:16pt 0 6pt">執行紀錄</p>
+    <table width="100%" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:11pt">
+      <tr><th style="${TH}">日期</th><th style="${TH}">人數</th><th style="${TH}">帶領人</th><th style="${TH}">長輩反應／觀察</th><th style="${TH}">下次改進</th></tr>
+      ${recs.map(r => `<tr><td style="${TD}">${esc(r.run_date)}</td><td style="${TD}">${esc(r.participants)}</td><td style="${TD}">${esc(r.leader)}</td><td style="${TD}">${esc(r.observation).replace(/\n/g, '<br>')}</td><td style="${TD}">${esc(r.improvement).replace(/\n/g, '<br>')}</td></tr>`).join('')}
+    </table>` : '';
+  return `<p style="text-align:center;font-size:18pt;font-weight:bold;margin:0 0 4pt;${pageBreak ? 'page-break-before:always;' : ''}">${esc(p.title)}</p>
+    <p style="text-align:center;font-size:11pt;margin:0 0 10pt;padding-bottom:6pt;border-bottom:3px double #3f6b5a">類別：${esc(p.category || '－')}　狀態：${esc(p.status || '－')}</p>
+    <table width="100%" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12pt">${rows}</table>
+    ${rec}`;
+}
+function wrapDoc(inner){
+  return `<div style="font-family:'Microsoft JhengHei','Noto Sans TC',sans-serif;font-size:12pt;color:#222">${inner}</div>`;
+}
+function saveWord(title, inner){
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${esc(title)}</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+<style>@page WordSection1{size:21cm 29.7cm;margin:2cm 2cm 2cm 2cm}div.WordSection1{page:WordSection1}body{font-family:'Microsoft JhengHei';font-size:12pt}</style>
+</head><body><div class="WordSection1">${wrapDoc(inner)}</div></body></html>`;
+  const blob = new Blob(['﻿', html], { type:'application/msword' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = String(title || '教案').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60) + '.doc';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function curRecs(){ return records.length && current && records[0].plan_id === current.id ? records : []; }
+async function printPlan(){
+  await flushPlan();
+  document.getElementById('printArea').innerHTML = wrapDoc(docHtml(current, curRecs()));
   window.print();
 }
+async function downloadWord(){
+  await flushPlan();
+  saveWord(current.title, docHtml(current, curRecs()));
+  toast('已下載 Word 檔');
+}
 
+// 整類下載／列印：依目前的篩選條件，該類別看得到的教案全部合成一份（每份教案一頁起）
+async function categoryExport(cat, act){
+  await flushPlan();
+  const g = groupsOf(filteredRows()).find(x => x.c === cat);
+  if (!g) return;
+  const items = g.items.slice().sort((a, b) => String(a.title).localeCompare(String(b.title), 'zh-Hant'));
+  toast(`正在整理「${cat}」${items.length} 筆教案…`);
+  const { data, error } = await sb.from('lesson_plan_records').select('*').in('plan_id', items.map(p => p.id)).order('run_date', { ascending:false });
+  if (error) toast('執行紀錄讀取失敗，先不附紀錄：' + error.message);
+  const recsOf = id => (data || []).filter(r => r.plan_id === id);
+  const today = new Date().toLocaleDateString('zh-TW');
+  const filt = [document.getElementById('fStatus').value, document.getElementById('search').value.trim()].filter(Boolean).join('、');
+  const cover = `<p style="text-align:center;font-size:22pt;font-weight:bold;margin:30pt 0 6pt">${esc(cat)}　教案集</p>
+    <p style="text-align:center;font-size:12pt;margin:0 0 16pt">共 ${items.length} 份${filt ? '（篩選：' + esc(filt) + '）' : ''}　整理日期：${today}</p>
+    <table width="100%" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12pt">
+      <tr><th width="8%" style="${TH}width:8%;text-align:center">序</th><th width="54%" style="${TH}width:54%">教案名稱</th><th width="14%" style="${TH}width:14%">狀態</th><th width="24%" style="${TH}width:24%">單元主題</th></tr>
+      ${items.map((p, i) => `<tr><td style="${TDS}text-align:center">${i + 1}</td><td style="${TDS}">${esc(p.title)}</td><td style="${TDS}">${esc(p.status)}</td><td style="${TDS}">${esc(p.theme || '')}</td></tr>`).join('')}
+    </table>`;
+  const body = cover + items.map(p => docHtml(p, recsOf(p.id), true)).join('');
+  if (act === 'word'){ saveWord(cat + '_教案集', body); toast('已下載 Word 檔'); }
+  else { document.getElementById('printArea').innerHTML = wrapDoc(body); window.print(); }
+}
+
+/* ================= 備忘區 ================= */
+async function loadMemos(){
+  const { data, error } = await sb.from('lesson_memos').select('*').order('created_at', { ascending:false });
+  if (error){
+    document.getElementById('memoList').innerHTML = `<div class="memo-empty">備忘讀取失敗：${esc(error.message)}</div>`;
+    return;
+  }
+  memos = data || [];
+  renderMemos();
+}
+function renderMemos(){
+  const mode = document.getElementById('memoFilter').value;
+  const open = memos.filter(m => !m.done), done = memos.filter(m => m.done);
+  document.getElementById('memoCnt').textContent = `未完成 ${open.length} 項` + (done.length ? `・已完成 ${done.length} 項` : '');
+  const list = mode === 'all' ? open.concat(done) : open;
+  const box = document.getElementById('memoList');
+  box.innerHTML = list.length ? list.map(m => `
+    <div class="mi ${m.done ? 'done' : ''}" data-id="${m.id}">
+      <input type="checkbox" ${m.done ? 'checked' : ''} title="完成">
+      <textarea rows="1">${esc(m.content)}</textarea>
+      <span class="d">${m.created_at ? new Date(m.created_at).toLocaleDateString('zh-TW') : ''}</span>
+      <button class="danger small">刪除</button>
+    </div>`).join('') : '<div class="memo-empty">目前沒有未完成的備忘。可以記下教案設計的構思、想試的活動、要準備的事。</div>';
+  box.querySelectorAll('textarea').forEach(growMemo);
+}
+function growMemo(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+async function addMemo(){
+  const inp = document.getElementById('memoInput'), content = inp.value.trim();
+  if (!content) return;
+  const { data, error } = await sb.from('lesson_memos').insert({ content, done:false }).select().single();
+  if (error) return toast('備忘儲存失敗：' + error.message);
+  memos.unshift(data);
+  inp.value = '';
+  if (!memoOpen) toggleMemo();
+  renderMemos();
+}
+async function saveMemo(id){
+  delete memoTimers[id];
+  const m = memos.find(x => x.id === id);
+  if (!m) return;
+  const { error } = await sb.from('lesson_memos').update({ content: m.content, done: m.done }).eq('id', id);
+  if (error) toast('備忘儲存失敗：' + error.message);
+}
+function toggleMemo(){
+  memoOpen = !memoOpen;
+  document.getElementById('memoList').classList.toggle('hide', !memoOpen);
+  document.getElementById('memoToggle').textContent = (memoOpen ? '▾' : '▸') + ' 教案設計備忘';
+}
+document.getElementById('memoList').addEventListener('input', e => {
+  const row = e.target.closest('.mi'); if (!row) return;
+  const m = memos.find(x => x.id === +row.dataset.id);
+  if (e.target.tagName === 'TEXTAREA'){
+    growMemo(e.target);
+    m.content = e.target.value;
+    clearTimeout(memoTimers[m.id]);
+    memoTimers[m.id] = setTimeout(() => saveMemo(m.id), 1500);
+  }
+});
+document.getElementById('memoList').addEventListener('change', async e => {
+  const row = e.target.closest('.mi'); if (!row) return;
+  const m = memos.find(x => x.id === +row.dataset.id);
+  if (e.target.type === 'checkbox'){
+    m.done = e.target.checked;
+    clearTimeout(memoTimers[m.id]);
+    await saveMemo(m.id);
+    renderMemos();
+  }
+});
+document.getElementById('memoList').addEventListener('click', async e => {
+  if (!e.target.matches('button.danger')) return;
+  const id = +e.target.closest('.mi').dataset.id;
+  if (!confirm('刪除這則備忘？')) return;
+  clearTimeout(memoTimers[id]); delete memoTimers[id];
+  const { error } = await sb.from('lesson_memos').delete().eq('id', id);
+  if (error) return toast('刪除失敗：' + error.message);
+  memos = memos.filter(m => m.id !== id);
+  renderMemos();
+});
+document.getElementById('memoList').addEventListener('focusout', e => {
+  const row = e.target.closest && e.target.closest('.mi');
+  if (row && memoTimers[+row.dataset.id]){ clearTimeout(memoTimers[+row.dataset.id]); saveMemo(+row.dataset.id); }
+});
+
+/* ================= 其他 ================= */
 let tt;
-function toast(t){ const m = document.getElementById('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => m.classList.remove('show'), 2600); }
+function toast(t){ const m = document.getElementById('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => m.classList.remove('show'), 2800); }
 
-/* ---------- 初始化 ---------- */
+window.addEventListener('beforeunload', e => {
+  const pending = saveTimer || Object.keys(memoTimers).length;
+  if (saveTimer) savePlan();
+  Object.keys(memoTimers).forEach(id => saveMemo(+id));
+  if (pending){ e.preventDefault(); e.returnValue = ''; }
+});
+
 STATUSES.forEach(s => document.getElementById('fStatus').insertAdjacentHTML('beforeend', `<option>${s}</option>`));
-fillCategoryFilter();
 ['search','fStatus','fCategory'].forEach(id => document.getElementById(id).addEventListener('input', renderList));
 document.getElementById('quickBtn').onclick = quickSave;
 document.getElementById('quickInput').onkeydown = e => { if (e.key === 'Enter') quickSave(); };
-document.getElementById('newBtn').onclick = () => openPlan(null);
-document.getElementById('reloadBtn').onclick = () => loadPlans(current && current.id);
+document.getElementById('newBtn').onclick = newPlan;
+document.getElementById('catBtn').onclick = openCatManager;
+document.getElementById('reloadBtn').onclick = async () => { await flushPlan(); await loadCats(); loadPlans(current && current.id); loadMemos(); };
+document.getElementById('memoBtn').onclick = addMemo;
+document.getElementById('memoInput').onkeydown = e => { if (e.key === 'Enter') addMemo(); };
+document.getElementById('memoFilter').onchange = renderMemos;
+document.getElementById('memoToggle').onclick = toggleMemo;
 
 connect();
 </script>
