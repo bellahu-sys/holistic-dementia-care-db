@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="lz-file" content="團體活動設計.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>團體活動設計</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#fff; --line:#dedbd2; --ink:#222; --sub:#444;
+    --main:#5b6aa8; --main-dark:#444f82; --main-soft:#eff0f7; --warn:#a4462f;
+    --head:#5f8f8f; --row-a:#e6ecec; --row-b:#f3f6f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+  header.pagehead{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  header.pagehead h1{font-size:19px;margin:0 8px 0 0;font-weight:700}
+  #saveState{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2ee;color:#2f5f54}
+  #saveState.busy{background:#fff4dd;color:#8a5a00}
+  #saveState.err{background:#fde8e4;color:var(--warn)}
+  header.pagehead .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  input,select,textarea{font:inherit;font-size:15px;padding:7px 9px;border:1px solid #c9c5ba;border-radius:6px;background:#fff;color:var(--ink);width:100%}
+  textarea{resize:vertical;min-height:64px;line-height:1.6;overflow:hidden}
+  button{font:inherit;font-size:15px;padding:7px 14px;border-radius:6px;border:1px solid var(--main);background:var(--main);color:#fff;cursor:pointer;white-space:nowrap;font-weight:700}
+  button.ghost{background:#fff;color:var(--main-dark)}
+  button.danger{background:#fff;color:var(--warn);border-color:var(--warn)}
+  button.small{padding:3px 10px;font-size:14px}
+  button:disabled{opacity:.5;cursor:default}
+  .wrap{display:grid;grid-template-columns:290px 1fr;gap:16px;padding:16px 20px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:8px}
+  .side{position:sticky;top:calc(var(--lz-nav-h,90px) + 12px);max-height:calc(100vh - var(--lz-nav-h,90px) - 30px);display:flex;flex-direction:column}
+  .side .filters{padding:12px;border-bottom:1px solid var(--line)}
+  .list{overflow:auto;flex:1}
+  .item{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+  .item:hover{background:#faf9f6}
+  .item.active{background:var(--main-soft);box-shadow:inset 4px 0 0 var(--main)}
+  .item .t{font-weight:700}
+  .item .m{font-size:14px;color:var(--sub);margin-top:2px}
+  .badge{display:inline-block;font-size:14px;padding:0 8px;border-radius:10px;border:1px solid #bbb;color:#333;margin-right:6px;font-weight:700}
+  .count{padding:8px 12px;font-size:14px;color:var(--sub)}
+  .editor{padding:18px 22px}
+  .empty{padding:40px;text-align:center;color:var(--sub)}
+  .sec{margin-bottom:26px}
+  .sec h2{display:inline-block;margin:0 0 12px;font-size:20px;font-weight:700;border-bottom:3px solid var(--ink);padding-bottom:1px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .f{display:flex;flex-direction:column;gap:4px}
+  .f>label,.lbl{font-size:15px;font-weight:700;color:var(--ink)}
+  .span2{grid-column:span 2}.span4{grid-column:span 4}
+  .types{display:grid;grid-template-columns:repeat(3,auto);gap:4px 26px;justify-content:start;padding-top:4px}
+  .types label{display:flex;gap:6px;align-items:center;font-weight:400;cursor:pointer}
+  .types input{width:auto}
+  table.ed{width:100%;border-collapse:collapse;font-size:15px}
+  table.ed th{background:var(--head);color:#fff;font-weight:700;padding:6px 8px;border:2px solid #fff;text-align:center}
+  table.ed td{padding:4px;border:2px solid #fff;vertical-align:top}
+  table.ed tr:nth-child(odd) td{background:var(--row-a)}
+  table.ed tr:nth-child(even) td{background:var(--row-b)}
+  table.ed textarea,table.ed input{border-color:#c9d3d3}
+  td.ops{width:44px;text-align:center;vertical-align:middle!important}
+  .rowbtns{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .tabs button{background:#fff;color:var(--main-dark);border-color:#aab1d4}
+  .tabs button.cur{background:var(--main);color:#fff;border-color:var(--main)}
+  .sess{border:1px solid var(--line);border-radius:8px;padding:14px;background:#fcfcfa}
+  .sumline{margin-top:8px;font-weight:700}
+  .sumline.bad{color:var(--warn)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .actions .right{margin-left:auto;display:flex;gap:8px}
+  .msg{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900}
+  .msg.show{opacity:.94}
+  #printArea{display:none}
+  @media (max-width:900px){
+    .wrap{grid-template-columns:1fr;padding:10px}
+    .side{position:static;max-height:none}
+    .grid{grid-template-columns:1fr 1fr}.span4{grid-column:span 2}
+    .types{grid-template-columns:1fr 1fr}
+    .tblwrap{overflow-x:auto} table.ed{min-width:680px}
+  }
+  /* ---------- 列印：照範本格式 ---------- */
+  .pp h2{display:inline-block;margin:0 0 12px;font-size:20px;border-bottom:3px solid #222}
+  .pp table{width:100%;border-collapse:collapse;font-size:15px}
+  .pp th,.pp td{border:2px solid #fff;padding:5px 9px;vertical-align:top;white-space:pre-wrap}
+  .pp th,.pp .gh{background:var(--head);color:#fff;font-weight:700;text-align:center;vertical-align:middle}
+  .pp tr:nth-child(odd) td{background:var(--row-a)}
+  .pp tr:nth-child(even) td{background:var(--row-b)}
+  .pp td.c{text-align:center;vertical-align:middle}
+  .pp .page{page-break-after:always;margin-bottom:20px}
+  .pp .page:last-child{page-break-after:auto}
+  @media print{
+    body{background:#fff}
+    header.pagehead,.wrap,.msg{display:none!important}
+    #printArea{display:block}
+    .pp th,.pp td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+  @page{size:A4 landscape;margin:10mm}
+</style>
+<link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="pagehead">
+  <h1>團體活動設計</h1>
+  <span id="saveState">連線中…</span>
+  <div class="right">
+    <button id="newBtn">新增空白設計</button>
+    <button class="ghost" id="fromExBtn">用範本內容建立</button>
+    <button class="ghost" onclick="location.href='團體活動設計範本.html'">查看範本</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <aside class="panel side">
+    <div class="filters"><input id="search" placeholder="搜尋團體名稱、對象、內容"></div>
+    <div class="count" id="count">載入中…</div>
+    <div class="list" id="list"></div>
+  </aside>
+  <main class="panel editor" id="editor">
+    <div class="empty">從左邊選一份團體設計，或按「新增空白設計」「用範本內容建立」</div>
+  </main>
+</div>
+
+<div id="printArea" class="pp"></div>
+<div class="msg" id="msg"></div>
+
+<script>
+const TABLE = 'group_designs';
+const TYPES = ['支持性團體','教育性團體','成長性團體','治療性／矯治性團體','自助團體','社會化團體'];
+const STATUSES = ['草稿','定稿','執行中','已結案'];
+const COLS = ['title','status','goals','target','member_count','session_count','types','session_goals','sessions'];
+
+/* ---------- 範本內容（與「團體活動設計範本」相同） ---------- */
+const EXAMPLE = {
+  title: '身心障礙兒少表意參與團體（範本）', status: '草稿',
+  goals: '1. 瞭解及建立友善身心障礙兒少表意及參與之模式、參考原則或相關措施。\n2. 推動身心障礙兒少意見表達平台或多元管道，使政府及各界重視身心障礙兒少意見。\n3. 透過身心障礙兒少本身實際參與，提升其自信心，培養議題思考，勇於表達意見，支持身心障礙兒少參與與自己相關的公共事務及政策決策過程。',
+  target: '身心障礙兒少', member_count: '5～6人', session_count: '12次',
+  types: ['成長性團體'],
+  session_goals: [
+    { range:'第1次至第3次', topic:'認識自我及團隊', goals:'1. 覺察及認識自我\n2. 建立團隊默契', content:'1. 透過故事創作、圖畫或分享覺察及認識自我\n2. 並藉由團體活動建立默契。' },
+    { range:'第4次至第7次', topic:'議題探索及學習公約內容', goals:'1. 討論各種不同公共議題，表達自己的意見與想法，並凝聚團隊共識\n2. 藉由議題探索及討論，連結並學習CRC及CRPD權利，使兒少將自身生活經驗與公共議題連結', content:'1. 藉由團體活動及討論，瞭解各種不同面向的公共議題：\n  • 校園生活及學生權利\n  • 休閒娛樂文化\n  • 表達意見及社會參與\n  • 心理健康及輔導\n2. 瞭解CRC及CRPD相關權利及結論性意見內容' },
+    { range:'第8次至第12次', topic:'表達技能學習及實作', goals:'1. 依身心障礙兒少團隊需求，邀請講師教導多元表達技巧\n2. 帶領團隊討論有關議題表達的呈現方式，如設置粉絲專頁、網頁平台、電子報、剪輯影音或企劃故事（如規劃無障礙旅遊行程、生活困境及未來發展限制）分享等多元方式', content:'1. 表達技能學習課程\n  • 口語表達相關技能\n  • 書寫、繪畫、戲劇及排演或文案撰擬相關技能\n  • 影音錄製及剪輯相關技能\n  • 公開發表意見技能\n  • 其他\n2. 表意平台實作：依討論內容呈現' }
+  ],
+  sessions: [{
+    unit:'第1次－認識我自己', date:'112.10.21（六）', place:'OO大會議室', time:'上午9時30分－11時30分（120分鐘）',
+    goals:'1. 成員認識自我特質及需求並讓團隊成員可以理解\n2. 建立團隊默契及團體規範',
+    activities:[
+      { name:'同心協力', minutes:'15', flow:'1. 領導者跟成員說明團體主題，以及未來大家要一起完成的事情，預計會有幾次的聚會等。\n2. 進行「氣球不要掉下來」任務：\n  1) 告訴成員唯一的任務就是讓氣球不要掉下來\n  2) 領導者引導成員自行討論，如何互相合作達成任務。\n  3) 引導成員可以利用現有的物品（絲巾布、紙板），讓成員討論並嘗試讓氣球不要掉到地上，領導者視狀況增加氣球數量。', notes:'1. 事先佈置場地，將桌子收起或在牆壁四周擺放桌子，中間區域保留活動空間，讓成員可以圍圈坐。\n2. 氣球*3顆、絲巾布*2條、紙板*3塊' },
+      { name:'畫出自我', minutes:'40', flow:'1. 請成員座位分散坐，距離是不要讓其他人看到自己作品的內容。畫一個可以代表自己的圖（可以是動物、物品、畫面等等）。\n2. 成員完成後，將各作品擺在桌上，讓成員間猜哪一張作品是哪一位成員\n3. 讓成員輪流口頭分享自己的畫及介紹自己，及被其他人猜中的心情。', notes:'1. A3大小雲彩紙*5張\n2. 彩色筆、蠟筆*5盒' },
+      { name:'休息', minutes:'5', flow:'', notes:'' },
+      { name:'我們是夥伴', minutes:'30', flow:'1. 引導成員在自己的畫旁邊，寫上自己的名字，及覺得自己有哪些優點、特色、擅長的地方、獨特的地方。\n2. 將成員分成兩組互相分享，並讓成員回到大團體中輪流互相介紹對方優點。', notes:'1. 彩色筆、蠟筆\n2. 原子筆' },
+      { name:'我們是團隊', minutes:'25', flow:'1. 領導者引導成員討論團體規範，大家可以一起完成、互相協助的規則或原則。\n2. 整理成員們的想法後，寫在壁報紙上，每次活動時都張貼在牆壁上。', notes:'1. 壁報紙\n2. 彩色筆、蠟筆或麥克／油性筆' }
+    ]
+  }]
+};
+
+function blankSession(n){ return { unit:`第${n}次－`, date:'', place:'', time:'', goals:'', activities:[{ name:'', minutes:'', flow:'', notes:'' }] }; }
+function blankDesign(){ return { title:'未命名團體', status:'草稿', goals:'', target:'', member_count:'', session_count:'', types:[], session_goals:[{ range:'', topic:'', goals:'', content:'' }], sessions:[blankSession(1)] }; }
+const clone = o => JSON.parse(JSON.stringify(o));
+
+let sb = null, designs = [], cur = null, curS = 0, timer = null;
+
+/* ---------- 連線（與其他頁相同） ---------- */
+async function connect(){
+  const fail = m => { setState(m, 'err'); document.getElementById('count').textContent = m; };
+  if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined') return fail('找不到 config.js');
+  if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請按 Ctrl+F5');
+  try { if (typeof requireLogin === 'function') await requireLogin(); }
+  catch (e) { return fail('登入功能發生錯誤：' + (e.message || e)); }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  await loadList();
+  if (new URLSearchParams(location.search).get('from') === 'example'){
+    history.replaceState(null, '', location.pathname);
+    createDesign(clone(EXAMPLE));
+  }
+}
+
+/* ---------- 資料讀寫（每次修改自動存入雲端） ---------- */
+async function loadList(keepId){
+  const { data, error } = await sb.from(TABLE).select('*').order('updated_at', { ascending:false });
+  if (error){
+    setState('讀取失敗', 'err');
+    document.getElementById('count').textContent = '讀取失敗：' + error.message;
+    if (/relation|does not exist|schema cache/i.test(error.message)) toast('找不到資料表，請先在 Supabase 執行建表 SQL');
+    return;
+  }
+  designs = (data || []).map(normalize);
+  setState('已連線');
+  renderList();
+  if (keepId){ const d = designs.find(x => x.id === keepId); if (d) openDesign(d); }
+}
+
+function normalize(d){
+  d.types = Array.isArray(d.types) ? d.types : [];
+  d.session_goals = Array.isArray(d.session_goals) && d.session_goals.length ? d.session_goals : [{ range:'', topic:'', goals:'', content:'' }];
+  d.sessions = Array.isArray(d.sessions) && d.sessions.length ? d.sessions : [blankSession(1)];
+  d.sessions.forEach(s => { if (!Array.isArray(s.activities)) s.activities = []; });
+  return d;
+}
+
+async function createDesign(obj){
+  await flush();
+  const row = {}; COLS.forEach(k => row[k] = obj[k]);
+  setState('儲存中…', 'busy');
+  const { data, error } = await sb.from(TABLE).insert(row).select().single();
+  if (error){ setState('儲存失敗', 'err'); return toast('新增失敗：' + error.message); }
+  setState('已儲存');
+  toast('已建立新設計');
+  designs.unshift(normalize(data));
+  curS = 0;
+  openDesign(designs[0]);
+}
+
+function scheduleSave(){
+  setState('修改中…', 'busy');
+  clearTimeout(timer);
+  timer = setTimeout(saveNow, 700);
+}
+async function flush(){ if (timer){ clearTimeout(timer); timer = null; await saveNow(); } }
+
+async function saveNow(){
+  timer = null;
+  if (!cur || !cur.id) return;
+  const row = {}; COLS.forEach(k => row[k] = cur[k]);
+  setState('儲存中…', 'busy');
+  const { error } = await sb.from(TABLE).update(row).eq('id', cur.id);
+  if (error){ setState('儲存失敗', 'err'); return toast('儲存失敗：' + error.message); }
+  setState('已儲存');
+  renderList();
+}
+
+async function deleteDesign(){
+  if (!cur) return;
+  if (!confirm('確定刪除「' + cur.title + '」？刪除後無法復原。')) return;
+  clearTimeout(timer); timer = null;
+  const { error } = await sb.from(TABLE).delete().eq('id', cur.id);
+  if (error) return toast('刪除失敗：' + error.message);
+  designs = designs.filter(d => d.id !== cur.id);
+  cur = null;
+  document.getElementById('editor').innerHTML = '<div class="empty">已刪除</div>';
+  renderList();
+  toast('已刪除');
+}
+
+function duplicateDesign(){
+  if (!cur) return;
+  const o = clone(cur); o.title = cur.title + '（複製）'; o.status = '草稿';
+  createDesign(o);
+}
+
+/* ---------- 左側清單 ---------- */
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderList(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const rows = designs.filter(d => !q || JSON.stringify([d.title, d.target, d.goals, d.session_goals, d.sessions]).toLowerCase().includes(q));
+  document.getElementById('count').textContent = `共 ${rows.length} 份` + (rows.length !== designs.length ? `（全部 ${designs.length} 份）` : '');
+  document.getElementById('list').innerHTML = rows.map(d => `
+    <div class="item ${cur && cur.id === d.id ? 'active' : ''}" data-id="${d.id}">
+      <div class="t">${esc(d.title)}</div>
+      <div class="m"><span class="badge">${esc(d.status)}</span>${esc(d.target || '')}${d.session_count ? '・' + esc(d.session_count) : ''}</div>
+    </div>`).join('') || '<div class="empty">還沒有團體設計</div>';
+  document.querySelectorAll('.item').forEach(el => el.onclick = async () => {
+    await flush();
+    curS = 0;
+    openDesign(designs.find(d => d.id === +el.dataset.id));
+  });
+}
+
+/* ---------- 編輯畫面 ---------- */
+const ta = (path, v, rows) => `<textarea data-p="${path}" rows="${rows || 3}">${esc(v)}</textarea>`;
+const ip = (path, v, ph) => `<input data-p="${path}" value="${esc(v)}" placeholder="${ph || ''}">`;
+
+function openDesign(d){
+  cur = d;
+  if (curS >= cur.sessions.length) curS = 0;
+  const sg = cur.session_goals.map((r, i) => `<tr>
+      <td>${ta(`session_goals.${i}.range`, r.range, 2)}</td>
+      <td>${ta(`session_goals.${i}.topic`, r.topic, 2)}</td>
+      <td>${ta(`session_goals.${i}.goals`, r.goals, 4)}</td>
+      <td>${ta(`session_goals.${i}.content`, r.content, 4)}</td>
+      <td class="ops"><button class="danger small" onclick="delRow('session_goals',${i})">刪</button></td></tr>`).join('');
+
+  document.getElementById('editor').innerHTML = `
+    <div class="actions">
+      <button class="ghost" onclick="printDesign()">列印 / 另存 PDF</button>
+      <button class="ghost" onclick="duplicateDesign()">複製成新設計</button>
+      <div class="right"><button class="danger" onclick="deleteDesign()">刪除此設計</button></div>
+    </div>
+
+    <div class="sec">
+      <h2>一、團體概述、運作特質</h2>
+      <div class="grid">
+        <div class="f span2"><label>團體名稱</label>${ip('title', cur.title)}</div>
+        <div class="f"><label>狀態</label><select data-p="status">${STATUSES.map(s => `<option ${s === cur.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+        <div class="f"></div>
+        <div class="f span4"><label>（一）團體目標</label>${ta('goals', cur.goals, 4)}</div>
+        <div class="f span2"><label>（二）團體參與對象</label>${ip('target', cur.target)}</div>
+        <div class="f"><label>（三）預計成員人數</label>${ip('member_count', cur.member_count, '例：5～6人')}</div>
+        <div class="f"><label>（四）預計進行次數</label>${ip('session_count', cur.session_count, '例：12次')}</div>
+        <div class="f span4"><span class="lbl">（五）團體運作特質（可複選）</span>
+          <div class="types">${TYPES.map(t => `<label><input type="checkbox" data-type="${t}" ${cur.types.includes(t) ? 'checked' : ''}>${t}</label>`).join('')}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>二、各次團體目標</h2>
+      <div class="tblwrap"><table class="ed">
+        <tr><th style="width:13%">團體次數</th><th style="width:13%">主題項目</th><th>目標</th><th>內容及說明</th><th></th></tr>
+        ${sg}
+      </table></div>
+      <div class="rowbtns"><button class="ghost small" onclick="addRow('session_goals')">＋ 新增一列</button></div>
+    </div>
+
+    <div class="sec">
+      <h2>三、各次團體內容設計</h2>
+      <div class="tabs">
+        ${cur.sessions.map((s, i) => `<button class="${i === curS ? 'cur' : ''}" onclick="switchS(${i})">${esc(shortUnit(s, i))}</button>`).join('')}
+        <button class="ghost" onclick="addSession()">＋ 新增一次</button>
+      </div>
+      <div id="sessBox"></div>
+    </div>`;
+  renderSession();
+  renderList();
+}
+
+function shortUnit(s, i){ const m = String(s.unit || '').match(/^第\s*\d+\s*次/); return m ? m[0] : `第${i + 1}次`; }
+
+function renderSession(){
+  const s = cur.sessions[curS], P = `sessions.${curS}`;
+  const acts = s.activities.map((a, j) => `<tr>
+      <td>${ta(`${P}.activities.${j}.name`, a.name, 2)}</td>
+      <td>${ta(`${P}.activities.${j}.flow`, a.flow, 5)}</td>
+      <td><input data-p="${P}.activities.${j}.minutes" value="${esc(a.minutes)}" inputmode="numeric" placeholder="分"></td>
+      <td>${ta(`${P}.activities.${j}.notes`, a.notes, 5)}</td>
+      <td class="ops">
+        <button class="ghost small" title="上移" onclick="moveAct(${j},-1)">↑</button>
+        <button class="ghost small" title="下移" onclick="moveAct(${j},1)">↓</button>
+        <button class="danger small" onclick="delAct(${j})">刪</button>
+      </td></tr>`).join('');
+  document.getElementById('sessBox').innerHTML = `
+    <div class="sess">
+      <div class="grid">
+        <div class="f span2"><label>單元名稱</label>${ip(`${P}.unit`, s.unit, '例：第1次－認識我自己')}</div>
+        <div class="f"><label>日期</label>${ip(`${P}.date`, s.date, '例：115.03.02（一）')}</div>
+        <div class="f"><label>地點</label>${ip(`${P}.place`, s.place)}</div>
+        <div class="f span2"><label>時間</label>${ip(`${P}.time`, s.time, '例：上午9時30分－11時30分（120分鐘）')}</div>
+        <div class="f span2"></div>
+        <div class="f span4"><label>本次目標</label>${ta(`${P}.goals`, s.goals, 3)}</div>
+      </div>
+      <div class="tblwrap" style="margin-top:12px"><table class="ed">
+        <tr><th style="width:12%">活動名稱</th><th>活動流程</th><th style="width:8%">時間（分）</th><th style="width:28%">注意事項</th><th style="width:60px"></th></tr>
+        ${acts}
+      </table></div>
+      <div class="sumline" id="sumline"></div>
+      <div class="rowbtns">
+        <button class="ghost small" onclick="addAct()">＋ 新增活動</button>
+        <button class="ghost small" onclick="dupSession()">複製此次為新的一次</button>
+        <button class="danger small" onclick="delSession()">刪除此次</button>
+      </div>
+    </div>`;
+  updateSum();
+  autoGrow();
+}
+
+/* 文字框依內容自動長高，不必捲動 */
+function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+function autoGrow(){ document.querySelectorAll('#editor textarea').forEach(grow); }
+
+function updateSum(){
+  const s = cur.sessions[curS], box = document.getElementById('sumline');
+  if (!box) return;
+  const sum = s.activities.reduce((t, a) => t + (parseInt(a.minutes, 10) || 0), 0);
+  const m = String(s.time || '').match(/(\d+)\s*分鐘/);
+  const plan = m ? +m[1] : null;
+  box.className = 'sumline' + (plan && sum !== plan ? ' bad' : '');
+  box.textContent = `活動時間合計：${sum} 分鐘` + (plan ? `（本次時間 ${plan} 分鐘，${sum === plan ? '相符' : (sum < plan ? '少 ' + (plan - sum) : '多 ' + (sum - plan)) + ' 分鐘'}）` : '');
+}
+
+/* ---------- 編輯事件：任何輸入都寫回資料並自動儲存 ---------- */
+function setPath(obj, path, val){
+  const ks = path.split('.'); let o = obj;
+  for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]];
+  o[ks[ks.length - 1]] = val;
+}
+document.getElementById('editor').addEventListener('input', e => {
+  if (!cur) return;
+  const t = e.target;
+  if (t.tagName === 'TEXTAREA') grow(t);
+  if (t.dataset.type){
+    cur.types = TYPES.filter(x => document.querySelector(`[data-type="${x}"]`).checked);
+  } else if (t.dataset.p){
+    setPath(cur, t.dataset.p, t.value);
+    if (/\.minutes$/.test(t.dataset.p) || /\.time$/.test(t.dataset.p)) updateSum();
+    if (/\.unit$/.test(t.dataset.p)){ const b = document.querySelectorAll('.tabs button')[curS]; if (b) b.textContent = shortUnit(cur.sessions[curS], curS); }
+  } else return;
+  scheduleSave();
+});
+document.getElementById('editor').addEventListener('change', e => { if (e.target.tagName === 'SELECT' && e.target.dataset.p){ setPath(cur, e.target.dataset.p, e.target.value); scheduleSave(); } });
+
+function addRow(key){ cur[key].push({ range:'', topic:'', goals:'', content:'' }); openDesign(cur); scheduleSave(); }
+function delRow(key, i){ if (!confirm('刪除這一列？')) return; cur[key].splice(i, 1); if (!cur[key].length) cur[key].push({ range:'', topic:'', goals:'', content:'' }); openDesign(cur); scheduleSave(); }
+function switchS(i){ curS = i; openDesign(cur); }
+function addSession(){ cur.sessions.push(blankSession(cur.sessions.length + 1)); curS = cur.sessions.length - 1; openDesign(cur); scheduleSave(); }
+function dupSession(){ const s = clone(cur.sessions[curS]); s.unit = `第${cur.sessions.length + 1}次－`; s.date = ''; cur.sessions.push(s); curS = cur.sessions.length - 1; openDesign(cur); scheduleSave(); }
+function delSession(){
+  if (!confirm('刪除「' + (cur.sessions[curS].unit || '此次') + '」的內容設計？')) return;
+  cur.sessions.splice(curS, 1);
+  if (!cur.sessions.length) cur.sessions.push(blankSession(1));
+  curS = Math.max(0, curS - 1); openDesign(cur); scheduleSave();
+}
+function addAct(){ cur.sessions[curS].activities.push({ name:'', minutes:'', flow:'', notes:'' }); renderSession(); scheduleSave(); }
+function delAct(j){ if (!confirm('刪除這個活動？')) return; cur.sessions[curS].activities.splice(j, 1); renderSession(); scheduleSave(); }
+function moveAct(j, d){
+  const a = cur.sessions[curS].activities, k = j + d;
+  if (k < 0 || k >= a.length) return;
+  [a[j], a[k]] = [a[k], a[j]]; renderSession(); scheduleSave();
+}
+
+/* ---------- 列印：照範本三段格式 ---------- */
+function printDesign(){
+  const d = cur, x = esc;
+  const types = TYPES.map(t => (d.types.includes(t) ? '■' : '□') + t);
+  let h = `<div class="page"><h2>一、團體概述、運作特質</h2><table>
+    <tr><th style="width:28%"></th><th>填寫欄位</th></tr>
+    <tr><td>（一）團體目標：</td><td>${x(d.goals)}</td></tr>
+    <tr><td>（二）團體參與對象：</td><td>${x(d.target)}</td></tr>
+    <tr><td>（三）團體預計成員人數：</td><td>${x(d.member_count)}</td></tr>
+    <tr><td>（四）團體預計進行次數：</td><td>${x(d.session_count)}</td></tr>
+    <tr><td>（五）團體運作特質：</td><td>${x(types.slice(0,3).join('　　'))}\n${x(types.slice(3).join('　　'))}</td></tr>
+  </table></div>`;
+  h += `<div class="page"><h2>二、各次團體目標</h2><table>
+    <tr><th style="width:11%">團體次數</th><th style="width:11%">主題項目</th><th>目標</th><th>內容及說明</th></tr>
+    ${d.session_goals.map(r => `<tr><td class="c">${x(r.range)}</td><td class="c">${x(r.topic)}</td><td>${x(r.goals)}</td><td>${x(r.content)}</td></tr>`).join('')}
+  </table></div>`;
+  d.sessions.forEach(s => {
+    h += `<div class="page"><h2>三、${x(s.unit || '')} 團體內容設計</h2><table>
+      <tr><td class="gh" style="width:11%">單元名稱</td><td style="width:52%">${x(s.unit)}</td><td class="gh" style="width:7%">日期</td><td class="c">${x(s.date)}</td></tr>
+      <tr><td class="gh">地點</td><td>${x(s.place)}</td><td class="gh">時間</td><td class="c">${x(s.time)}</td></tr>
+      <tr><td class="gh">本次目標</td><td colspan="3">${x(s.goals)}</td></tr>
+      <tr><td class="gh">活動名稱</td><td class="gh">活動流程</td><td class="gh">時間</td><td class="gh">注意事項</td></tr>
+      ${s.activities.map(a => `<tr><td class="c">${x(a.name)}</td><td>${x(a.flow)}</td><td class="c">${a.minutes ? x(a.minutes) + '分' : ''}</td><td>${x(a.notes)}</td></tr>`).join('')}
+    </table></div>`;
+  });
+  document.getElementById('printArea').innerHTML = h;
+  window.print();
+}
+
+/* ---------- 其他 ---------- */
+function setState(t, cls){ const s = document.getElementById('saveState'); s.textContent = t; s.className = cls || ''; }
+let tt;
+function toast(t){ const m = document.getElementById('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => m.classList.remove('show'), 2600); }
+
+window.addEventListener('beforeunload', e => { if (timer){ saveNow(); e.preventDefault(); e.returnValue = ''; } });
+document.getElementById('search').addEventListener('input', renderList);
+document.getElementById('newBtn').onclick = () => createDesign(blankDesign());
+document.getElementById('fromExBtn').onclick = () => createDesign(clone(EXAMPLE));
+
+connect();
+</script>
+</body>
+</html>

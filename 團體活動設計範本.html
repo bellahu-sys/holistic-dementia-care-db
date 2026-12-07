@@ -7,9 +7,6 @@
 <title>團體活動設計範本</title>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="readable.css">
-<script src="pages.js"></script>
-<script src="nav.js" defer></script>
 <style>
   :root{
     --head:#5f8f8f;      /* 表頭藍綠灰（比原圖稍深，白字較清楚） */
@@ -31,7 +28,7 @@
     display:flex;gap:16px;align-items:center;flex-wrap:wrap;
   }
   header.pagehead h1{font-size:19px;margin:0;font-weight:700}
-  header.pagehead .right{margin-left:auto}
+  header.pagehead .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
   header.pagehead button{
     font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--main);
     background:#fff;color:var(--main);cursor:pointer;white-space:nowrap;font-weight:700;
@@ -59,7 +56,6 @@
   ul{list-style:disc}
   ol ol{list-style:none;padding-left:0}
   ol ol li{padding-left:1.6em;text-indent:-1.6em}
-  [contenteditable="true"]:focus{outline:2px solid #e0b84f;outline-offset:-2px}
   .checks{display:grid;grid-template-columns:repeat(3,auto);gap:2px 28px;justify-content:start}
   .gray-head{background:var(--head)!important;color:#fff!important;font-weight:700}
   .note{font-size:14px;color:#333;margin-top:10px}
@@ -78,16 +74,23 @@
   }
   @page{size:A4 landscape;margin:10mm}
 </style>
+<link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
 </head>
 <body>
 
 <header class="pagehead">
   <h1>團體活動設計範本</h1>
-  <div class="right"><button type="button" onclick="window.print()">列印 / 另存 PDF</button></div>
+  <div class="right">
+    <button type="button" onclick="location.href='團體活動設計.html?from=example'">用此範本建立新設計</button>
+    <button type="button" onclick="location.href='團體活動設計.html'">到團體活動設計</button>
+    <button type="button" onclick="window.print()">列印 / 另存 PDF</button>
+  </div>
 </header>
 
 <div class="content">
-<p class="hint">本頁為社會工作團體工作的活動設計範本，共三部分：一、團體概述與運作特質；二、各次團體目標；三、單次團體內容設計。表格內文字可直接點選修改後列印（本頁不存資料，重新整理會回復原範例）。</p>
+<p class="hint">本頁是固定保留的參考範本（社會工作團體工作活動設計），內容不可修改。要設計新的團體活動，請按右上「用此範本建立新設計」或到「團體活動設計」頁，填寫內容會即時存入雲端。</p>
 
 <!-- ========== 一、團體概述、運作特質 ========== -->
 <section class="page">
@@ -97,7 +100,7 @@
     <thead>
       <tr><th></th><th>填寫欄位</th></tr>
     </thead>
-    <tbody contenteditable="true">
+    <tbody>
       <tr>
         <td class="label">（一）團體目標：</td>
         <td>
@@ -132,7 +135,7 @@
     <thead>
       <tr><th>團體次數</th><th>主題項目</th><th>目標</th><th>內容及說明</th></tr>
     </thead>
-    <tbody contenteditable="true">
+    <tbody>
       <tr>
         <td class="center">第1次至<br>第3次</td>
         <td class="center">認識自我<br>及團隊</td>
@@ -205,7 +208,7 @@
   <h2>三、第1次團體內容設計（單次設計範例）</h2>
   <table>
     <colgroup><col style="width:11%"><col style="width:52%"><col style="width:7%"><col style="width:30%"></colgroup>
-    <tbody contenteditable="true">
+    <tbody>
       <tr>
         <td class="center gray-head">單元名稱</td>
         <td>第1次－認識我自己</td>
