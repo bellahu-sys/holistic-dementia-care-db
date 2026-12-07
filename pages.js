@@ -64,6 +64,7 @@ window.LZ_REGISTRY = {
     caseAdd:  { file: '個案快速新增.html', desc: '只填常用欄位、大字大按鈕，手機也好填；會檢查是否已有相同姓名或身分證字號。', badge: '手機快速登錄' },
     caseFields: { file: '個案欄位設定.html', desc: '個案資料要有哪些欄位、分在哪個群組、哪些出現在列表與快速新增，都在這裡調整，不用改程式。', badge: '欄位自訂' },
     lessons:  { file: '教案資料庫.html', desc: '隨手記活動靈感、撰寫完整教案（目標、材料、流程、分級調整、安全注意），可搜尋與依類別篩選、列印教案，並記錄每次執行的長輩反應與改進。', badge: '教案・靈感速記' },
+    groupDesign: { file: '團體活動設計範本.html', desc: '社會工作團體工作設計範本：團體概述與運作特質、各次團體目標、單次團體內容設計（活動流程、時間、注意事項），可直接修改內文後列印。', badge: '設計範本・可列印' },
     handover: { file: '交接打包.html', desc: '一鍵把目前所有頁面與資料打包成「本機版」壓縮檔，交給接手的人在自己電腦使用，不需要 Supabase、GitHub 帳號。', badge: '交接用・本機版' },
   },
 
@@ -89,6 +90,7 @@ window.LZ_REGISTRY = {
         'calendar',
         'weekly',
         'lessons',
+        'groupDesign',
       ] } ]
     },
     {

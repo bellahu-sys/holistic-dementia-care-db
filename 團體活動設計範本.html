@@ -2,47 +2,57 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>團體活動設計範本（社會工作團體工作）</title>
+<meta name="lz-file" content="團體活動設計範本.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>團體活動設計範本</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
 <style>
   :root{
-    --head:#9fbdbd;      /* 表頭藍綠灰 */
+    --head:#5f8f8f;      /* 表頭藍綠灰（比原圖稍深，白字較清楚） */
     --head-text:#ffffff;
     --row-a:#e6ecec;
     --row-b:#f3f6f6;
     --line:#ffffff;
-    --text:#222;
-    --title-line:#222;
+    --ink:#222;
+    --main:#5b6aa8;      /* 課程與活動區主色 */
+    --bg:#f6f5f1;
   }
   *{box-sizing:border-box}
   body{
-    margin:0;padding:24px;
-    font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
-    color:var(--text);background:#fafafa;line-height:1.6;
+    margin:0;font-size:16px;line-height:1.6;color:var(--ink);background:var(--bg);
+    font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;
   }
-  .toolbar{
-    max-width:1100px;margin:0 auto 16px;display:flex;gap:8px;justify-content:flex-end;
+  header.pagehead{
+    background:#fff;border-bottom:1px solid #dedbd2;padding:12px 20px;
+    display:flex;gap:16px;align-items:center;flex-wrap:wrap;
   }
-  .toolbar button{
-    border:1px solid #2f5d50;background:#fff;color:#2f5d50;border-radius:6px;
-    padding:6px 14px;font-size:14px;cursor:pointer;font-family:inherit;
+  header.pagehead h1{font-size:19px;margin:0;font-weight:700}
+  header.pagehead .right{margin-left:auto}
+  header.pagehead button{
+    font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--main);
+    background:#fff;color:var(--main);cursor:pointer;white-space:nowrap;font-weight:700;
   }
-  .toolbar button:hover{background:#2f5d50;color:#fff}
-  .hint{max-width:1100px;margin:0 auto 20px;font-size:13px;color:#666}
+  header.pagehead button:hover{background:var(--main);color:#fff}
+  .content{padding:16px 20px}
+  .hint{max-width:1100px;margin:0 auto 16px;font-size:15px;color:#333}
   section.page{
-    max-width:1100px;margin:0 auto 36px;background:#fff;padding:28px 32px;
-    border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.08);
+    max-width:1100px;margin:0 auto 28px;background:#fff;padding:24px 28px;
+    border-radius:8px;border:1px solid #dedbd2;
   }
   h2{
-    display:inline-block;margin:0 0 18px;font-size:26px;font-weight:700;
-    border-bottom:3px solid var(--title-line);padding-bottom:2px;
+    display:inline-block;margin:0 0 16px;font-size:22px;font-weight:700;
+    border-bottom:3px solid var(--ink);padding-bottom:2px;
   }
   table{width:100%;border-collapse:collapse;font-size:16px}
-  th,td{border:2px solid var(--line);padding:6px 10px;vertical-align:top}
+  th,td{border:2px solid var(--line);padding:6px 10px;vertical-align:top;color:var(--ink)}
   th{background:var(--head);color:var(--head-text);font-weight:700;text-align:center;vertical-align:middle}
   tbody tr:nth-child(odd) td{background:var(--row-a)}
   tbody tr:nth-child(even) td{background:var(--row-b)}
-  td.label{white-space:nowrap}
+  td.label{white-space:nowrap;font-weight:700}
   td.center{text-align:center;vertical-align:middle}
   td.mid{vertical-align:middle}
   ol,ul{margin:0;padding-left:1.4em}
@@ -51,12 +61,18 @@
   ol ol li{padding-left:1.6em;text-indent:-1.6em}
   [contenteditable="true"]:focus{outline:2px solid #e0b84f;outline-offset:-2px}
   .checks{display:grid;grid-template-columns:repeat(3,auto);gap:2px 28px;justify-content:start}
-  .gray-head{background:var(--head)!important;color:#fff;font-weight:700}
-  .note{font-size:13px;color:#666;margin-top:10px}
+  .gray-head{background:var(--head)!important;color:#fff!important;font-weight:700}
+  .note{font-size:14px;color:#333;margin-top:10px}
+  @media (max-width:760px){
+    .content{padding:10px}
+    section.page{padding:14px;overflow-x:auto}
+    table{min-width:640px}
+  }
   @media print{
-    body{background:#fff;padding:0}
-    .toolbar,.hint{display:none}
-    section.page{box-shadow:none;padding:10mm 8mm;margin:0;page-break-after:always}
+    body{background:#fff}
+    header.pagehead,.hint{display:none!important}
+    .content{padding:0}
+    section.page{border:none;padding:0;margin:0;page-break-after:always;max-width:none}
     section.page:last-child{page-break-after:auto}
     th,td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
@@ -65,10 +81,13 @@
 </head>
 <body>
 
-<div class="toolbar">
-  <button type="button" onclick="window.print()">列印 / 另存 PDF</button>
-</div>
-<p class="hint">說明：本檔為團體工作活動設計範本，共三部分：一、團體概述與運作特質；二、各次團體目標；三、單次團體內容設計。表格內文字可直接點選修改（重新整理後會回復原範例，不會暫存）。</p>
+<header class="pagehead">
+  <h1>團體活動設計範本</h1>
+  <div class="right"><button type="button" onclick="window.print()">列印 / 另存 PDF</button></div>
+</header>
+
+<div class="content">
+<p class="hint">本頁為社會工作團體工作的活動設計範本，共三部分：一、團體概述與運作特質；二、各次團體目標；三、單次團體內容設計。表格內文字可直接點選修改後列印（本頁不存資料，重新整理會回復原範例）。</p>
 
 <!-- ========== 一、團體概述、運作特質 ========== -->
 <section class="page">
@@ -295,6 +314,14 @@
   </table>
   <p class="note">※ 各活動時間加總應等於本次總時數（本例：15＋40＋5＋30＋25＝115分，另保留約5分鐘彈性／收尾）。</p>
 </section>
+</div>
 
+<script>
+/* 與其他頁相同的登入檢查（config.js 提供 requireLogin） */
+(async function(){
+  try { if (typeof requireLogin === 'function') await requireLogin(); }
+  catch (e) { console.warn('登入檢查失敗', e); }
+})();
+</script>
 </body>
 </html>
