@@ -7,9 +7,6 @@
 <title>教案資料庫</title>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="readable.css">
-<script src="pages.js"></script>
-<script src="nav.js" defer></script>
 <style>
   :root{
     --bg:#f6f5f1; --card:#fff; --line:#dedbd2; --ink:#2b2a27; --sub:#6d6a62;
@@ -37,18 +34,24 @@
   .item:hover{background:#faf9f6}
   .item.active{background:var(--main-soft)}
   .item .t{font-weight:600}
-  .item .m{font-size:13px;color:var(--sub);margin-top:3px}
-  .badge{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--sub);margin-right:4px}
+  .item .m{font-size:14px;color:#444;margin-top:3px}
+  .grp{padding:8px 12px;background:#f1efe9;border-bottom:1px solid var(--line);font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1}
+  .grp:hover{background:#e9e6dd}
+  .grp .n{font-size:14px;color:#444;font-weight:600}
+  .grp .arrow{display:inline-block;width:1.2em}
+  .badge{display:inline-block;font-size:13px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--sub);margin-right:4px}
   .badge.s-靈感{border-color:#c9a227;color:#8a6d0b}
   .badge.s-草稿{border-color:#7a8fb0;color:#3f5680}
   .badge.s-定稿{border-color:var(--main);color:var(--main)}
   .badge.s-已執行{background:var(--main);color:#fff;border-color:var(--main)}
-  .count{padding:8px 12px;font-size:13px;color:var(--sub)}
+  .badge.s-參考資料{border-color:#8a6d9e;color:#5f4a70}
+  .count{padding:8px 12px;font-size:14px;color:#444;display:flex;justify-content:space-between;gap:8px}
+  .count a{color:var(--main);cursor:pointer;white-space:nowrap}
   .editor{padding:18px 20px}
   .editor h2{margin:0 0 14px;font-size:17px}
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .f{display:flex;flex-direction:column;gap:4px}
-  .f label{font-size:13px;color:var(--sub)}
+  .f label{font-size:14px;color:var(--ink);font-weight:700}
   .span2{grid-column:span 2}.span4{grid-column:span 4}
   .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
   .actions .right{margin-left:auto;display:flex;gap:8px}
@@ -74,6 +77,9 @@
     #printArea td{white-space:pre-wrap}
   }
 </style>
+<link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
 </head>
 <body>
 
@@ -109,8 +115,16 @@
 <div class="msg" id="msg"></div>
 
 <script>
-const STATUSES   = ['靈感','草稿','定稿','已執行'];
-const CATEGORIES = ['認知促進','懷舊','肢體活動','藝術創作','音樂律動','園藝','生活技能','社交互動','其他'];
+const STATUSES   = ['靈感','草稿','定稿','已執行','參考資料'];
+// 類別：依 OneNote「據點教案」筆記整理（2026-12）；舊資料若有不在清單內的類別，會自動附加在最後
+const CATEGORIES = ['課程規劃與教室經營','體能與團康遊戲','健康操與運動','腦力鍛鍊','增強記憶','桌遊',
+  '歌曲歡唱與音樂輔療','手功能與手作','藝術創作與繪圖','園藝與芳香療法','懷舊與說故事',
+  '表演與舞蹈','美食烹飪','長輩當講師','科技與AI','創意產品設計','靈性與心理','情境思考題'];
+function allCategories(){
+  const extra = [...new Set(plans.map(p => p.category).filter(c => c && !CATEGORIES.includes(c)))];
+  return CATEGORIES.concat(extra);
+}
+const openGroups = new Set();   // 清單中展開的類別（只存在畫面上，不暫存）
 const FIELDS = [
   ['title','教案名稱','text','span2'],
   ['status','狀態','status',''],
@@ -124,7 +138,7 @@ const FIELDS = [
   ['safety_notes','安全注意事項','area','span2'],
   ['procedure','活動流程','area tall','span4'],
   ['adaptations','分級調整（能力較好／較弱）','area','span4'],
-  ['inspiration','靈感來源／隨手筆記','area','span2'],
+  ['inspiration','靈感來源／筆記（含 OneNote 出處）','area','span2'],
   ['tags','標籤（用頓號分隔）','text','span2']
 ];
 
@@ -153,6 +167,7 @@ async function loadPlans(keepId){
     return;
   }
   plans = data || [];
+  fillCategoryFilter();
   renderList();
   if (keepId){ const p = plans.find(x => x.id === keepId); if (p) openPlan(p); }
 }
@@ -257,6 +272,11 @@ async function delRecord(id){
 /* ---------- 畫面 ---------- */
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+function fillCategoryFilter(){
+  const sel = document.getElementById('fCategory'), v = sel.value;
+  sel.innerHTML = '<option value="">全部類別</option>' + allCategories().map(c => `<option ${c===v?'selected':''}>${esc(c)}</option>`).join('');
+}
+
 function renderList(){
   const q  = document.getElementById('search').value.trim().toLowerCase();
   const fs = document.getElementById('fStatus').value;
@@ -267,20 +287,39 @@ function renderList(){
     if (!q) return true;
     return FIELDS.some(([k]) => String(p[k] ?? '').toLowerCase().includes(q));
   });
-  document.getElementById('count').textContent = `共 ${rows.length} 筆` + (rows.length !== plans.length ? `（全部 ${plans.length} 筆）` : '');
-  document.getElementById('list').innerHTML = rows.map(p => `
+  const filtering = !!(q || fs || fc);
+  document.getElementById('count').innerHTML = `<span>共 ${rows.length} 筆` + (rows.length !== plans.length ? `（全部 ${plans.length} 筆）` : '') + `</span>`
+    + `<span><a id="expAll">全部展開</a>｜<a id="colAll">全部收合</a></span>`;
+
+  const cats = allCategories().concat(['（未分類）']);
+  const groups = cats.map(c => ({ c, items: rows.filter(p => (p.category || '（未分類）') === c) })).filter(g => g.items.length);
+  if (current && current.id && current.category) openGroups.add(current.category);
+
+  document.getElementById('list').innerHTML = groups.map(g => {
+    const open = filtering || openGroups.has(g.c);
+    return `<div class="grp" data-c="${esc(g.c)}"><span><span class="arrow">${open ? '▾' : '▸'}</span>${esc(g.c)}</span><span class="n">${g.items.length}</span></div>`
+      + (open ? g.items.map(p => `
     <div class="item ${current && current.id === p.id ? 'active' : ''}" data-id="${p.id}">
       <div class="t">${esc(p.title)}</div>
-      <div class="m"><span class="badge s-${esc(p.status)}">${esc(p.status)}</span>${p.category ? `<span class="badge">${esc(p.category)}</span>` : ''}${p.duration_min ? p.duration_min + ' 分' : ''}</div>
-    </div>`).join('') || '<div class="empty">沒有符合的教案</div>';
+      <div class="m"><span class="badge s-${esc(p.status)}">${esc(p.status)}</span>${p.theme ? esc(p.theme) + ' ' : ''}${p.duration_min ? p.duration_min + ' 分' : ''}</div>
+    </div>`).join('') : '');
+  }).join('') || '<div class="empty">沒有符合的教案</div>';
+
+  document.querySelectorAll('.grp').forEach(el => el.onclick = () => {
+    const c = el.dataset.c;
+    if (openGroups.has(c)) openGroups.delete(c); else openGroups.add(c);
+    renderList();
+  });
   document.querySelectorAll('.item').forEach(el => el.onclick = () => openPlan(plans.find(p => p.id === +el.dataset.id)));
+  document.getElementById('expAll').onclick = () => { allCategories().concat(['（未分類）']).forEach(c => openGroups.add(c)); renderList(); };
+  document.getElementById('colAll').onclick = () => { openGroups.clear(); renderList(); };
 }
 
 function fieldHtml([k,label,type,span], v){
   v = v ?? '';
   let input;
   if (type === 'status') input = `<select id="f_${k}">${STATUSES.map(s => `<option ${s===v?'selected':''}>${s}</option>`).join('')}</select>`;
-  else if (type === 'category') input = `<select id="f_${k}"><option value=""></option>${CATEGORIES.map(s => `<option ${s===v?'selected':''}>${s}</option>`).join('')}</select>`;
+  else if (type === 'category') input = `<select id="f_${k}"><option value=""></option>${allCategories().concat(v && !allCategories().includes(v) ? [v] : []).map(s => `<option ${s===v?'selected':''}>${s}</option>`).join('')}</select>`;
   else if (type.startsWith('area')) input = `<textarea id="f_${k}" rows="${type.includes('tall') ? 8 : 4}">${esc(v)}</textarea>`;
   else input = `<input id="f_${k}" type="${type==='number'?'number':'text'}" value="${esc(v)}">`;
   return `<div class="f ${span}"><label for="f_${k}">${label}</label>${input}</div>`;
@@ -356,7 +395,7 @@ function toast(t){ const m = document.getElementById('msg'); m.textContent = t; 
 
 /* ---------- 初始化 ---------- */
 STATUSES.forEach(s => document.getElementById('fStatus').insertAdjacentHTML('beforeend', `<option>${s}</option>`));
-CATEGORIES.forEach(s => document.getElementById('fCategory').insertAdjacentHTML('beforeend', `<option>${s}</option>`));
+fillCategoryFilter();
 ['search','fStatus','fCategory'].forEach(id => document.getElementById(id).addEventListener('input', renderList));
 document.getElementById('quickBtn').onclick = quickSave;
 document.getElementById('quickInput').onkeydown = e => { if (e.key === 'Enter') quickSave(); };
