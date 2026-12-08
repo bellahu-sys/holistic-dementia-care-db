@@ -7,6 +7,7 @@
  * 若某一頁不想顯示，可在 <body> 加上 data-lz-nav="off"。
  * 導覽列也會自動加上手機安裝 App 用的 manifest.json 與 sw.js（PWA）。
  * 導覽列會自動載入 text-mode.js（文字模式按鈕）；pages.js 的 site.textMode: false 可整站關閉。
+ * 導覽列會自動載入 memo.js（「備忘錄」按鈕：到期閃爍、快速新增、手機通知）；pages.js 的 site.memo: false 可整站關閉。
  */
 (function () {
   'use strict';
@@ -332,6 +333,17 @@
       rs.src = 'reminders.js';
       rs.setAttribute('data-lz-remind', '1');
       document.head.appendChild(rs);
+    }
+
+    // 載入共用備忘錄（導覽列「備忘錄」按鈕；備忘錄.html 已自行載入時直接掛上按鈕）
+    if (SITE.memo !== false) {
+      if (window.LZ_MEMO) window.LZ_MEMO.mount();
+      else if (!document.querySelector('script[data-lz-memo]')) {
+        var ms = document.createElement('script');
+        ms.src = 'memo.js';
+        ms.setAttribute('data-lz-memo', '1');
+        document.head.appendChild(ms);
+      }
     }
 
     // 載入共用文字模式（導覽列「文字模式」按鈕：輸入框換成純文字，方便複製貼到文件）

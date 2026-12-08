@@ -2,6 +2,7 @@
  * 全人關懷失智社區服務據點：手機安裝成 App 用的背景程式（sw.js）
  * 不暫存任何網頁或資料：每次都直接向網路讀取最新版本，資料一樣即時存進 Supabase。
  * 只有在沒有網路、打不開頁面時，顯示「目前沒有網路」的提示。
+ * 另外處理備忘錄（memo.js）的手機通知：點通知或通知上的按鈕，打開 備忘錄.html 對應畫面。
  */
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
@@ -19,5 +20,26 @@ self.addEventListener('fetch', function (e) {
       '</div></body></html>',
       { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
     );
+  }));
+});
+
+/* ========== 備忘錄通知：點一下打開備忘錄 ========== */
+self.addEventListener('notificationclick', function (e) {
+  var d = e.notification.data || {};
+  var url = d.url || '備忘錄.html';
+  if (e.action === 'idea' || e.action === 'task' || e.action === 'due') url = '備忘錄.html?new=1&kind=' + e.action;
+  else if (e.action === 'add') url = '備忘錄.html?new=1';
+  else if (e.action === 'open') url = '備忘錄.html?view=today';
+  e.notification.close();
+  var target = new URL(url, self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      var w = list[i];
+      if ('navigate' in w) {
+        return w.navigate(target).then(function (nw) { return (nw || w).focus(); })
+          .catch(function () { return self.clients.openWindow(target); });
+      }
+    }
+    return self.clients.openWindow(target);
   }));
 });

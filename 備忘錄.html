@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="備忘錄.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>備忘錄</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --main: #6f7438;
+      --dark: #53572a;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --border: #dcdec8;
+      --line: #ebe9e2;
+      --text: #1f2421;
+      --sub: #3f443e;
+      --due: #a8556a;  --due-bg: #f8eef1;
+      --task: #366581; --task-bg: #edf4f8;
+      --idea: #8a5a2a; --idea-bg: #f8f1e7;
+    }
+    * { box-sizing: border-box; font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.55; }
+    .container { max-width: 1080px; margin: 16px auto 50px auto; padding: 0 14px; }
+
+    .hero { background: var(--dark); color: #fff; border-radius: 12px; padding: 12px 18px; margin-bottom: 14px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .hero h1 { margin: 0; font-size: 1.3rem; }
+    #syncState { background: #fff; color: var(--dark); border-radius: 999px; padding: 3px 12px; font-size: 0.9rem; font-weight: bold; }
+    #syncState.err { color: #b91c1c; }
+
+    /* 今日概況 */
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .sum-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; text-align: left; }
+    .sum-card:hover { border-color: var(--main); }
+    .sum-card .n { font-size: 1.6rem; font-weight: bold; line-height: 1.2; }
+    .sum-card .l { font-weight: bold; color: var(--sub); font-size: 0.95rem; }
+    .sum-card.red .n { color: #b91c1c; }
+    .sum-card.amber .n { color: #b45309; }
+    .sum-card.flash { animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } 50% { box-shadow: 0 0 0 4px rgba(220,38,38,.45); } }
+    @media (prefers-reduced-motion: reduce) { .sum-card.flash { animation: none; box-shadow: 0 0 0 3px rgba(220,38,38,.45); } }
+
+    /* 卡片區塊 */
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+             box-shadow: inset 0 3px 0 var(--main); }
+    .panel h2 { margin: 0 0 10px 0; font-size: 1.1rem; }
+
+    /* 新增表單 */
+    .kinds { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .kind-btn { padding: 7px 16px; border-radius: 8px; border: 1.5px solid #b8bba6; background: #fff; font-weight: bold; font-size: 1rem; cursor: pointer; color: var(--sub); }
+    .kind-btn.on.due  { background: var(--due);  border-color: var(--due);  color: #fff; }
+    .kind-btn.on.task { background: var(--task); border-color: var(--task); color: #fff; }
+    .kind-btn.on.idea { background: var(--idea); border-color: var(--idea); color: #fff; }
+    .f-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    input[type=text], input[type=search], input[type=date], textarea, select {
+      font-size: 16px; padding: 7px 10px; border: 1.5px solid #9ca08a; border-radius: 7px; color: var(--text); background: #fff; }
+    textarea { width: 100%; resize: vertical; }
+    #fTitle { width: 100%; font-weight: bold; }
+    .f-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+    .f-row label { font-weight: bold; display: inline-flex; align-items: center; gap: 6px; }
+    input[type=checkbox] { width: 19px; height: 19px; }
+    .btn { padding: 8px 18px; border-radius: 8px; border: 1.5px solid var(--main); background: #fff; color: var(--dark); font-weight: bold; font-size: 1rem; cursor: pointer; }
+    .btn.primary { background: var(--dark); border-color: var(--dark); color: #fff; }
+    .btn.small { padding: 4px 11px; font-size: 0.92rem; }
+    .btn.danger { border-color: #b91c1c; color: #b91c1c; }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    #fMsg { font-weight: bold; }
+    #fMsg.ok { color: #166534; } #fMsg.err { color: #b91c1c; }
+
+    /* 篩選列 */
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .tab { padding: 6px 14px; border-radius: 999px; border: 1.5px solid #b8bba6; background: #fff; font-weight: bold; cursor: pointer; color: var(--sub); font-size: 0.95rem; }
+    .tab.on { background: var(--dark); border-color: var(--dark); color: #fff; }
+    #qSearch { flex: 1; min-width: 160px; }
+
+    /* 備忘清單 */
+    .memo { border: 1px solid var(--border); border-left: 6px solid #b8bba6; border-radius: 9px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+    .memo.k-due  { border-left-color: var(--due); }
+    .memo.k-task { border-left-color: var(--task); }
+    .memo.k-idea { border-left-color: var(--idea); }
+    .memo.lv-overdue { background: #fef2f2; }
+    .memo.lv-today { background: #fffbeb; }
+    .memo.is-done { opacity: .65; }
+    .memo.is-done .m-title { text-decoration: line-through; }
+    .m-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .tag { font-size: 0.85rem; font-weight: bold; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+    .tag.due  { background: var(--due-bg);  color: var(--due); }
+    .tag.task { background: var(--task-bg); color: var(--task); }
+    .tag.idea { background: var(--idea-bg); color: var(--idea); }
+    .tag.lv-overdue { background: #dc2626; color: #fff; }
+    .tag.lv-today { background: #d97706; color: #fff; }
+    .tag.lv-soon { background: #fde68a; color: #78350f; }
+    .tag.pin { background: #e9ebd9; color: var(--dark); }
+    .m-title { flex: 1; min-width: 200px; font-weight: bold; font-size: 1.02rem; border: 1.5px solid transparent; background: transparent; }
+    .m-title:hover, .m-title:focus { border-color: #9ca08a; background: #fff; }
+    .m-content { margin-top: 6px; min-height: 40px; border: 1.5px solid transparent; background: transparent; }
+    .m-content:hover, .m-content:focus { border-color: #9ca08a; background: #fff; }
+    .m-bottom { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 6px; font-size: 0.95rem; }
+    .m-bottom label { font-weight: bold; display: inline-flex; align-items: center; gap: 5px; }
+    .m-bottom select, .m-bottom input[type=date] { font-size: 15px; padding: 4px 6px; }
+    .m-meta { margin-left: auto; color: var(--sub); font-size: 0.88rem; }
+    .imp-mark { color: #b91c1c; font-weight: bold; }
+    .empty { color: var(--sub); padding: 14px 4px; }
+
+    /* 手機通知設定 */
+    details.notify > summary { cursor: pointer; font-weight: bold; font-size: 1.05rem; }
+    .notify-body { margin-top: 10px; }
+    .notify-body p { margin: 6px 0; }
+    #nState { font-weight: bold; }
+
+    @media (max-width: 640px) {
+      .m-meta { margin-left: 0; width: 100%; }
+      .hero h1 { font-size: 1.15rem; }
+    }
+    @media print {
+      .hero, #addPanel, .filters, details.notify, .summary { display: none !important; }
+      .memo { break-inside: avoid; }
+    }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="memo.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+
+  <div class="hero">
+    <h1>備忘錄</h1>
+    <span id="syncState">連線中…</span>
+  </div>
+
+  <!-- 今日概況（點選可篩選） -->
+  <div class="summary" id="summary"></div>
+
+  <!-- 新增 -->
+  <div class="panel" id="addPanel">
+    <h2>新增備忘</h2>
+    <div class="kinds" id="fKinds">
+      <button type="button" class="kind-btn due" data-kind="due">到期通知</button>
+      <button type="button" class="kind-btn task" data-kind="task">工作任務</button>
+      <button type="button" class="kind-btn idea" data-kind="idea">靈感</button>
+    </div>
+    <div class="f-grid">
+      <input type="text" id="fTitle" placeholder="標題（必填）" autocomplete="off">
+      <textarea id="fContent" rows="3" placeholder="內容、細節或想法（可留空）"></textarea>
+      <div class="f-row">
+        <label id="fDateWrap">日期 <input type="date" id="fDate"></label>
+        <label id="fRemindWrap">提前提醒
+          <select id="fRemind">
+            <option value="0">當天</option>
+            <option value="1">1 天前</option>
+            <option value="3">3 天前</option>
+            <option value="7">7 天前</option>
+            <option value="14">14 天前</option>
+            <option value="30">30 天前</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="fImportant"> 重要（到期時導覽列按鈕會閃爍）</label>
+        <label><input type="checkbox" id="fPinned"> 置頂</label>
+      </div>
+      <div class="f-row">
+        <button type="button" class="btn primary" id="fAdd">新增</button>
+        <span id="fMsg"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 清單 -->
+  <div class="panel">
+    <div class="filters" id="filters">
+      <button type="button" class="tab on" data-view="all">全部</button>
+      <button type="button" class="tab" data-view="today">今日提醒</button>
+      <button type="button" class="tab" data-view="due">到期通知</button>
+      <button type="button" class="tab" data-view="task">工作任務</button>
+      <button type="button" class="tab" data-view="idea">靈感</button>
+      <input type="search" id="qSearch" placeholder="搜尋標題或內容">
+      <label style="font-weight:bold;display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="qDone"> 顯示已完成</label>
+    </div>
+    <div id="list"><div class="empty">讀取中…</div></div>
+  </div>
+
+  <!-- 手機通知設定 -->
+  <div class="panel">
+    <details class="notify" id="notifyBox">
+      <summary>手機通知列設定</summary>
+      <div class="notify-body">
+        <p>目前狀態：<span id="nState">檢查中…</span></p>
+        <div class="f-row">
+          <button type="button" class="btn" id="nAsk">開啟通知權限</button>
+          <label><input type="checkbox" id="nQuick"> 通知列常駐「快速記事」（點一下就能新增）</label>
+          <button type="button" class="btn small" id="nTest">送出今日提醒通知</button>
+        </div>
+        <p>使用方式：先用手機 Chrome 開啟本系統，選單中的「安裝應用程式／加到主畫面」安裝成 App，再到這裡按「開啟通知權限」並勾選常駐快速記事。</p>
+        <p>提醒時機：每次開啟本系統任何一頁（或從背景切回來）時會檢查一次，今天有到期、逾期或進入提前提醒期間的事項，就會在通知列跳出一次。</p>
+      </div>
+    </details>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const M = window.LZ_MEMO;
+  const $ = id => document.getElementById(id);
+  const KINDS = M.KINDS, STATUS = M.STATUS;
+
+  let items = [];
+  let view = 'all';
+  let formKind = 'idea';
+  let started = false;
+
+  /* ---------- 同步狀態 ---------- */
+  let pending = 0;
+  function sync(text, err) {
+    const s = $('syncState');
+    s.textContent = text;
+    s.classList.toggle('err', !!err);
+  }
+  function saving(p) {
+    pending++; sync('儲存中…');
+    return p.then(r => { pending--; if (!pending) sync('已儲存'); return r; })
+            .catch(e => { pending--; sync('儲存失敗', true); alert('儲存失敗：' + (e.message || e)); throw e; });
+  }
+
+  /* ---------- 新增表單 ---------- */
+  function setFormKind(k) {
+    formKind = k;
+    document.querySelectorAll('#fKinds .kind-btn').forEach(b => b.classList.toggle('on', b.dataset.kind === k));
+    const isIdea = k === 'idea';
+    $('fDateWrap').style.display = isIdea ? 'none' : '';
+    $('fRemindWrap').style.display = isIdea ? 'none' : '';
+    if (k === 'due' && !$('fDate').value) $('fDate').value = M.todayStr();
+    $('fTitle').placeholder = k === 'idea' ? '靈感標題（必填）' : k === 'task' ? '工作任務（必填）' : '到期事項（必填）';
+  }
+  document.querySelectorAll('#fKinds .kind-btn').forEach(b => b.addEventListener('click', () => { setFormKind(b.dataset.kind); $('fTitle').focus(); }));
+
+  function addMemo() {
+    const title = $('fTitle').value.trim();
+    const msg = $('fMsg');
+    if (!title) { msg.className = 'err'; msg.textContent = '請輸入標題'; $('fTitle').focus(); return; }
+    if (formKind === 'due' && !$('fDate').value) { msg.className = 'err'; msg.textContent = '到期通知請選擇日期'; return; }
+    const isIdea = formKind === 'idea';
+    const row = {
+      kind: formKind, title,
+      content: $('fContent').value.trim(),
+      due_date: isIdea ? null : ($('fDate').value || null),
+      remind_days: isIdea ? 0 : Number($('fRemind').value),
+      important: $('fImportant').checked,
+      pinned: $('fPinned').checked
+    };
+    $('fAdd').disabled = true;
+    saving(M.add(row, 'page')).then(r => {
+      items.unshift(r);
+      $('fTitle').value = ''; $('fContent').value = '';
+      $('fImportant').checked = false; $('fPinned').checked = false;
+      msg.className = 'ok'; msg.textContent = '已存入雲端';
+      sortItems(); render();
+      $('fTitle').focus();
+    }).catch(() => {}).then(() => { $('fAdd').disabled = false; });
+  }
+  $('fAdd').addEventListener('click', addMemo);
+  $('fTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMemo(); } });
+  $('fContent').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addMemo(); } });
+
+  /* ---------- 篩選 ---------- */
+  document.querySelectorAll('#filters .tab').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  function setView(v) {
+    view = v;
+    document.querySelectorAll('#filters .tab').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+    render();
+  }
+  $('qSearch').addEventListener('input', render);
+  $('qDone').addEventListener('change', render);
+
+  function sortItems() {
+    const rank = m => m.status === 'done' ? 2 : 0;
+    items.sort((a, b) =>
+      rank(a) - rank(b) ||
+      (b.pinned - a.pinned) ||
+      ((a.due_date || '9999') < (b.due_date || '9999') ? -1 : (a.due_date || '9999') > (b.due_date || '9999') ? 1 : 0) ||
+      (a.created_at < b.created_at ? 1 : -1));
+  }
+
+  function visible() {
+    const q = $('qSearch').value.trim().toLowerCase();
+    const showDone = $('qDone').checked;
+    return items.filter(m => {
+      if (view === 'today') { if (!M.level(m)) return false; }
+      else if (view !== 'all' && m.kind !== view) return false;
+      if (!showDone && m.status === 'done' && view !== 'today') return false;
+      if (q && ((m.title || '') + ' ' + (m.content || '')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+
+  /* ---------- 今日概況 ---------- */
+  function renderSummary() {
+    const open = items.filter(m => m.status !== 'done');
+    const cnt = lv => open.filter(m => M.level(m) === lv).length;
+    const impAlert = open.some(m => m.important && M.level(m));
+    const cards = [
+      { l: '已逾期', n: cnt('overdue'), cls: 'red', v: 'today' },
+      { l: '今天到期', n: cnt('today'), cls: 'amber', v: 'today', flash: impAlert },
+      { l: '提前提醒中', n: cnt('soon'), cls: 'amber', v: 'today' },
+      { l: '未完成工作任務', n: open.filter(m => m.kind === 'task').length, cls: '', v: 'task' },
+      { l: '未處理到期通知', n: open.filter(m => m.kind === 'due').length, cls: '', v: 'due' },
+      { l: '靈感', n: items.filter(m => m.kind === 'idea' && m.status !== 'done').length, cls: '', v: 'idea' }
+    ];
+    const box = $('summary');
+    box.textContent = '';
+    cards.forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sum-card ' + (c.n ? c.cls : '') + (c.flash ? ' flash' : '');
+      b.innerHTML = '<div class="n"></div><div class="l"></div>';
+      b.querySelector('.n').textContent = c.n;
+      b.querySelector('.l').textContent = c.l;
+      b.addEventListener('click', () => setView(c.v));
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- 清單 ---------- */
+  const timers = {};
+  function saveLater(m, patch, delay) {
+    Object.assign(m, patch);
+    clearTimeout(timers[m.id]);
+    sync('編輯中…');
+    timers[m.id] = setTimeout(() => {
+      delete timers[m.id];
+      saving(M.update(m.id, patch, 'page')).catch(() => {});
+    }, delay);
+  }
+  function saveNow(m, patch) {
+    Object.assign(m, patch);
+    if (patch.status) m.done_at = patch.status === 'done' ? new Date().toISOString() : null;
+    return saving(M.update(m.id, patch, 'page')).then(() => { sortItems(); render(); }).catch(() => {});
+  }
+
+  function opt(sel, value, text, cur) {
+    const o = document.createElement('option');
+    o.value = value; o.textContent = text;
+    if (String(cur) === String(value)) o.selected = true;
+    sel.appendChild(o);
+  }
+  function mk(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function autoGrow(t) { t.style.height = 'auto'; t.style.height = Math.max(40, t.scrollHeight + 2) + 'px'; }
+
+  function card(m) {
+    const lv = M.level(m);
+    const d = mk('div', 'memo k-' + m.kind + (lv ? ' lv-' + lv : '') + (m.status === 'done' ? ' is-done' : ''));
+
+    const top = mk('div', 'm-top');
+    top.appendChild(mk('span', 'tag ' + m.kind, KINDS[m.kind].label));
+    if (lv) top.appendChild(mk('span', 'tag lv-' + lv, M.levelText(m)));
+    if (m.pinned) top.appendChild(mk('span', 'tag pin', '置頂'));
+    if (m.important) top.appendChild(mk('span', 'imp-mark', '重要'));
+    const t = mk('input', 'm-title');
+    t.type = 'text'; t.value = m.title || '';
+    t.addEventListener('input', () => saveLater(m, { title: t.value }, 700));
+    t.addEventListener('blur', () => { if (!t.value.trim()) { t.value = m.title = '（未命名）'; saveLater(m, { title: t.value }, 0); } });
+    top.appendChild(t);
+    d.appendChild(top);
+
+    const c = mk('textarea', 'm-content');
+    c.value = m.content || '';
+    c.placeholder = '內容（點此輸入）';
+    c.rows = 1;
+    c.addEventListener('input', () => { autoGrow(c); saveLater(m, { content: c.value }, 700); });
+    d.appendChild(c);
+    setTimeout(() => autoGrow(c), 0);
+
+    const bot = mk('div', 'm-bottom');
+
+    const ks = mk('select');
+    Object.keys(KINDS).forEach(k => opt(ks, k, KINDS[k].label, m.kind));
+    ks.title = '類型';
+    ks.addEventListener('change', () => saveNow(m, { kind: ks.value }));
+    bot.appendChild(ks);
+
+    const ss = mk('select');
+    ['open', 'doing', 'done'].forEach(s => opt(ss, s, STATUS[m.kind][s], m.status));
+    ss.title = '狀態';
+    ss.addEventListener('change', () => saveNow(m, { status: ss.value }));
+    bot.appendChild(ss);
+
+    const dl = mk('label', '', '日期');
+    const di = mk('input'); di.type = 'date'; di.value = m.due_date || '';
+    di.addEventListener('change', () => saveNow(m, { due_date: di.value || null }));
+    dl.appendChild(di);
+    bot.appendChild(dl);
+
+    const rs = mk('select');
+    rs.title = '提前提醒';
+    [[0, '當天提醒'], [1, '1 天前提醒'], [3, '3 天前提醒'], [7, '7 天前提醒'], [14, '14 天前提醒'], [30, '30 天前提醒']].forEach(x => opt(rs, x[0], x[1], m.remind_days || 0));
+    if (!m.due_date) rs.disabled = true;
+    rs.addEventListener('change', () => saveNow(m, { remind_days: Number(rs.value) }));
+    bot.appendChild(rs);
+
+    const il = mk('label'); const ii = mk('input'); ii.type = 'checkbox'; ii.checked = !!m.important;
+    ii.addEventListener('change', () => saveNow(m, { important: ii.checked }));
+    il.appendChild(ii); il.appendChild(document.createTextNode('重要'));
+    bot.appendChild(il);
+
+    const pl = mk('label'); const pi = mk('input'); pi.type = 'checkbox'; pi.checked = !!m.pinned;
+    pi.addEventListener('change', () => saveNow(m, { pinned: pi.checked }));
+    pl.appendChild(pi); pl.appendChild(document.createTextNode('置頂'));
+    bot.appendChild(pl);
+
+    if (m.kind === 'idea') {
+      const tb = mk('button', 'btn small', '轉成工作任務');
+      tb.type = 'button';
+      tb.addEventListener('click', () => saveNow(m, { kind: 'task', status: 'open' }));
+      bot.appendChild(tb);
+    }
+
+    const del = mk('button', 'btn small danger', '刪除');
+    del.type = 'button';
+    del.addEventListener('click', () => {
+      if (!confirm('確定要刪除「' + m.title + '」嗎？刪除後無法復原。')) return;
+      saving(M.remove(m.id, 'page')).then(() => { items = items.filter(x => x.id !== m.id); render(); }).catch(() => {});
+    });
+    bot.appendChild(del);
+
+    const meta = mk('span', 'm-meta', '建立 ' + new Date(m.created_at).toLocaleDateString('zh-TW') +
+      (m.status === 'done' && m.done_at ? '・完成 ' + new Date(m.done_at).toLocaleDateString('zh-TW') : ''));
+    bot.appendChild(meta);
+
+    d.appendChild(bot);
+    return d;
+  }
+
+  function render() {
+    renderSummary();
+    const box = $('list');
+    box.textContent = '';
+    const rows = visible();
+    if (!rows.length) {
+      box.appendChild(mk('div', 'empty', view === 'today' ? '今天沒有到期或需要提醒的事項。' : '目前沒有備忘。'));
+      return;
+    }
+    rows.forEach(m => box.appendChild(card(m)));
+  }
+
+  /* ---------- 讀取 ---------- */
+  function load() {
+    sync('讀取中…');
+    return M.list().then(rows => {
+      items = rows; sortItems(); render();
+      sync('已同步');
+    }).catch(e => {
+      const msg = e.message || String(e);
+      sync('讀取失敗', true);
+      $('list').innerHTML = '';
+      $('list').appendChild(mk('div', 'empty',
+        /memos/.test(msg) ? '尚未建立資料表 memos，請先在 Supabase 執行建表 SQL。' : '讀取失敗：' + msg));
+    });
+  }
+  // 從導覽列快速新增或其他裝置修改後，重新讀取（自己這頁正在編輯時不打斷）
+  window.addEventListener('lz-memo-changed', e => {
+    if (e.detail && e.detail.from === 'page') return;
+    if (Object.keys(timers).length || pending) return;
+    load();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !started) return;
+    if (Object.keys(timers).length || pending) return;
+    if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    load();
+  });
+
+  /* ---------- 手機通知設定 ---------- */
+  function paintNotify() {
+    const p = M.permission();
+    $('nState').textContent =
+      p === 'granted' ? '已允許通知' :
+      p === 'denied' ? '已被封鎖（請到瀏覽器的網站設定把「通知」改為允許）' :
+      p === 'unsupported' ? '這個瀏覽器不支援通知（iPhone 需先加到主畫面再開啟）' : '尚未允許';
+    $('nAsk').style.display = p === 'granted' || p === 'unsupported' ? 'none' : '';
+    $('nQuick').checked = M.quickEnabled();
+    $('nQuick').disabled = p !== 'granted';
+    $('nTest').disabled = p !== 'granted';
+  }
+  $('nAsk').addEventListener('click', () => M.askPermission().then(paintNotify));
+  $('nQuick').addEventListener('change', () => M.setQuick($('nQuick').checked));
+  $('nTest').addEventListener('click', () => {
+    const al = M.alertsOf(items.filter(m => m.status !== 'done'));
+    const body = al.length ? al.slice(0, 4).map(m => (m.important ? '【重要】' : '') + m.title + '（' + M.levelText(m) + '）').join('\n') : '今天沒有到期或需要提醒的事項。';
+    M.showNotification('備忘錄：今天有 ' + al.length + ' 件提醒', {
+      tag: 'memo-alerts', body, icon: 'icon-192.png', badge: 'icon-192.png', renotify: true,
+      data: { url: M.PAGE + '?view=today' }
+    });
+  });
+
+  /* ---------- 網址參數：?new=1&kind=idea 直接新增；?view=today 看今日提醒 ---------- */
+  function applyUrl() {
+    const p = new URLSearchParams(location.search);
+    const k = p.get('kind');
+    setFormKind(KINDS[k] ? k : 'idea');
+    if (p.get('view')) setView(p.get('view'));
+    if (p.get('new')) {
+      $('addPanel').scrollIntoView({ block: 'start' });
+      setTimeout(() => $('fTitle').focus(), 200);
+    }
+    if (p.get('new') || p.get('view')) history.replaceState(null, '', location.pathname);
+  }
+
+  function init() {
+    if (started) return;
+    started = true;
+    load();
+  }
+
+  applyUrl();
+  paintNotify();
+
+  // 登入（沿用 config.js：帳號密碼登入）
+  if (typeof requireLogin === 'undefined') { sync('找不到 config.js', true); return; }
+  if (typeof supabase === 'undefined') { sync('Supabase 程式庫載入失敗', true); return; }
+  Promise.resolve(requireLogin()).then(() => {
+    M.ready().then(init).catch(() => {});
+  }).catch(e => sync('登入錯誤：' + (e.message || e), true));
+  const c = M.client();
+  if (c) c.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN') init(); });
+})();
+</script>
+</body>
+</html>
