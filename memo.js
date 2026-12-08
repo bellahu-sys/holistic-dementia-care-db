@@ -226,11 +226,18 @@
     '#lz-memo-panel .mp-item .s{font-size:.85rem;color:#475569}',
     '#lz-memo-panel .mp-item .imp{color:#b91c1c}',
     '#lz-memo-panel .mp-empty{color:#475569;font-size:.92rem}',
+    '#lz-memo-panel .mp-item.new{background:#ecfdf5;border-left-color:#16a34a;animation:lzMemoNew 1.6s ease-out 1}',
+    '@keyframes lzMemoNew{0%{box-shadow:0 0 0 3px rgba(22,163,74,.55)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}',
+    '#lz-memo-panel .mp-item .newtag{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:#16a34a;color:#fff;font-size:.8rem;font-weight:bold}',
+    '#lz-memo-panel .mp-msg.ok{background:#dcfce7;border:1px solid #86efac;border-radius:7px;padding:6px 10px}',
+    '#lz-memo-panel .mp-msg.err{background:#fee2e2;border:1px solid #fca5a5;border-radius:7px;padding:6px 10px}',
+    '#lz-memo-panel h4 .cnt{font-weight:normal;color:#475569;font-size:.9rem;margin-left:6px}',
+    '#lz-memo-panel .mp-more{display:block;text-align:right;font-size:.9rem;margin-top:4px;color:#53572a;font-weight:bold}',
     '@media (max-width:760px){#lz-memo-panel{left:8px;right:8px;width:auto}}',
     '@media print{#lz-memo-panel{display:none!important}}'
   ].join('\n');
 
-  var state = { items: [], kind: 'idea', loaded: false, error: '' };
+  var state = { items: [], kind: 'idea', loaded: false, error: '', lastId: null, msg: null };
   var btn = null, badge = null, panel = null;
 
   function el(tag, cls, text) {
@@ -282,7 +289,7 @@
   }
 
   function toggle() { if (panel && panel.classList.contains('open')) close(); else openPanel(); }
-  function close() { if (panel) panel.classList.remove('open'); }
+  function close() { if (panel) panel.classList.remove('open'); state.lastId = null; state.msg = null; }
   function openPanel(kind) {
     if (!panel) return;
     if (kind && KINDS[kind]) state.kind = kind;
@@ -312,10 +319,12 @@
     var kinds = el('div', 'mp-kinds');
     var dateWrap, dateIn, impIn;
     ['due', 'task', 'idea'].forEach(function (k) {
-      var b = el('button', 'mp-kind' + (state.kind === k ? ' on' : ''), KINDS[k].label);
+      var n = state.items.filter(function (m) { return m.kind === k && m.status !== 'done'; }).length;
+      var b = el('button', 'mp-kind' + (state.kind === k ? ' on' : ''), KINDS[k].label + (n ? ' ' + n : ''));
       b.type = 'button';
       if (state.kind === k) { b.style.background = KINDS[k].color; b.style.borderColor = KINDS[k].color; }
       b.addEventListener('click', function () {
+        if (state.kind !== k) { state.lastId = null; state.msg = null; }
         state.kind = k;
         var keep = ta.value;
         renderPanel();
@@ -350,6 +359,7 @@
     body.appendChild(row);
     body.appendChild(el('div', 'mp-hint', '按 Ctrl＋Enter 也可以直接新增。'));
     var msg = el('div', 'mp-msg');
+    if (state.msg) { msg.className = 'mp-msg ' + state.msg.cls; msg.textContent = state.msg.text; }
     body.appendChild(msg);
 
     function doAdd() {
@@ -362,26 +372,53 @@
         kind: state.kind, title: t.title, content: t.content,
         due_date: state.kind === 'idea' ? null : (dateIn.value || null),
         important: impIn.checked
-      }, 'quick').then(function () {
-        ta.value = ''; impIn.checked = false;
-        msg.className = 'mp-msg ok'; msg.textContent = '已存入雲端';
-        ta.focus();
+      }, 'quick').then(function (row) {
+        // 立刻把剛存好的這筆放進清單最上面並標示，確認真的存進雲端
+        state.items = [row].concat(state.items.filter(function (m) { return m.id !== row.id; }));
+        state.lastId = row.id;
+        var tm = new Date(row.created_at || Date.now());
+        state.msg = { cls: 'ok', text: '儲存成功（' + pad(tm.getHours()) + ':' + pad(tm.getMinutes()) + '）：「' + row.title + '」已存入雲端，顯示在下方清單第一筆' };
+        paintButton();
+        renderPanel();
+        var nt = panel.querySelector('textarea');
+        if (nt) nt.focus();
       }).catch(function (e) {
-        msg.className = 'mp-msg err'; msg.textContent = '儲存失敗：' + (e.message || e);
-      }).then(function () { addBtn.disabled = false; });
+        state.msg = { cls: 'err', text: '儲存失敗：' + (e.message || e) + '（內容還在輸入框，請再按一次新增）' };
+        msg.className = 'mp-msg err'; msg.textContent = state.msg.text;
+        addBtn.disabled = false;
+      });
     }
     addBtn.addEventListener('click', doAdd);
     ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doAdd(); } });
 
-    body.appendChild(el('h4', '', '今日提醒'));
+    // 下方清單：只顯示目前分頁（到期通知／工作任務／靈感）的未完成項目
+    var mine = state.items.filter(function (m) { return m.kind === state.kind && m.status !== 'done'; });
+    mine.sort(function (a, b) {
+      if (a.id === state.lastId) return -1;
+      if (b.id === state.lastId) return 1;
+      if (state.kind !== 'idea') {
+        var la = level(a) ? 0 : 1, lb = level(b) ? 0 : 1;
+        if (la !== lb) return la - lb;
+        if (a.important !== b.important) return a.important ? -1 : 1;
+        var da = a.due_date || '9999-12-31', db = b.due_date || '9999-12-31';
+        if (da !== db) return da < db ? -1 : 1;
+      } else if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return (a.created_at || '') < (b.created_at || '') ? 1 : -1;
+    });
+    var listTitle = { due: '未處理的到期通知', task: '未完成的工作任務', idea: '最近的靈感' }[state.kind];
+    var h = el('h4', '', listTitle);
+    if (state.loaded && !state.error) h.appendChild(el('span', 'cnt', '共 ' + mine.length + ' 件'));
+    body.appendChild(h);
     var box = el('div');
+    var MAX = 8;
     if (state.error) box.appendChild(el('div', 'mp-empty', state.error));
     else if (!state.loaded) box.appendChild(el('div', 'mp-empty', '讀取中…'));
     else {
-      var al = alertsOf(state.items.filter(function (m) { return m.status !== 'done'; }));
-      if (!al.length) box.appendChild(el('div', 'mp-empty', '今天沒有到期或需要提醒的事項。'));
-      al.forEach(function (m) {
-        var it = el('div', 'mp-item ' + level(m));
+      if (!mine.length) box.appendChild(el('div', 'mp-empty', '目前沒有' + KINDS[state.kind].label + '。'));
+      mine.slice(0, MAX).forEach(function (m) {
+        var isNew = m.id === state.lastId;
+        var it = el('div', 'mp-item ' + level(m) + (isNew ? ' new' : ''));
+        it.style.borderLeftColor = isNew ? '' : (level(m) ? '' : KINDS[m.kind].color);
         var ck = el('input'); ck.type = 'checkbox'; ck.title = '標記為' + STATUS[m.kind].done;
         ck.style.marginTop = '3px';
         ck.addEventListener('change', function () {
@@ -393,11 +430,26 @@
         var t = el('div', 't');
         if (m.important) t.appendChild(el('span', 'imp', '【重要】'));
         t.appendChild(document.createTextNode(m.title));
+        if (isNew) t.appendChild(el('span', 'newtag', '剛剛新增'));
         tx.appendChild(t);
-        tx.appendChild(el('div', 's', KINDS[m.kind].label + '・' + fmtDate(m.due_date) + '・' + levelText(m)));
+        var sub = [];
+        if (m.due_date) sub.push(fmtDate(m.due_date));
+        if (level(m)) sub.push(levelText(m));
+        if (!m.due_date && m.kind !== 'idea') sub.push('未設日期');
+        if (m.kind === 'idea' || isNew) {
+          var ct = new Date(m.created_at || Date.now());
+          sub.push('記於 ' + (ct.getMonth() + 1) + '/' + ct.getDate() + ' ' + pad(ct.getHours()) + ':' + pad(ct.getMinutes()));
+        }
+        if (m.content) sub.push(m.content.length > 30 ? m.content.slice(0, 30) + '…' : m.content);
+        tx.appendChild(el('div', 's', sub.join('・')));
         it.appendChild(tx);
         box.appendChild(it);
       });
+      if (mine.length > MAX) {
+        var more = el('a', 'mp-more', '還有 ' + (mine.length - MAX) + ' 件，開啟備忘錄查看全部');
+        more.href = PAGE + '?view=' + state.kind;
+        box.appendChild(more);
+      }
     }
     body.appendChild(box);
     panel.appendChild(body);
