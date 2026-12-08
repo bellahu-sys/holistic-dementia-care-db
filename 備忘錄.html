@@ -194,6 +194,7 @@
       <summary>手機通知列設定</summary>
       <div class="notify-body">
         <p>目前狀態：<span id="nState">檢查中…</span></p>
+        <p id="nResult" style="font-weight:bold"></p>
         <div class="f-row">
           <button type="button" class="btn" id="nAsk">開啟通知權限</button>
           <label><input type="checkbox" id="nQuick"> 通知列常駐「快速記事」（點一下就能新增）</label>
@@ -519,15 +520,37 @@
     $('nQuick').disabled = p !== 'granted';
     $('nTest').disabled = p !== 'granted';
   }
-  $('nAsk').addEventListener('click', () => M.askPermission().then(paintNotify));
-  $('nQuick').addEventListener('change', () => M.setQuick($('nQuick').checked));
+  function showResult(prefix) {
+    const r = M.lastNotifyResult();
+    const el = $('nResult');
+    el.style.color = r.ok ? '#166534' : '#b91c1c';
+    el.textContent = r.ok ? prefix + '已送到通知列，請把手機最上方往下拉查看。' : prefix + '沒有送出：' + r.reason;
+  }
+  $('nAsk').addEventListener('click', () => M.askPermission().then(p => {
+    paintNotify();
+    if (p === 'granted') {
+      // 允許後直接開啟常駐快速記事
+      $('nQuick').checked = true;
+      M.setQuick(true).then(() => showResult('快速記事'));
+    } else if (p === 'denied') {
+      $('nResult').style.color = '#b91c1c';
+      $('nResult').textContent = '通知被封鎖了：請到手機「設定 → 應用程式 → 本 App（或 Chrome）→ 通知」改為允許，再回來重新整理。';
+    }
+  }));
+  $('nQuick').addEventListener('change', () => {
+    const on = $('nQuick').checked;
+    M.setQuick(on).then(() => {
+      if (on) showResult('快速記事');
+      else { $('nResult').style.color = '#3f443e'; $('nResult').textContent = '已關閉常駐快速記事。'; }
+    });
+  });
   $('nTest').addEventListener('click', () => {
     const al = M.alertsOf(items.filter(m => m.status !== 'done'));
     const body = al.length ? al.slice(0, 4).map(m => (m.important ? '【重要】' : '') + m.title + '（' + M.levelText(m) + '）').join('\n') : '今天沒有到期或需要提醒的事項。';
     M.showNotification('備忘錄：今天有 ' + al.length + ' 件提醒', {
       tag: 'memo-alerts', body, icon: 'icon-192.png', badge: 'icon-192.png', renotify: true,
       data: { url: M.PAGE + '?view=today' }
-    });
+    }).then(() => showResult('今日提醒'));
   });
 
   /* ---------- 網址參數：?new=1&kind=idea 直接新增；?view=today 看今日提醒 ---------- */

@@ -138,21 +138,30 @@
     if (!notifySupported()) return Promise.resolve('unsupported');
     return Promise.resolve(Notification.requestPermission());
   }
+  // 送出通知；回傳 { ok, reason }，失敗時說明原因（手機一定要透過 sw.js 才能顯示）
+  var lastResult = { ok: false, reason: '尚未送出' };
   function showNotification(title, opts) {
-    if (permission() !== 'granted') return Promise.resolve(false);
-    var go = function () {
+    var done = function (ok, reason) { lastResult = { ok: ok, reason: reason || '' }; return ok; };
+    if (!notifySupported()) return Promise.resolve(done(false, '這個瀏覽器不支援通知'));
+    if (permission() !== 'granted') return Promise.resolve(done(false, '尚未允許通知權限'));
+    var direct = function (why) {
       try {
         var n = new Notification(title, opts);
         n.onclick = function () { window.focus(); location.href = (opts.data && opts.data.url) || PAGE; };
-        return true;
-      } catch (e) { return false; }
+        return done(true);
+      } catch (e) { return done(false, why || '手機需要背景程式 sw.js 才能顯示通知'); }
     };
-    if (!('serviceWorker' in navigator)) return Promise.resolve(go());
-    return navigator.serviceWorker.getRegistration().then(function (reg) {
-      if (!reg) return go();
-      return reg.showNotification(title, opts).then(function () { return true; });
-    }).catch(function () { return go(); });
+    if (!('serviceWorker' in navigator)) return Promise.resolve(direct());
+    if (!/^https?:$/.test(location.protocol)) return Promise.resolve(direct('請用網址（https）開啟，直接開電腦裡的檔案無法使用手機通知'));
+    // 等背景程式準備好（第一次開啟時可能還在安裝），最多等 8 秒
+    var wait = new Promise(function (res) { setTimeout(function () { res(null); }, 8000); });
+    return Promise.race([navigator.serviceWorker.ready, wait]).then(function (reg) {
+      if (!reg) return direct('背景程式 sw.js 尚未啟動，請關閉 App 後重新開啟');
+      return reg.showNotification(title, opts).then(function () { return done(true); },
+        function (e) { return done(false, '送出失敗：' + (e && e.message || e)); });
+    });
   }
+  function lastNotifyResult() { return lastResult; }
   function quickEnabled() { try { return localStorage.getItem(KEY_QUICK) === '1'; } catch (e) { return false; } }
   function setQuick(on) {
     try { localStorage.setItem(KEY_QUICK, on ? '1' : '0'); } catch (e) {}
@@ -499,7 +508,7 @@
     todayStr: todayStr, addDays: addDays, diffDays: diffDays, fmtDate: fmtDate,
     level: level, levelText: levelText, alertsOf: alertsOf,
     client: client, ready: ready, list: list, add: add, update: update, remove: remove, splitText: splitText,
-    permission: permission, askPermission: askPermission, showNotification: showNotification,
+    permission: permission, askPermission: askPermission, showNotification: showNotification, lastNotifyResult: lastNotifyResult,
     quickEnabled: quickEnabled, setQuick: setQuick, showQuickNotification: showQuickNotification,
     open: function (kind) { mount(); openPanel(kind); },
     mount: mount, refresh: refresh
