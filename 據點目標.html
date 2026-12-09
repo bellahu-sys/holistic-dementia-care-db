@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="據點目標.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>據點目標</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --main: #5b6aa8; --dark: #444f82; --bg: #eff0f7; --border: #d6d9ea;
+      --page: #f6f4ef; --card: #fff; --line: #e4e0d8; --text: #2b2a28; --sub: #3f3d39;
+      --warm: #b7793a; --warm-dark: #8a5a2a; --warm-bg: #f8f1e7;
+      --green: #3f7d6e; --green-bg: #eef5f2;
+      --rose: #a8556a; --rose-bg: #f8eef1;
+    }
+    * { box-sizing: border-box; font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--page); color: var(--text); font-size: 16px; line-height: 1.65; }
+    .wrap { max-width: 1200px; margin: 16px auto 50px auto; padding: 0 16px; }
+
+    .hero { background: var(--dark); color: #fff; border-radius: 12px; padding: 18px 22px; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 6px 0; font-size: 1.5rem; }
+    .hero p { margin: 0; font-size: 1rem; color: #fff; }
+    .hero .src { margin-top: 8px; font-size: 0.9rem; opacity: 0.95; }
+
+    .toc { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .toc a { font-size: 0.92rem; font-weight: bold; color: var(--dark); background: #fff; border: 1px solid var(--border);
+             padding: 4px 12px; border-radius: 999px; text-decoration: none; }
+    .toc a:hover { background: var(--bg); }
+    .toc a.star { border-color: var(--warm); color: var(--warm-dark); background: var(--warm-bg); }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px;
+            box-shadow: inset 0 3px 0 var(--main); scroll-margin-top: calc(var(--lz-nav-h, 90px) + 10px); }
+    .card > summary { list-style: none; cursor: pointer; padding: 12px 18px; font-size: 1.15rem; font-weight: bold;
+                      display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .card > summary::-webkit-details-marker { display: none; }
+    .card > summary::after { content: "展開"; font-size: 0.85rem; color: var(--dark); border: 1px solid var(--border);
+                             border-radius: 6px; padding: 1px 8px; flex: none; }
+    .card[open] > summary::after { content: "收合"; }
+    .card[open] > summary { border-bottom: 1px solid var(--line); }
+    .card .body { padding: 14px 18px 18px 18px; }
+    .card.warm { box-shadow: inset 0 3px 0 var(--warm); }
+    .card.green { box-shadow: inset 0 3px 0 var(--green); }
+    .card.rose { box-shadow: inset 0 3px 0 var(--rose); }
+
+    h3 { font-size: 1.05rem; margin: 18px 0 8px 0; color: var(--dark); }
+    h3:first-child { margin-top: 0; }
+    p { margin: 6px 0; }
+    ul, ol { margin: 6px 0; padding-left: 1.4em; }
+    li { margin: 3px 0; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 10px 0; }
+    th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+    th { background: var(--bg); color: var(--dark); font-weight: bold; white-space: nowrap; }
+    td.k { font-weight: bold; white-space: nowrap; background: #faf9f6; }
+    .tbl-wrap { overflow-x: auto; }
+
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .box { border: 1px solid var(--line); border-radius: 9px; padding: 11px 14px; background: #fff; }
+    .box h4 { margin: 0 0 5px 0; font-size: 1rem; color: var(--dark); }
+    .box.warm { background: var(--warm-bg); border-color: #ead9c2; }
+    .box.warm h4 { color: var(--warm-dark); }
+    .box.green { background: var(--green-bg); border-color: #d3e4dd; }
+    .box.green h4 { color: #2f5f54; }
+
+    .mine { margin-top: 8px; padding: 8px 12px; border-left: 4px solid var(--warm); background: var(--warm-bg); border-radius: 0 8px 8px 0; }
+    .mine b { color: var(--warm-dark); }
+    .hand { color: #2a4a9b; font-weight: bold; }
+    .lvl { display: inline-block; font-size: 14px; font-weight: bold; padding: 0 8px; border-radius: 999px; white-space: nowrap; }
+    .lvl.h { background: #e3efea; color: #2f5f54; }
+    .lvl.m { background: #f3e6d4; color: #8a5a2a; }
+    .lvl.l { background: #f2e2e7; color: #824052; }
+
+    .tag { display: inline-block; font-size: 14px; font-weight: bold; padding: 0 8px; margin: 2px 3px 2px 0; border-radius: 6px;
+           background: var(--bg); color: var(--dark); border: 1px solid var(--border); }
+    .tag.t1 { background: #eef5f2; color: #2f5f54; border-color: #d3e4dd; }
+    .tag.t2 { background: #f8eef1; color: #824052; border-color: #ead4da; }
+    .tag.t3 { background: #eff0f7; color: #444f82; border-color: #d6d9ea; }
+    .tag.t4 { background: #f3f4ea; color: #53572a; border-color: #dcdec8; }
+    .tag.ai { background: #fff3d6; color: #7a4b00; border-color: #e8c77a; }
+
+    /* 週課表對照 */
+    .wk th { text-align: center; }
+    .wk td.time { font-weight: bold; white-space: nowrap; background: #faf9f6; text-align: center; }
+    .wk td.all { background: var(--green-bg); }
+    .slot-name { font-weight: bold; font-size: 1rem; color: var(--dark); margin-bottom: 3px; }
+    .slot-ask { margin: 4px 0; color: var(--text); }
+    .slot-ask::before { content: "想一想："; font-weight: bold; color: var(--warm-dark); }
+    .slot-idea { margin: 4px 0; color: var(--text); }
+    .slot-idea::before { content: "可融入："; font-weight: bold; color: #2f5f54; }
+    td.ai-slot { background: #fffaf0; outline: 2px solid #e8c77a; outline-offset: -2px; }
+
+    .checklist li { list-style: none; position: relative; padding-left: 1.6em; }
+    .checklist { padding-left: 0; }
+    .checklist li::before { content: ""; position: absolute; left: 0; top: 0.35em; width: 1em; height: 1em; border: 2px solid var(--main); border-radius: 3px; }
+
+    .plan { border: 1px solid #e8c77a; border-radius: 10px; padding: 12px 16px; background: #fffdf7; margin: 10px 0; }
+    .plan h4 { margin: 0 0 6px 0; font-size: 1.05rem; color: #7a4b00; }
+    .plan .meta { font-size: 15px; margin-bottom: 6px; }
+    .plan table { background: #fff; }
+    .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    .btn { font-size: 15px; font-weight: bold; border: 1px solid var(--main); background: #fff; color: var(--dark);
+           border-radius: 7px; padding: 5px 14px; cursor: pointer; }
+    .btn:hover { background: var(--bg); }
+    .btn.primary { background: var(--main); color: #fff; }
+    .toast { display: none; position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #2b2a28; color: #fff;
+             padding: 8px 18px; border-radius: 8px; font-size: 15px; z-index: 900; }
+
+    .quote { font-size: 1.1rem; font-weight: bold; color: var(--dark); background: var(--bg); border-radius: 10px; padding: 12px 16px; margin: 8px 0; }
+
+    @media (max-width: 760px) {
+      .wk, .wk thead, .wk tbody, .wk tr, .wk th, .wk td { display: block; width: 100%; }
+      .wk thead { display: none; }
+      .wk td::before { content: attr(data-day); display: block; font-weight: bold; color: var(--warm-dark); }
+    }
+    @media print {
+      body { background: #fff; }
+      .toc, .tools, .btn { display: none !important; }
+      .card { box-shadow: none; break-inside: auto; }
+      .card > summary::after { display: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <h1>據點目標</h1>
+    <p>從「被動關懷」走向「社區賦能」：讓長輩從被服務者，轉型為服務提供者。</p>
+    <div class="src">整理自在職訓練講義《超高齡化社會下的關懷據點發展》（講義第 33–41 頁，含手寫筆記辨識），並轉譯成本據點（教會協會・全人關懷・失智據點）規劃課程時的依據。</div>
+  </div>
+
+  <div class="toc">
+    <a href="#g-core">我們的目標</a>
+    <a href="#g-shift">1.0→2.0 典範轉移</a>
+    <a href="#g-four">四大功能升級</a>
+    <a href="#g-diag">診斷：族群與痛點</a>
+    <a href="#g-trend">四大未來趨勢</a>
+    <a href="#g-blue">2.0 藍圖與實務策略</a>
+    <a href="#g-dementia">轉譯到失智據點</a>
+    <a class="star" href="#g-week">週課表 × 目標對照</a>
+    <a class="star" href="#g-ai">AI 銀髮好物設計課</a>
+    <a href="#g-admin">AI 行政減壓</a>
+    <a href="#g-check">排課前五問</a>
+    <a href="#g-hand">手寫筆記辨識</a>
+    <a href="#g-plan">行動藍圖</a>
+  </div>
+
+  <!-- ========== 我們的目標 ========== -->
+  <details class="card" id="g-core" open>
+    <summary>我們的目標（一句話與三個承諾）</summary>
+    <div class="body">
+      <div class="quote">據點不只是解決溫飽的地方，更是社區社會資本的累積中心；透過主動預防、社會處方箋與社區賦能，引導長者從被服務者轉型為服務提供者，實現在地永續老化。</div>
+      <div class="grid2">
+        <div class="box green">
+          <h4>全人（身・心・社・靈）</h4>
+          <p>講義的「生命自主」「靈性善終」正好對應教會協會的全人關懷：每堂課除了身體與認知，也看見長輩的人際連結、生命意義與信仰盼望。</p>
+        </div>
+        <div class="box">
+          <h4>主動預防，不只照顧</h4>
+          <p>從「生病後的照顧與慰問」轉為「延緩失能、早期預警」：課程要有目標、有前後測、有紀錄，看得見進步或維持。</p>
+        </div>
+        <div class="box warm">
+          <h4>長輩是社區資產</h4>
+          <p>輕度失智長輩仍有經驗與能力：讓他們當老師、當顧問、做出作品回饋社區，比「被照顧」更能維持自尊與功能。</p>
+        </div>
+      </div>
+      <h3>總結願景（講義第 41 頁）</h3>
+      <ul>
+        <li><b>核心理念：</b>據點是社區社會資本的累積中心，不只是共餐與活動的場所。</li>
+        <li><b>最終願景：</b>主動預防 ＋ 社會處方箋 ＋ 社區賦能 → 長者從被服務者轉型為服務提供者。</li>
+        <li><b>實踐承諾：</b>宏觀思維（趨勢）＋ 微觀診斷（本據點現況），推動服務全面升級，實現在地永續老化。</li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- ========== 典範轉移 ========== -->
+  <details class="card" id="g-shift" open>
+    <summary>典範轉移：據點 1.0 到 2.0</summary>
+    <div class="body">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>面向</th><th>過去模式（1.0）</th><th>未來趨勢（2.0）</th><th>本據點的落實方向</th></tr></thead>
+        <tbody>
+          <tr><td class="k">服務定位</td><td>單向福利輸送（供餐、問安、娛樂）</td><td>預防保健、積極復能與生命自主</td><td>認知促進課程有目標與前後測；加入<span class="hand">靈性關懷／諮商</span>，回應全人。</td></tr>
+          <tr><td class="k">服務對象</td><td>社區內一般健康高齡者</td><td>全齡共融、年輕型失智者與獨居高風險群</td><td>留意年輕型失智與獨居個案；邀請家屬、孩子、身心障礙朋友參與部分課程。</td></tr>
+          <tr><td class="k">空間與網絡</td><td>單一村里活動中心，據點獨立運作</td><td>「10 分鐘照顧圈」與跨界「共生社區」</td><td>建立 10 分鐘車程內的資源清單：共照中心、A 單位、藥局、診所、學校、教會、商家。</td></tr>
+          <tr><td class="k">營運工具</td><td>紙本簽到、人工紀錄與傳統衛教</td><td>AI 行政減壓、智慧輔具與高齡數位賦能</td><td>本雲端系統就是 AI 行政減壓的實踐；課程加入<span class="hand">手機防詐騙</span>、視訊與 AI 體驗。</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>角色典範轉移矩陣（講義第 34 頁）</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>比較維度</th><th>傳統思維（被動關懷）</th><th>轉型思維（主動預防與社會參與）</th><th>手寫筆記</th></tr></thead>
+        <tbody>
+          <tr><td class="k">服務對象視角</td><td>將長者視為弱勢受助者</td><td>將長者視為具備經驗與潛能的社區資產</td><td class="hand">設計課程者：長者為師 → 專長調查</td></tr>
+          <tr><td class="k">服務觸及方式</td><td>坐等長者走進據點</td><td>主動外展（Outreach），結合鄰里長找出隱性需求</td><td class="hand">（圈起「主動外展」）</td></tr>
+          <tr><td class="k">健康介入概念</td><td>疾病發生後的照顧與慰問</td><td>導入社會處方箋，以藝術、運動預防衰弱</td><td class="hand">如：衍紙藝術？→ 創作作品帶到社區</td></tr>
+          <tr><td class="k">與社區的關係</td><td>封閉式的老人俱樂部</td><td>開放式的全齡共融客廳，連結企業與在地商家</td><td class="hand">企業贊助</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>自我檢核：據點轉型光譜</h3>
+      <p><b>實作指引：</b>如果據點明天關門，社區會少掉什麼？請從<b>長者、家屬、里長</b>三個視角，重新審視據點不可替代的「在地社會資本」。</p>
+      <p><b>檢核行動：</b>在「關懷訪視、電話問安、餐飲服務、健康促進」四大功能上，我們是偏左側的<b>被動關懷</b>，還是已邁向右側的<b>主動預防</b>？</p>
+    </div>
+  </details>
+
+  <!-- ========== 四大功能升級 ========== -->
+  <details class="card" id="g-four">
+    <summary>奠基篇：四大核心功能升級</summary>
+    <div class="body">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>功能</th><th>過去</th><th>升級後</th><th>失智據點對應</th></tr></thead>
+        <tbody>
+          <tr><td class="k">關懷訪視</td><td>確認安全／送物資</td><td>高風險個案早期預警（衰弱、憂鬱、認知篩檢）</td><td>AD8／SPMSQ 篩檢、疑似個案轉介共照中心、前後測。</td></tr>
+          <tr><td class="k">電話問安</td><td>例行性打招呼</td><td>心理支持陪伴，結合數位關懷系統分流（<span class="hand">視訊、機器人</span>）</td><td>未出席追蹤、照顧者支持；依風險分級決定問安頻率。</td></tr>
+          <tr><td class="k">餐飲服務</td><td>解決溫飽（共餐）</td><td>營養評估、肌少症預防飲食與社交場域</td><td>共餐高蛋白、吞嚥與咀嚼觀察、健口操、可採使用者付費。</td></tr>
+          <tr><td class="k">健康促進</td><td>被動參加團康</td><td>預防延緩失能，引導長者成為高齡志工（服務提供者）</td><td>認知促進模組；讓輕度長輩擔任小幫手、示範者、關主。</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+
+  <!-- ========== 診斷 ========== -->
+  <details class="card rose" id="g-diag">
+    <summary>診斷篇：社區多元族群、四大痛點、問題樹</summary>
+    <div class="body">
+      <h3>社區多元族群的複雜面貌</h3>
+      <div class="grid2">
+        <div class="box"><h4>獨居老人</h4><p>面臨社交孤立、營養不均；男性對傳統團康排斥，易成隱形群體。</p></div>
+        <div class="box"><h4>老老照顧家庭</h4><p>75 歲照顧 75 歲，照顧者本身也有慢性病卻背負重擔，無法走進據點喘息。</p></div>
+        <div class="box"><h4>新住民長者</h4><p>受限語言隔閡、文化差異及支持網絡薄弱，對據點易產生疏離感。</p></div>
+        <div class="box"><h4>兩代雙老家庭</h4><p>高齡父母照顧身心障礙子女，長期背負污名導致封閉，缺乏共融服務。</p></div>
+      </div>
+      <h3>關懷據點的四大核心痛點（雷達：資源、人力、專業、服務）</h3>
+      <ul>
+        <li><b>資源匱乏依賴：</b>過度依賴政府單一年度補助，缺乏自籌財源能力，經費斷炊即縮水。</li>
+        <li><b>人力老化斷層：</b>70 歲志工服務 80 歲長者成常態，幹部過勞，缺乏中壯年新血接班。</li>
+        <li><b>專業知能不足：</b>志工具熱忱但缺乏社工、護理專業，難以評估與轉介失智或家庭議題。</li>
+        <li><b>服務同質性高：</b>課程高度雷同（如摺紙、量血壓），無法回應特殊族群差異化需求。</li>
+      </ul>
+      <h3>問題樹分析</h3>
+      <ul>
+        <li><b>樹根（深層原因）：</b>據點人力老化、缺乏跨專業知能、服務設計存在盲點。</li>
+        <li><b>樹幹（核心問題）：</b>特殊族群走不進據點，無法獲得適切的社區支持。</li>
+        <li><b>樹枝（衍生後果）：</b>未來三年高風險危機、隱形鄰居拒絕服務、社區安全網破洞。</li>
+      </ul>
+      <h3>精準破冰與創新服務設計</h3>
+      <ul>
+        <li><b>男性獨居長者：</b>推動任務型與興趣型俱樂部（木工、咖啡手沖、文史導覽），降低被照顧標籤。</li>
+        <li><b>老老與雙老家庭：</b>提供雙軌喘息與全齡共融時段，到宅臨時替手，讓照顧者安心參與據點活動。</li>
+        <li><b>新住民長者：</b>打造文化共融餐桌，邀請長者擔任家鄉菜主廚，並培訓通譯志工協助溝通。</li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- ========== 四大趨勢 ========== -->
+  <details class="card" id="g-trend" open>
+    <summary>四大未來趨勢</summary>
+    <div class="body">
+      <div class="grid2">
+        <div class="box green">
+          <h4><span class="tag t1">趨勢一</span>構建「共生社區」的網絡整合</h4>
+          <ul>
+            <li><b>串聯 10 分鐘照顧圈：</b>配合長照 3.0，據點轉為社區前端節點，整合居家醫療、出院準備與日間照顧，長輩在車程 10 分鐘內獲得連續性支援。</li>
+            <li><b>打破受助標籤（合產模式）：</b>推動「初老服務老老」與青銀共創，讓有專長的新退休世代成為講師、共餐主廚或社區規劃者。</li>
+            <li><b>推動全齡共融空間：</b>主動開放多元族群（年輕型失智家庭、身心障礙者）共同參與，營造真實的共生社區。</li>
+          </ul>
+        </div>
+        <div class="box" style="background:#f8eef1;border-color:#ead4da">
+          <h4><span class="tag t2">趨勢二</span>深化「精準預防與善終宣導」</h4>
+          <ul>
+            <li><b>營養運動：</b>共餐升級為營養師設計之高蛋白、防肌少症飲食；課程導入針對性肌力訓練與認知促進，延長健康餘命。</li>
+            <li><b>靈性善終：</b>靈性照顧與預立醫療（ACP），落實「在地安老、安寧善終」，據點承擔生命教育與喪親陪伴角色，作為《病人自主權利法》宣導窗口。</li>
+            <li><b>獨居預警：</b>建構分級關懷預警雷達，結合獨居老人訪查與緊急救援裝置，透過共餐與鄰里互助及早發現孤立與退化徵兆。<span class="hand">（手寫：保全公司、社區守望）</span></li>
+          </ul>
+        </div>
+        <div class="box" style="background:#fff8e8;border-color:#e8c77a">
+          <h4><span class="tag ai">趨勢三</span>數位轉型與 AI 高齡賦能</h4>
+          <ul>
+            <li><b>營運端：AI 行政數位減壓。</b>人臉辨識無接觸簽到與雲端核銷；生成式 AI 輔助產生活動紀錄、成果報告與計畫書草案，大幅降低文書門檻。<span class="hand">（手寫：會議記錄、行政助理）</span></li>
+            <li><b>服務端：數位近用與生活賦能。</b>推動「銀向數位時代」科技體驗課程，縮小數位落差；指導長者使用智慧型手機防詐騙、線上掛號與遠距健康量測；運用 AI 工具協助長者進行生命故事保存，提升高齡自主性。</li>
+          </ul>
+        </div>
+        <div class="box" style="background:#f3f4ea;border-color:#dcdec8">
+          <h4><span class="tag t4">趨勢四</span>多元財務與 ESG 資源協力</h4>
+          <ul>
+            <li><b>降低單一政府補助依賴：</b>擺脫完全依賴政府計畫的脆弱財務結構，邁向自主永續。</li>
+            <li><b>連結企業 ESG 公益贊助：</b>把服務成效指標化，對接企業永續目標，爭取長期穩定的民間資源。</li>
+            <li><b>深化大學社會責任（USR）：</b>結合在地大專院校，引進年輕學子創意、實證研究與專業師資，青銀共學。</li>
+            <li><b>發展社區微經濟：</b>使用者合理付費、銀髮手作義賣、在地農產共購等社會企業化營運。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- ========== 藍圖與策略 ========== -->
+  <details class="card" id="g-blue">
+    <summary>綜合藍圖、實務策略與管理者三檢核</summary>
+    <div class="body">
+      <h3>據點 2.0 營運架構（由下往上）</h3>
+      <div class="tbl-wrap"><table>
+        <tbody>
+          <tr><td class="k">頂層：服務網絡</td><td>10 分鐘連續性照顧圈、全齡共融空間、長照 3.0 無縫轉介機制，實現社區共生。</td></tr>
+          <tr><td class="k">中層：核心引擎</td><td>AI 行政自動化、精準營養運動處方、靈性與預立醫療諮商（ACP）導入，驅動服務質量的深度。</td></tr>
+          <tr><td class="k">底層：資源基盤</td><td>多元財務挹注、社會企業化營運、跨世代志願服務人力庫，支撐長遠發展。</td></tr>
+        </tbody>
+      </table></div>
+      <p><b>總結願景：</b>從單向福利消耗，徹底轉型為具備自癒力、生產力與科技力的永續共生社區。</p>
+
+      <h3>據點升級實務策略</h3>
+      <ol>
+        <li><b>跨專業資源整合連結：</b>建立社區照顧資源地圖；主動對接 A 級個管中心、社區藥局、物理／職能治療所，讓專業人員進駐。</li>
+        <li><b>志工多元開發與培力：</b>建立招募、訓練與分級認證留任機制；推動「初老服務老老」（55–65 歲退休族），結合大專院校推動青銀共創。</li>
+        <li><b>社區互助網絡數位化：</b>LINE 官方帳號推播、雲端表單排班；針對獨老結合智慧用電異常偵測與數據預警。</li>
+        <li><b>公私協力與永續經營：</b>爭取企業 CSR／ESG 高齡友善專案；發展微利社會企業模式（義賣、空間租借），與藥局、超商組成高齡友善聯盟。</li>
+      </ol>
+
+      <h3>管理者行動建議：啟動轉型的三個檢核點</h3>
+      <ul class="checklist">
+        <li><b>盤點組織人力與數位基礎：</b>評估核心幹部的數位落差，優先導入合適的雲端工具與人臉辨識簽到，釋放行政量能。</li>
+        <li><b>重塑服務空間與課程模組：</b>檢視現有空間的硬體共融性；針對 65–74 歲初老族群，設計具挑戰性、科技感或技術傳承性質的新型態課程。</li>
+        <li><b>建立外部資源連結清單：</b>列出周邊 10 分鐘車程內的醫療院所、大學（USR 團隊）與潛在企業（ESG 贊助），主動發起跨界合作提案。</li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- ========== 轉譯到失智據點 ========== -->
+  <details class="card green" id="g-dementia" open>
+    <summary>轉譯到本據點：一般據點的趨勢，在失智據點要怎麼調整</summary>
+    <div class="body">
+      <p>講義談的是一般社區關懷據點；本據點服務對象是疑似或輕度失智長輩與照顧者，方向一致，但做法要調整：</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>講義觀念</th><th>失智據點的做法</th><th>要小心</th></tr></thead>
+        <tbody>
+          <tr><td class="k">長者為服務提供者</td><td>給「做得到的角色」：發點心、當示範者、說家鄉菜做法、當桌遊關主、作品送給社區。</td><td>角色要簡單、可重複、不考記憶；做不到時由工作人員自然補位，不讓長輩挫折。</td></tr>
+          <tr><td class="k">數位與 AI 賦能</td><td>由工作人員操作，長輩負責「說、看、選、評」：AI 是放大長輩想法的工具。</td><td>不要求長輩自己操作複雜介面；不上傳可辨識的臉部照片與病歷。</td></tr>
+          <tr><td class="k">老老照顧家庭</td><td>就是本據點的「照顧者支持團體／照顧訓練課程」：接送時段做簡短交接與衛教。</td><td>照顧者的疲憊也要被看見，適時轉介喘息服務。</td></tr>
+          <tr><td class="k">靈性善終、ACP</td><td>輕度階段是預立醫療照護諮商的黃金期；教會協會可提供生命回顧、祝福與陪伴。</td><td>需家屬一起參與；以生命故事、回顧感恩切入，不在課堂上直接談死亡細節。</td></tr>
+          <tr><td class="k">全齡共融</td><td>邀請幼兒園、學生、教會青年到音樂、桌遊、手作課共學。</td><td>人數與噪音要控制，避免長輩過度刺激；事前說明失智友善的互動方式。</td></tr>
+          <tr><td class="k">獨居預警、主動外展</td><td>與里長、教會小組合作找出疑似失智但未就醫的長輩；未出席即電話追蹤。</td><td>篩檢後要有轉介路徑（共照中心），不要只篩不轉。</td></tr>
+          <tr><td class="k">避免課程同質化</td><td>認知促進仍是核心，但每季加入一個「有挑戰、有科技、有傳承」的主題單元。</td><td>依 115 年須知，認知促進模組由政府另案核銷，自辦課程與模組內容要分清楚。</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+
+  <!-- ========== 週課表 × 目標對照 ========== -->
+  <details class="card warm" id="g-week" open>
+    <summary>週課表 × 據點目標對照（排每一堂課時看這裡）</summary>
+    <div class="body">
+      <p>依目前「四季週課表總覽」的課程類別對照。每格都有：對應的趨勢、排課時「想一想」的問題、「可融入」的具體點子。黃框是建議放 AI 課程的時段。</p>
+      <p>
+        <span class="tag t1">共生社區</span><span class="tag t2">精準預防／靈性</span><span class="tag ai">數位與 AI</span><span class="tag t4">多元資源</span><span class="tag">長者為師</span>
+      </p>
+      <div class="tbl-wrap"><table class="wk">
+        <thead><tr><th>時段</th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="time">08:30–09:30</td>
+            <td class="all" colspan="5" data-day="每日">
+              <div class="slot-name">簽到、量血壓、讀報、看新聞</div>
+              <span class="tag ai">數位與 AI</span><span class="tag t2">精準預防</span>
+              <div class="slot-ask">血壓、精神狀況有沒有異常要早期預警？今天的新聞能不能變成現實導向的話題？</div>
+              <div class="slot-idea">每週一次由長輩對著手機或語音助理問「今天天氣」「今天幾月幾號」，練習數位近用；血壓紀錄雲端化，看得出趨勢。</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="time">09:30–11:30<br>（樂齡運動操後）</td>
+            <td data-day="星期一">
+              <div class="slot-name">懷舊與現實導向</div>
+              <span class="tag ai">AI 生命故事</span><span class="tag t2">靈性</span><span class="tag">長者為師</span>
+              <div class="slot-ask">今天有沒有讓每位長輩說出一段自己的故事？</div>
+              <div class="slot-idea">「AI 生命故事書」：長輩口述，工作人員用 AI 整理成短文並配插圖，累積成每人一本，成果展展出、送給家屬。</div>
+            </td>
+            <td data-day="星期二">
+              <div class="slot-name">手腦協調活動</div>
+              <span class="tag">避免同質化</span><span class="tag ai">科技感</span>
+              <div class="slot-ask">這次的手腦活動和上一季有什麼不同？有沒有一點挑戰性？</div>
+              <div class="slot-idea">七巧板、時鐘判讀之外，偶爾用平板觸控拼圖、AI 依長輩家鄉出的猜謎題；摺紙改成作品要送人（有目的）。</div>
+            </td>
+            <td data-day="星期三">
+              <div class="slot-name">生活功能強化（自主延續期）</div>
+              <span class="tag t2">積極復能</span><span class="tag ai">手機防詐騙</span>
+              <div class="slot-ask">這堂課練的能力，長輩回家用得到嗎？</div>
+              <div class="slot-idea">手機防詐騙情境演練、視訊打給家人、防走失演練；請家屬一起學，回家延續練習。</div>
+            </td>
+            <td data-day="星期四">
+              <div class="slot-name">音樂與律動</div>
+              <span class="tag t1">全齡共融</span><span class="tag ai">AI 生命之歌</span>
+              <div class="slot-ask">能不能邀請孩子或教會青年一起唱？</div>
+              <div class="slot-idea">用長輩說的話當歌詞，請 AI 生成一首「我們的據點之歌」；老歌點唱比賽由長輩當評審。</div>
+            </td>
+            <td data-day="星期五">
+              <div class="slot-name">生活自理與感官</div>
+              <span class="tag ai">智慧輔具</span><span class="tag">長者為師</span>
+              <div class="slot-ask">長輩生活中哪裡最不方便？把它記下來。</div>
+              <div class="slot-idea">智慧輔具體驗（放大鏡、語音藥盒、大字手機）；收集「生活不便清單」，作為週一下午「銀髮好物設計」的題目。</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="time">11:30–11:45</td>
+            <td class="all" colspan="5" data-day="每日">
+              <div class="slot-name">健口操</div>
+              <span class="tag t2">營養・口腔</span>
+              <div class="slot-ask">咀嚼、吞嚥有沒有變化？午餐前先暖口。</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="time">11:45–13:00</td>
+            <td class="all" colspan="5" data-day="每日">
+              <div class="slot-name">共餐／午休</div>
+              <span class="tag t2">肌少症預防</span><span class="tag t1">文化共融</span><span class="tag t4">使用者付費</span>
+              <div class="slot-ask">今天的菜有沒有足夠蛋白質？共餐是不是一個社交場域？</div>
+              <div class="slot-idea">每月一次「家鄉菜主廚」：請長輩口述家鄉菜，由廚房做出來；長輩負責發餐具、說菜名（服務提供者）。</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="time">13:00–15:30<br>（防跌操後）</td>
+            <td class="ai-slot" data-day="星期一">
+              <div class="slot-name">手作與藝術創作 ★ AI 課程主推</div>
+              <span class="tag ai">AI 銀髮好物設計</span><span class="tag">長者為師</span><span class="tag t4">ESG・義賣</span>
+              <div class="slot-ask">作品做完後，能不能走出據點、被社區看見？</div>
+              <div class="slot-idea">每季一個 4 週單元「銀髮好物設計所」：長輩當設計顧問，工作人員用 AI 畫出點子，再用手作做出模型（詳見下方教案）。</div>
+            </td>
+            <td data-day="星期二">
+              <div class="slot-name">園藝與自然療癒與美食</div>
+              <span class="tag t2">營養</span><span class="tag t4">在地小農・微經濟</span>
+              <div class="slot-ask">能結合在地小農或教會的菜園嗎？成果能分享或義賣嗎？</div>
+              <div class="slot-idea">種香草做成高蛋白點心；手作護手霜、紫草膏可在教會義賣（社區微經濟）。</div>
+            </td>
+            <td data-day="星期三">
+              <div class="slot-name">體適能與平衡</div>
+              <span class="tag t2">精準運動處方</span><span class="tag ai">數據化</span>
+              <div class="slot-ask">有沒有前後測？3 個月後要看到什麼數據？</div>
+              <div class="slot-idea">ICOPE／體適能前後測紀錄在雲端，畫出每位長輩的進步曲線，給家屬看也能當成效指標（對企業與政府都有說服力）。</div>
+            </td>
+            <td data-day="星期四">
+              <div class="slot-name">桌遊與團體互動</div>
+              <span class="tag t1">青銀共創</span><span class="tag">男性長輩</span>
+              <div class="slot-ask">男性長輩會想來嗎？能不能讓長輩當關主？</div>
+              <div class="slot-idea">請大學 USR 或教會青年帶新桌遊；任務型遊戲（象棋殘局、記帳市集）吸引男性長輩。</div>
+            </td>
+            <td data-day="星期五">
+              <div class="slot-name">回顧分享與舒緩</div>
+              <span class="tag t2">靈性關懷</span><span class="tag t1">照顧者支持</span>
+              <div class="slot-ask">這週長輩有沒有說出「我覺得有用、我被需要」？</div>
+              <div class="slot-idea">感恩與祝福時間、生命回顧；邀請家屬參加月末分享，銜接照顧者支持團體。</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="time">15:30–16:30</td>
+            <td class="all" colspan="5" data-day="每日">
+              <div class="slot-name">午後點心共餐、回顧分享、安全看視</div>
+              <span class="tag t1">照顧者支持</span><span class="tag ai">數位關懷</span>
+              <div class="slot-ask">家屬接送時，有沒有一句話交接今天的狀況？</div>
+              <div class="slot-idea">用 LINE 傳一張今日作品照片＋一句話給家屬（工作人員可請 AI 幫忙寫溫暖的短訊）。</div>
+            </td>
+          </tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+
+  <!-- ========== AI 課程 ========== -->
+  <details class="card warm" id="g-ai" open>
+    <summary>AI 運用於銀髮產品設計：排在哪一堂、怎麼上</summary>
+    <div class="body">
+      <h3>建議排課位置</h3>
+      <div class="grid2">
+        <div class="box warm">
+          <h4>主課：星期一下午「手作與藝術創作」</h4>
+          <p>每季選一個月，連續 4 週做「銀髮好物設計所」單元。AI 負責把長輩說的點子畫出來，手作時段剛好把點子做成模型，不必另開新課，也維持認知促進的性質（語言表達、判斷選擇、執行功能、社會參與）。</p>
+        </div>
+        <div class="box">
+          <h4>題目來源：星期五上午「生活自理與感官」</h4>
+          <p>在週五的生活自理課收集「生活不便清單」（找眼鏡、分藥、扣釦子、穿鞋、看不清時鐘…），週一下午就拿來當設計題目，兩堂課前後呼應。</p>
+        </div>
+        <div class="box">
+          <h4>延伸：星期一上午「懷舊與現實導向」</h4>
+          <p>用同樣的方法做「AI 生命故事書」：長輩說故事、AI 整理文字與插圖，這是講義明確提到的 AI 服務端應用。</p>
+        </div>
+        <div class="box">
+          <h4>成果：第四季成果發表會</h4>
+          <p>把長輩的「好物提案卡」與模型放進年度成果展，邀請家屬、教會、企業或大學設計系來看，可當作 ESG／USR 合作的敲門磚。</p>
+        </div>
+      </div>
+
+      <h3>為什麼這樣設計</h3>
+      <ul>
+        <li><b>長者為師：</b>長輩是「生活不便」的真正專家，由他們當設計顧問，正是講義說的「社區資產」與「服務提供者」。</li>
+        <li><b>AI 降低門檻：</b>長輩不會畫圖也能看見自己的點子被畫出來，成就感高；選圖、提意見本身就是認知訓練。</li>
+        <li><b>失智友善：</b>每次只做一件事、圖像化、可重複；工作人員操作 AI，長輩只需要說、看、選、評。</li>
+      </ul>
+
+      <div class="plan" id="lessonPlan">
+        <h4>教案：銀髮好物設計所（AI 共創）— 4 週單元</h4>
+        <div class="meta"><b>課程類別：</b>手作與藝術創作（認知促進）　<b>時段：</b>星期一 13:00–15:30（含防跌操）　<b>對象：</b>疑似／輕度失智長輩 6–10 人　<b>帶領：</b>據點專職人員 1 名操作 AI＋1 名協助</div>
+        <p><b>課程目標：</b></p>
+        <ol>
+          <li>長輩能說出至少一項生活中的不便，並表達自己的想法（語言表達、回憶）。</li>
+          <li>長輩能在 2–3 張 AI 圖中做出選擇並說出理由（判斷、決策、注意力）。</li>
+          <li>長輩能完成一件簡單的好物模型（手部功能、執行功能）。</li>
+          <li>長輩經驗被看見、作品被社區看見，提升自我價值感（社會參與、靈性）。</li>
+        </ol>
+        <p><b>材料：</b>電視或投影機、平板或筆電（工作人員操作一套 AI 繪圖工具，挑一個熟悉的即可）、白板、大字提案卡、紙板、黏土、毛根、色紙、膠帶、安全剪刀、舊物（藥盒、眼鏡盒、鞋拔等）。</p>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>週次</th><th>主題</th><th>流程（約 150 分鐘）</th><th>產出</th></tr></thead>
+          <tbody>
+            <tr><td class="k">第 1 週</td><td>生活不便大調查</td><td>防跌操（20）→ 實物猜猜看：拿出藥盒、鞋拔、放大鏡，請長輩說用途與以前怎麼做（30）→ 「最近哪件事最麻煩？」輪流說，工作人員寫在白板（40）→ 點心休息（15）→ 投票選出本單元 2 個題目（25）→ 回顧（20）</td><td>生活不便清單、2 個設計題目</td></tr>
+            <tr><td class="k">第 2 週</td><td>點子畫出來（AI 共創）</td><td>防跌操（20）→ 回顧題目（10）→ 長輩說點子：「如果有一個東西可以幫你…，它會長什麼樣子？顏色？大小？」（30）→ 工作人員把長輩的話直接輸入 AI，現場畫出 2–3 張圖投在電視上（30）→ 點心（15）→ 長輩選圖、說喜歡哪裡、要改哪裡，再請 AI 修改一次（30）→ 回顧（15）</td><td>每組 1 張定稿設計圖</td></tr>
+            <tr><td class="k">第 3 週</td><td>動手做模型</td><td>防跌操（20）→ 看上週設計圖（10）→ 分組用紙板、黏土、舊物做出模型（60）→ 點心（15）→ 試用與互評：「好不好拿？看得清楚嗎？」（30）→ 回顧（15）</td><td>好物模型</td></tr>
+            <tr><td class="k">第 4 週</td><td>好物發表會</td><td>防跌操（20）→ 練習介紹：「這是我設計的…，它可以幫…」（30）→ 發表會，邀請家屬或教會夥伴當觀眾（40）→ 點心（15）→ 填寫大字「好物提案卡」，照片與提案卡收進成果展（30）→ 感恩與祝福（15）</td><td>提案卡、發表照片、成果展素材</td></tr>
+          </tbody>
+        </table></div>
+        <p><b>分級調整：</b></p>
+        <ul>
+          <li><b>較好（CDR 0.5）：</b>可說出完整點子、擔任小組發表人、幫忙其他長輩。</li>
+          <li><b>較弱（CDR 1）：</b>改用「二選一」：「你喜歡紅色還是藍色？大的還是小的？」；模型由工作人員先做好半成品，長輩負責貼、塗、裝飾。</li>
+        </ul>
+        <p><b>安全與個資：</b>AI 只輸入長輩的「點子」，不輸入全名、病史、身分證；不把長輩清楚的臉部照片上傳到 AI；剪刀使用需陪同；作品對外展示前徵得本人與家屬同意。</p>
+        <p><b>觀察與紀錄：</b>每位長輩的發言次數、是否能做出選擇、手作完成度、情緒表現；照片與觀察可用 AI 整理成活動紀錄初稿（見下方 AI 行政減壓）。</p>
+        <p><b>對應據點目標：</b>長者為師（社區資產）、數位與 AI 賦能、避免課程同質化、成果走出據點（ESG／USR 合作素材）。</p>
+      </div>
+      <div class="tools">
+        <button class="btn primary" type="button" onclick="copyBlock('lessonPlan')">複製教案文字（貼到教案資料庫）</button>
+        <button class="btn" type="button" onclick="copyBlock('lessonStory')">複製「AI 生命故事書」教案</button>
+      </div>
+
+      <div class="plan" id="lessonStory">
+        <h4>教案：AI 生命故事書 — 每月一次</h4>
+        <div class="meta"><b>課程類別：</b>懷舊與現實導向（認知促進）　<b>時段：</b>星期一 09:30–11:30（含樂齡運動操）　<b>對象：</b>疑似／輕度失智長輩</div>
+        <p><b>課程目標：</b>透過回憶與敘說刺激長期記憶與語言表達；整理生命意義（靈性關懷）；作品成為家屬珍藏與成果展素材。</p>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>步驟</th><th>內容</th></tr></thead>
+          <tbody>
+            <tr><td class="k">暖身（30）</td><td>樂齡運動操；拿出本月主題的老物件或老照片（例：結婚、第一份工作、家鄉的年節）。</td></tr>
+            <tr><td class="k">說故事（40）</td><td>每位長輩說 3–5 分鐘，工作人員錄音或記重點；用引導句：「那時候你幾歲？在哪裡？誰跟你一起？」</td></tr>
+            <tr><td class="k">AI 整理（20）</td><td>工作人員把重點（只用稱呼，不用全名）交給 AI，整理成 200 字第一人稱短文，並生成一張插圖，投影給大家看。</td></tr>
+            <tr><td class="k">確認與分享（30）</td><td>唸給長輩聽：「這樣寫對嗎？要改哪裡？」長輩修正後定稿；彼此回饋，最後一起感恩祝福。</td></tr>
+          </tbody>
+        </table></div>
+        <p><b>累積：</b>每月一頁，一年 12 頁裝訂成「我的生命故事書」，在第四季成果展展出並送給家屬。若長輩對某段回憶情緒低落，先暫停陪伴，不勉強完成。</p>
+      </div>
+    </div>
+  </details>
+
+  <!-- ========== AI 行政 ========== -->
+  <details class="card" id="g-admin">
+    <summary>AI 行政減壓：工作人員可以怎麼用</summary>
+    <div class="body">
+      <p>講義把 AI 分成「營運端（行政減壓）」與「服務端（長輩賦能）」。行政端不用排進課表，而是讓每堂課的紀錄更省力：</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>工作</th><th>怎麼用 AI</th><th>注意</th></tr></thead>
+        <tbody>
+          <tr><td class="k">活動紀錄</td><td>課後用手機口述 1 分鐘＋重點條列，請 AI 整理成「活動名稱、目標、過程、長輩反應、改進」格式。</td><td>只用代號或稱呼，不貼全名與病歷。</td></tr>
+          <tr><td class="k">成果報告、計畫書</td><td>把每月紀錄與量能數據給 AI，請它寫出期末成果報告與明年計畫書的初稿，再由人修正。</td><td>數字一律以系統紀錄為準，AI 只寫文字。</td></tr>
+          <tr><td class="k">教案初稿</td><td>把教案資料庫裡的靈感給 AI，請它擴寫成完整教案（目標、材料、流程、分級、安全）。</td><td>活動是否適合失智長輩，仍由工作人員判斷。</td></tr>
+          <tr><td class="k">會議記錄</td><td>錄音轉文字後請 AI 整理成決議與待辦。<span class="hand">（手寫：會議記錄、行政助理）</span></td><td>錄音前告知與會者。</td></tr>
+          <tr><td class="k">家屬溝通</td><td>請 AI 幫忙寫 LINE 推播、活動通知、溫暖的今日回饋短訊。</td><td>發送前自己再讀一次。</td></tr>
+          <tr><td class="k">海報與宣傳</td><td>課表海報、成果展邀請卡的文字與插圖。</td><td>大字、高對比，長輩看得清楚。</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+
+  <!-- ========== 排課前五問 ========== -->
+  <details class="card green" id="g-check" open>
+    <summary>排課前五問（每排一堂課都問一次）</summary>
+    <div class="body">
+      <ul class="checklist">
+        <li><b>主動預防：</b>這堂課要延緩哪一項能力退化？3 個月後要看見什麼？</li>
+        <li><b>長者為師：</b>長輩在這堂課可以教別人、貢獻什麼？有沒有給他一個角色？</li>
+        <li><b>全人：</b>身、心、社、靈，這堂課照顧到哪幾面？</li>
+        <li><b>跳出同質化：</b>和上一季比，有沒有加入挑戰性、科技感或技術傳承？</li>
+        <li><b>走出據點：</b>照顧者、全齡夥伴、10 分鐘生活圈的資源，能不能有一個被連結進來？</li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- ========== 手寫筆記 ========== -->
+  <details class="card" id="g-hand">
+    <summary>講義手寫筆記辨識（請確認，有誤告訴我修正）</summary>
+    <div class="body">
+      <p>手寫字跡依筆畫推測，標示辨識把握度：<span class="lvl h">高</span> 大致確定、<span class="lvl m">中</span> 可能、<span class="lvl l">低</span> 只能猜。</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>頁</th><th>寫在哪裡</th><th>辨識結果</th><th>把握度</th></tr></thead>
+        <tbody>
+          <tr><td>33</td><td>「生命自主」旁</td><td class="hand">靈性諮詢</td><td><span class="lvl h">高</span></td></tr>
+          <tr><td>33</td><td>「高齡數位賦能」旁</td><td class="hand">手機防詐騙</td><td><span class="lvl h">高</span></td></tr>
+          <tr><td>33</td><td>「電話問安：結合數位關懷系統」旁</td><td class="hand">視訊、機器人</td><td><span class="lvl h">高</span></td></tr>
+          <tr><td>33</td><td>典範轉移表下方</td><td class="hand">→ 據點交流文化？</td><td><span class="lvl l">低</span></td></tr>
+          <tr><td>33</td><td>表格左下</td><td class="hand">高齡志工培訓？</td><td><span class="lvl l">低</span></td></tr>
+          <tr><td>33</td><td>表格中下</td><td class="hand">如：全齡共融（嬰幼兒、身心障礙…）</td><td><span class="lvl m">中</span></td></tr>
+          <tr><td>33</td><td>表格右下</td><td class="hand">獨居長者清查</td><td><span class="lvl m">中</span></td></tr>
+          <tr><td>34</td><td>「長者是社區資產」旁</td><td class="hand">設計課程者：長者為師 → 專長調查</td><td><span class="lvl m">中</span></td></tr>
+          <tr><td>34</td><td>「社會處方箋，以藝術、運動預防衰弱」旁</td><td class="hand">如：衍紙藝術？→ 創作作品帶到社區</td><td><span class="lvl l">低</span></td></tr>
+          <tr><td>34</td><td>「連結企業」旁</td><td class="hand">企業贊助</td><td><span class="lvl h">高</span></td></tr>
+          <tr><td>34</td><td>矩陣左側直寫</td><td class="hand">外籍…、新住民…社區？</td><td><span class="lvl l">低</span></td></tr>
+          <tr><td>34</td><td>矩陣下方中間</td><td class="hand">如：訪視、行政、資源調查</td><td><span class="lvl m">中</span></td></tr>
+          <tr><td>34</td><td>矩陣下方右側</td><td class="hand">利用小農資源？推行…市集？家裡長輩一起…？</td><td><span class="lvl l">低</span></td></tr>
+          <tr><td>34</td><td>轉型光譜上方</td><td class="hand">△ 生命故事書：寫一生的故事 → 社區分享</td><td><span class="lvl m">中</span></td></tr>
+          <tr><td>35</td><td>「獨居預警」下方</td><td class="hand">保全公司；社區守望／鄰里互助？</td><td><span class="lvl m">中</span></td></tr>
+          <tr><td>36</td><td>「AI 高齡賦能」圖旁</td><td class="hand">會議記錄、行政助理</td><td><span class="lvl m">中</span></td></tr>
+          <tr><td>36</td><td>「ESG」圈起</td><td>（圈起重點，無文字）</td><td><span class="lvl h">高</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+
+  <!-- ========== 行動藍圖 ========== -->
+  <details class="card" id="g-plan">
+    <summary>據點未來發展行動藍圖（五欄位，可當年度規劃與期中檢討的題目）</summary>
+    <div class="body">
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>欄位</th><th>講義提問</th><th>本據點初步方向（可再討論）</th></tr></thead>
+        <tbody>
+          <tr><td class="k">一、核心目標與服務對象</td><td>鎖定哪一群隱形需求者？</td><td>疑似失智但未就醫的長輩、老老照顧家庭的照顧者、不愛團康的男性長輩。</td></tr>
+          <tr><td class="k">二、創新服務方案設計</td><td>如何去標籤化？</td><td>以「設計所、故事書、家鄉菜主廚」等角色命名課程，而不是「失智課程」。</td></tr>
+          <tr><td class="k">三、外部資源清單</td><td>有哪些潛在夥伴？</td><td>共照中心、A 單位、社區藥局、診所、鄰近大學（USR）、教會、在地商家與企業。</td></tr>
+          <tr><td class="k">四、人力配置與數位工具</td><td>誰來執行？用什麼工具？</td><td>專職人員 3–4 人＋教會志工；本雲端系統、AI 行政助理、LINE 官方帳號。</td></tr>
+          <tr><td class="k">五、短中長期里程碑</td><td>3 個月、6 個月、1 年的檢核指標</td><td>3 個月：每季一個新主題單元上線；6 個月：前後測與 AI 紀錄常態化；1 年：成果展＋至少一個外部合作夥伴。</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(showToast._h);
+    showToast._h = setTimeout(function () { t.style.display = 'none'; }, 2200);
+  }
+  function copyBlock(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var text = el.innerText.replace(/\n{3,}/g, '\n\n').trim();
+    var done = function () { showToast('已複製，可以貼到教案資料庫'); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text); });
+    } else fallback(text);
+    function fallback(s) {
+      var ta = document.createElement('textarea');
+      ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { showToast('複製失敗，請手動選取文字'); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  // 登入（沿用 config.js：帳號密碼登入）
+  (function () {
+    var fail = function (m) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;color:#b3261e;font-weight:bold">' + m + '</p>'); };
+    if (typeof requireLogin === 'undefined') return fail('找不到 config.js，請確認它和本頁放在同一個資料夾。');
+    if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請檢查網路後按 Ctrl+F5 重新整理。');
+    requireLogin().catch(function (e) { fail('登入功能發生錯誤：' + (e.message || e)); });
+  })();
+</script>
+</body>
+</html>

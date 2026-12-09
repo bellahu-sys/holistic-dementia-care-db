@@ -33,7 +33,8 @@ window.LZ_REGISTRY = {
     storePrefix: 'hd',        // 瀏覽器暫存名稱前綴
     reminders: false,         // 共用提醒中心（reminders.js）尚未建立，先不顯示「提醒」按鈕
     logout: true,             // 導覽列顯示「登出」（本系統使用帳號密碼登入）
-    memo: true                // 導覽列顯示「備忘錄」按鈕（memo.js）：到期閃爍、快速新增、手機通知
+    memo: true,               // 導覽列顯示「備忘錄」按鈕（memo.js）：到期閃爍、快速新增、手機通知
+    goalTips: true            // 課程與活動區的頁面顯示「據點目標提醒」（goal-tips.js）
   },
 
   /* ===== 一、各區塊的顏色（低彩度同色系；main 用於色點、上緣細線與按鈕） ===== */
@@ -71,6 +72,7 @@ window.LZ_REGISTRY = {
     groupDesign: { file: '團體活動設計範本.html', desc: '固定保留的團體工作設計參考範本（身心障礙兒少表意參與團體），只供參考與列印，可一鍵帶入「團體活動設計」當作起點。', badge: '參考範本・不可修改' },
     memo:     { file: '備忘錄.html', desc: '隨時記下到期通知、工作任務與靈感；重要事項到期時導覽列「備忘錄」按鈕會閃爍，點按鈕就能快速新增，也能在手機通知列提醒與常駐快速記事。即時存入雲端。', badge: '隨手記・到期提醒', hot: true },
     rules:    { file: '規則說明.html', desc: '平時想到的教室規則與上課規範隨手記下，分類、排序、標記草稿或定稿；據點開始運作後一次列印成大字版，向長輩與家屬說明。即時存入雲端。', badge: '規則記錄・大字列印' },
+    goals:    { file: '據點目標.html', desc: '在職訓練講義《超高齡化社會下的關懷據點發展》整理：據點 1.0→2.0、四大趨勢、失智據點轉譯、週課表逐堂對照、AI 銀髮好物設計教案與排課前五問。', badge: '排課依據・時時提醒', hot: true },
     handover: { file: '交接打包.html', desc: '一鍵把目前所有頁面與資料打包成「本機版」壓縮檔，交給接手的人在自己電腦使用，不需要 Supabase、GitHub 帳號。', badge: '交接用・本機版' },
   },
 
@@ -101,6 +103,7 @@ window.LZ_REGISTRY = {
     {
       key: 'course', title: '三、課程與活動', short: '課程與活動', tag: '靛紫藍專區',
       tabs: [ { key: 'main', title: '', items: [
+        'goals',
         'calendar',
         'weekly',
         'lessons',

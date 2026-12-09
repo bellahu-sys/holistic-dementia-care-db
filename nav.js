@@ -7,6 +7,7 @@
  * 若某一頁不想顯示，可在 <body> 加上 data-lz-nav="off"。
  * 導覽列也會自動加上手機安裝 App 用的 manifest.json 與 sw.js（PWA）。
  * 導覽列會自動載入 text-mode.js（文字模式按鈕）；pages.js 的 site.textMode: false 可整站關閉。
+ * 導覽列會自動載入 goal-tips.js（課程與活動區的頁面顯示「據點目標提醒」）；pages.js 的 site.goalTips: false 可整站關閉。
  * 導覽列會自動載入 memo.js（「備忘錄」按鈕：到期閃爍、快速新增、手機通知）；pages.js 的 site.memo: false 可整站關閉。
  */
 (function () {
@@ -352,6 +353,15 @@
       ts.src = 'text-mode.js';
       ts.setAttribute('data-lz-textmode', '1');
       document.head.appendChild(ts);
+    }
+
+    // 載入據點目標提醒（課程與活動區的頁面，導覽列下方顯示一則排課思考提醒；pages.js 的 site.goalTips: false 可關閉）
+    if (SITE.goalTips !== false && CUR !== '據點目標.html' && zonesOf(CUR).indexOf('course') >= 0 &&
+        !window.LZ_GOALS && !document.querySelector('script[data-lz-goal]')) {
+      var gs = document.createElement('script');
+      gs.src = 'goal-tips.js';
+      gs.setAttribute('data-lz-goal', '1');
+      document.head.appendChild(gs);
     }
 
     hideOldBars();
