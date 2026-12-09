@@ -34,6 +34,12 @@
     .panel h2 { margin: 0 0 10px 0; font-size: 1.1rem; }
     details.panel > summary { cursor: pointer; font-weight: bold; font-size: 1.05rem; }
     .note { color: var(--sub); font-size: 0.92rem; margin: 6px 0; }
+    /* 篩選與列印區固定在上方（電腦與平板） */
+    @media screen and (min-width: 761px) {
+      #filterPanel { position: sticky; top: calc(var(--lz-nav-h, 90px) + 6px); z-index: 50; box-shadow: inset 0 3px 0 var(--main), 0 4px 10px rgba(30,34,51,.12); }
+    }
+    #pTitle { flex: 1; min-width: 260px; font-weight: bold; }
+    #pSub { flex: 1; min-width: 220px; }
 
     input[type=text], input[type=search], input[type=date], textarea, select {
       font-size: 16px; padding: 7px 10px; border: 1.5px solid #9aa0bd; border-radius: 7px; color: var(--text); background: #fff; }
@@ -151,8 +157,8 @@
     <p class="note">新增紀錄後，在下方該筆紀錄裡加入照片。有拍到長輩臉部或個人資料的照片，請用「上傳照片」存到私人空間；一般活動照可貼 Dropbox 分享連結。</p>
   </div>
 
-  <!-- 篩選與列印 -->
-  <div class="panel">
+  <!-- 篩選與列印（固定在上方） -->
+  <div class="panel" id="filterPanel">
     <div class="row">
       <button type="button" class="tab" data-range="month">本月</button>
       <button type="button" class="tab" data-range="last">上個月</button>
@@ -171,6 +177,11 @@
       </label>
       <button type="button" class="btn primary" id="pPrint">列印目前範圍的照片</button>
       <span id="pMsg" class="msg"></span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label for="pTitle">列印標題</label>
+      <input type="text" id="pTitle" value="全人關懷失智社區服務據點　活動照片紀錄">
+      <input type="text" id="pSub" placeholder="副標題（可留空，例如：116 年度失智社區服務據點計畫）">
     </div>
     <p class="note">列印範圍＝上方日期範圍與搜尋結果；照片取消勾選「列印」就不會印出。照片依日期由舊到新排列。</p>
   </div>
@@ -678,7 +689,11 @@
     for (let i = 0; i < pages; i++) {
       const pg = mk('div', 'pp');
       const hd = mk('div', 'pp-head');
-      hd.appendChild(mk('span', '', '全人關懷失智社區服務據點　活動照片紀錄'));
+      const ht = mk('span');
+      ht.appendChild(document.createTextNode($('pTitle').value.trim() || '活動照片紀錄'));
+      const sub = $('pSub').value.trim();
+      if (sub) { ht.appendChild(document.createElement('br')); ht.appendChild(mk('small', '', sub)); }
+      hd.appendChild(ht);
       hd.appendChild(mk('small', '', range));
       pg.appendChild(hd);
       const g = mk('div', 'pp-grid per-' + per);
