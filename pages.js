@@ -34,7 +34,8 @@ window.LZ_REGISTRY = {
     reminders: false,         // 共用提醒中心（reminders.js）尚未建立，先不顯示「提醒」按鈕
     logout: true,             // 導覽列顯示「登出」（本系統使用帳號密碼登入）
     memo: true,               // 導覽列顯示「備忘錄」按鈕（memo.js）：到期閃爍、快速新增、手機通知
-    goalTips: true            // 課程與活動區的頁面顯示「據點目標提醒」（goal-tips.js）
+    goalTips: true,           // 課程與活動區的頁面顯示「據點目標提醒」（goal-tips.js）
+    zoom: 0.8                 // 電腦版畫面預設縮放比例（1 = 100%、0.8 = 80%）；手機與列印不受影響
   },
 
   /* ===== 一、各區塊的顏色（低彩度同色系；main 用於色點、上緣細線與按鈕） ===== */
@@ -161,6 +162,16 @@ window.LZ_REGISTRY = {
 /* ===== 以下是讀取上面清單的小工具（一般不用改；與老庄版相同，另加：空區塊不進導覽列） ===== */
 (function (R) {
   'use strict';
+
+  // 全站畫面縮放：依 site.zoom 設定，只套用在電腦螢幕（寬度大於 760px），手機與列印維持原尺寸
+  (function () {
+    var z = Number(R.site && R.site.zoom);
+    if (!z || z === 1 || document.getElementById('lz-zoom-style')) return;
+    var s = document.createElement('style');
+    s.id = 'lz-zoom-style';
+    s.textContent = '@media screen and (min-width:761px){html{zoom:' + z + '}}';
+    (document.head || document.documentElement).appendChild(s);
+  })();
 
   // 把清單裡的一個項目（頁面代號或覆寫物件）整理成完整資料
   R.resolve = function (item) {
