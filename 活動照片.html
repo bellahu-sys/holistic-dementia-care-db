@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="活動照片.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>活動照片</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --main: #5b6aa8;
+      --dark: #444f82;
+      --bg: #f4f5fa;
+      --card: #ffffff;
+      --border: #d6d9ea;
+      --text: #1f2233;
+      --sub: #3c4157;
+      --dbx: #1e5fae; --dbx-bg: #e6effa;
+      --sto: #2f5f54; --sto-bg: #e3efea;
+    }
+    * { box-sizing: border-box; font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.55; }
+    .container { max-width: 1180px; margin: 16px auto 50px auto; padding: 0 14px; }
+
+    .hero { background: var(--dark); color: #fff; border-radius: 12px; padding: 12px 18px; margin-bottom: 14px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .hero h1 { margin: 0; font-size: 1.3rem; }
+    #syncState { background: #fff; color: var(--dark); border-radius: 999px; padding: 3px 12px; font-size: 0.9rem; font-weight: bold; }
+    #syncState.err { color: #b91c1c; }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+             box-shadow: inset 0 3px 0 var(--main); }
+    .panel h2 { margin: 0 0 10px 0; font-size: 1.1rem; }
+    details.panel > summary { cursor: pointer; font-weight: bold; font-size: 1.05rem; }
+    .note { color: var(--sub); font-size: 0.92rem; margin: 6px 0; }
+
+    input[type=text], input[type=search], input[type=date], textarea, select {
+      font-size: 16px; padding: 7px 10px; border: 1.5px solid #9aa0bd; border-radius: 7px; color: var(--text); background: #fff; }
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--main); outline-offset: 1px; }
+    textarea { width: 100%; resize: vertical; }
+    input[type=checkbox] { width: 19px; height: 19px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+    .row label { font-weight: bold; display: inline-flex; align-items: center; gap: 6px; }
+    .grow { flex: 1; min-width: 200px; }
+
+    .btn { padding: 8px 18px; border-radius: 8px; border: 1.5px solid var(--main); background: #fff; color: var(--dark); font-weight: bold; font-size: 1rem; cursor: pointer; }
+    .btn.primary { background: var(--dark); border-color: var(--dark); color: #fff; }
+    .btn.small { padding: 4px 11px; font-size: 0.92rem; }
+    .btn.danger { border-color: #b91c1c; color: #b91c1c; }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .msg { font-weight: bold; }
+    .msg.ok { color: #166534; }
+    .msg.err { color: #b91c1c; }
+
+    .tab { padding: 6px 14px; border-radius: 999px; border: 1.5px solid #b3b8d2; background: #fff; font-weight: bold; cursor: pointer; color: var(--sub); font-size: 0.95rem; }
+    .tab.on { background: var(--dark); border-color: var(--dark); color: #fff; }
+
+    /* 紀錄卡片 */
+    .rec { border: 1px solid var(--border); border-left: 6px solid var(--main); border-radius: 10px; padding: 12px; margin-bottom: 14px; background: #fff; }
+    .rec-top { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+    .rec-title { flex: 1; min-width: 220px; font-weight: bold; font-size: 1.05rem; }
+    .rec-desc { margin-top: 8px; min-height: 44px; }
+    .rec-meta { color: var(--sub); font-size: 0.88rem; margin-left: auto; }
+
+    .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+    .ph-card { border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: #fafbfd; display: flex; flex-direction: column; }
+    .ph-card.no-print { opacity: .55; }
+    .ph-img { position: relative; height: 150px; background: #e8eaf3; cursor: zoom-in; }
+    .ph-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .ph-img .bad { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; color: #b91c1c; font-weight: bold; font-size: 0.9rem; }
+    .ph-src { position: absolute; left: 6px; top: 6px; font-size: 0.8rem; font-weight: bold; padding: 1px 8px; border-radius: 999px; }
+    .ph-src.dropbox { background: var(--dbx-bg); color: var(--dbx); }
+    .ph-src.storage { background: var(--sto-bg); color: var(--sto); }
+    .ph-body { padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+    .ph-body input[type=text] { width: 100%; font-size: 15px; padding: 5px 8px; }
+    .ph-tools { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 0.92rem; }
+    .ph-tools label { font-weight: bold; display: inline-flex; align-items: center; gap: 4px; }
+    .ph-tools .btn { padding: 2px 8px; font-size: 0.88rem; }
+    .ph-tools .sp { flex: 1; }
+
+    .add-box { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 10px; display: grid; gap: 8px; }
+    .add-box textarea { min-height: 42px; font-size: 15px; }
+    .up-label { display: inline-block; }
+    .up-label input { display: none; }
+    .up-state { font-weight: bold; color: var(--dark); }
+    .empty { color: var(--sub); padding: 14px 4px; }
+
+    /* 放大檢視 */
+    #viewer { position: fixed; inset: 0; background: rgba(15,18,30,.88); z-index: 1000; display: none; align-items: center; justify-content: center; flex-direction: column; padding: 16px; }
+    #viewer.on { display: flex; }
+    #viewer img { max-width: 100%; max-height: calc(100vh - 90px); background: #fff; }
+    #viewer .cap { color: #fff; margin-top: 10px; font-weight: bold; text-align: center; }
+    #viewer .close { position: absolute; top: 10px; right: 14px; background: #fff; border: 0; border-radius: 8px; padding: 6px 14px; font-weight: bold; font-size: 1rem; cursor: pointer; }
+
+    /* 列印版面 */
+    #printArea { display: none; }
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      body { background: #fff; }
+      .container, #viewer { display: none !important; }
+      #printArea { display: block; }
+      .pp { height: 275mm; display: flex; flex-direction: column; page-break-after: always; break-after: page; }
+      .pp:last-child { page-break-after: auto; break-after: auto; }
+      .pp-head { font-size: 15pt; font-weight: bold; border-bottom: 2px solid #333; padding-bottom: 3mm; margin-bottom: 4mm; display: flex; justify-content: space-between; }
+      .pp-head small { font-size: 11pt; font-weight: normal; }
+      .pp-grid { flex: 1; display: grid; gap: 5mm; min-height: 0; }
+      .pp-grid.per-2 { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .pp-grid.per-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+      .pp-grid.per-6 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; }
+      .pp figure { margin: 0; display: flex; flex-direction: column; min-height: 0; border: 1px solid #999; padding: 2mm; }
+      .pp .pimg { position: relative; flex: 1; min-height: 0; }
+      .pp .pimg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+      .pp figcaption { font-size: 11pt; line-height: 1.4; padding-top: 2mm; }
+      .pp figcaption b { font-size: 11.5pt; }
+      .pp-foot { text-align: right; font-size: 10pt; margin-top: 3mm; }
+    }
+
+    @media (max-width: 640px) {
+      .photos { grid-template-columns: repeat(2, 1fr); }
+      .ph-img { height: 120px; }
+      .rec-meta { margin-left: 0; width: 100%; }
+      .hero h1 { font-size: 1.15rem; }
+    }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+</head>
+<body>
+<div class="container">
+
+  <div class="hero">
+    <h1>活動照片</h1>
+    <span id="syncState">連線中…</span>
+  </div>
+
+  <!-- 新增活動紀錄 -->
+  <div class="panel" id="addPanel">
+    <h2>新增活動紀錄</h2>
+    <div class="row">
+      <label>日期 <input type="date" id="fDate"></label>
+      <input type="text" id="fTitle" class="grow" list="titleList" placeholder="活動或課程名稱（必填）" autocomplete="off">
+      <datalist id="titleList"></datalist>
+    </div>
+    <textarea id="fDesc" rows="2" placeholder="活動說明（可留空，列印時照片沒有說明會帶入這段）" style="margin-top:8px"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn primary" id="fAdd">新增紀錄</button>
+      <span id="fMsg" class="msg"></span>
+    </div>
+    <p class="note">新增紀錄後，在下方該筆紀錄裡加入照片。有拍到長輩臉部或個人資料的照片，請用「上傳照片」存到私人空間；一般活動照可貼 Dropbox 分享連結。</p>
+  </div>
+
+  <!-- 篩選與列印 -->
+  <div class="panel">
+    <div class="row">
+      <button type="button" class="tab" data-range="month">本月</button>
+      <button type="button" class="tab" data-range="last">上個月</button>
+      <button type="button" class="tab" data-range="year">今年</button>
+      <label>從 <input type="date" id="qFrom"></label>
+      <label>到 <input type="date" id="qTo"></label>
+      <input type="search" id="qSearch" class="grow" placeholder="搜尋活動名稱、說明或照片說明">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>列印版面
+        <select id="pPer">
+          <option value="2">一頁 2 張（大圖）</option>
+          <option value="4" selected>一頁 4 張</option>
+          <option value="6">一頁 6 張</option>
+        </select>
+      </label>
+      <button type="button" class="btn primary" id="pPrint">列印目前範圍的照片</button>
+      <span id="pMsg" class="msg"></span>
+    </div>
+    <p class="note">列印範圍＝上方日期範圍與搜尋結果；照片取消勾選「列印」就不會印出。照片依日期由舊到新排列。</p>
+  </div>
+
+  <div id="list"><div class="empty">讀取中…</div></div>
+
+  <details class="panel">
+    <summary>使用說明：Dropbox 連結怎麼取得</summary>
+    <p>1. 在 Dropbox 對<strong>單張照片</strong>按「分享」→「複製連結」（資料夾連結無法顯示）。</p>
+    <p>2. 貼到該筆紀錄的「Dropbox 連結」框，一次可以貼多個，一行一個，按「加入連結」。系統會自動把網址結尾改成 raw=1 才能顯示。</p>
+    <p>3. Dropbox 分享連結是「知道網址的人都看得到」，請只放沒有個資的活動照。拍到長輩的照片請用「上傳照片」。</p>
+    <p>上傳照片會自動縮小（長邊 1280 像素、品質 80%，每張約 150～250KB）後存到 Supabase 私人空間，要登入才看得到。原始照片請另外保留在手機或 Dropbox。</p>
+  </details>
+
+</div>
+
+<div id="viewer"><button type="button" class="close" id="vClose">關閉</button><img id="vImg" alt=""><div class="cap" id="vCap"></div></div>
+<div id="printArea"></div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const BUCKET = 'activity-photos';
+  const T_REC = 'activity_photo_records';
+  const T_PH = 'activity_photos';
+  const MAX_SIDE = 1280, QUALITY = 0.8;
+
+  let c = null;
+  let recs = [];
+  let started = false;
+  const signed = {};   // storage_path -> { url, exp }
+
+  /* ---------- 工具 ---------- */
+  function mk(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function showDate(s) { return s ? s.replace(/-/g, '/') : ''; }
+  function who() { return typeof currentUserName === 'function' ? currentUserName() : ''; }
+  function autoGrow(t) { t.style.height = 'auto'; t.style.height = Math.max(44, t.scrollHeight + 2) + 'px'; }
+
+  let pending = 0;
+  function sync(text, err) { const s = $('syncState'); s.textContent = text; s.classList.toggle('err', !!err); }
+  function saving(p) {
+    pending++; sync('儲存中…');
+    return Promise.resolve(p).then(r => {
+      if (r && r.error) throw r.error;
+      pending--; if (!pending) sync('已儲存'); return r;
+    }).catch(e => { pending--; sync('儲存失敗', true); alert('儲存失敗：' + (e.message || e)); throw e; });
+  }
+
+  /* ---------- Dropbox 連結轉換 ---------- */
+  function toDropboxRaw(s) {
+    let u;
+    try { u = new URL(String(s).trim()); } catch (e) { return { err: '不是有效的網址' }; }
+    if (!/(^|\.)dropbox(usercontent)?\.com$/i.test(u.hostname)) return { err: '不是 Dropbox 連結' };
+    if (/\/scl\/fo\/|^\/sh\//.test(u.pathname)) return { err: '這是資料夾連結，請改用單張照片的分享連結' };
+    u.searchParams.delete('dl');
+    u.searchParams.set('raw', '1');
+    return { url: u.toString() };
+  }
+  function dropboxPage(url) {
+    try { const u = new URL(url); u.searchParams.delete('raw'); u.searchParams.set('dl', '0'); return u.toString(); } catch (e) { return url; }
+  }
+
+  /* ---------- 照片壓縮 ---------- */
+  function loadImg(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const im = new Image();
+      im.onload = () => { URL.revokeObjectURL(url); res(im); };
+      im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('無法讀取這張照片（格式不支援）')); };
+      im.src = url;
+    });
+  }
+  async function compress(file) {
+    let src;
+    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) { src = await loadImg(file); }
+    const w0 = src.width, h0 = src.height;
+    const s = Math.min(1, MAX_SIDE / Math.max(w0, h0));
+    const w = Math.round(w0 * s), h = Math.round(h0 * s);
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(src, 0, 0, w, h);
+    if (src.close) src.close();
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', QUALITY));
+    if (!blob) throw new Error('照片壓縮失敗');
+    return { blob, w, h };
+  }
+
+  /* ---------- 私人空間照片網址（暫時簽章網址，1 小時有效） ---------- */
+  async function signPaths(paths) {
+    const now = Date.now();
+    const need = paths.filter(p => p && !(signed[p] && signed[p].exp > now + 60000));
+    if (!need.length) return;
+    for (let i = 0; i < need.length; i += 100) {
+      const part = need.slice(i, i + 100);
+      const r = await c.storage.from(BUCKET).createSignedUrls(part, 3600);
+      if (r.error) throw r.error;
+      (r.data || []).forEach(d => { if (d.signedUrl) signed[d.path] = { url: d.signedUrl, exp: now + 3600 * 1000 }; });
+    }
+  }
+  function srcOf(p) {
+    if (p.source === 'dropbox') return p.url || '';
+    const s = signed[p.storage_path];
+    return s ? s.url : '';
+  }
+
+  /* ---------- 日期範圍 ---------- */
+  function setRange(kind) {
+    const d = new Date();
+    let a, b;
+    if (kind === 'month') { a = new Date(d.getFullYear(), d.getMonth(), 1); b = new Date(d.getFullYear(), d.getMonth() + 1, 0); }
+    else if (kind === 'last') { a = new Date(d.getFullYear(), d.getMonth() - 1, 1); b = new Date(d.getFullYear(), d.getMonth(), 0); }
+    else { a = new Date(d.getFullYear(), 0, 1); b = new Date(d.getFullYear(), 11, 31); }
+    $('qFrom').value = ymd(a); $('qTo').value = ymd(b);
+    document.querySelectorAll('.tab[data-range]').forEach(t => t.classList.toggle('on', t.dataset.range === kind));
+  }
+  document.querySelectorAll('.tab[data-range]').forEach(t => t.addEventListener('click', () => { setRange(t.dataset.range); load(); }));
+  $('qFrom').addEventListener('change', () => { clearTabs(); load(); });
+  $('qTo').addEventListener('change', () => { clearTabs(); load(); });
+  $('qSearch').addEventListener('input', render);
+  function clearTabs() { document.querySelectorAll('.tab[data-range]').forEach(t => t.classList.remove('on')); }
+
+  function visibleRecs() {
+    const q = $('qSearch').value.trim().toLowerCase();
+    if (!q) return recs;
+    return recs.filter(r => {
+      const txt = [r.title, r.description].concat((r.photos || []).map(p => p.caption)).join(' ').toLowerCase();
+      return txt.indexOf(q) >= 0;
+    });
+  }
+
+  /* ---------- 讀取 ---------- */
+  async function load() {
+    sync('讀取中…');
+    try {
+      let q = c.from(T_REC).select('*, ' + T_PH + '(*)').order('activity_date', { ascending: false }).order('created_at', { ascending: false });
+      if ($('qFrom').value) q = q.gte('activity_date', $('qFrom').value);
+      if ($('qTo').value) q = q.lte('activity_date', $('qTo').value);
+      const r = await q;
+      if (r.error) throw r.error;
+      recs = (r.data || []).map(x => { x.photos = (x[T_PH] || []).sort(bySort); delete x[T_PH]; return x; });
+      const paths = [];
+      recs.forEach(x => x.photos.forEach(p => { if (p.source === 'storage') paths.push(p.storage_path); }));
+      await signPaths(paths);
+      render();
+      sync('已同步');
+      loadTitles();
+    } catch (e) {
+      const msg = e.message || String(e);
+      sync('讀取失敗', true);
+      $('list').textContent = '';
+      $('list').appendChild(mk('div', 'panel empty',
+        /activity_photo/.test(msg) ? '尚未建立資料表，請先在 Supabase 執行建表 SQL。' : '讀取失敗：' + msg));
+    }
+  }
+  function bySort(a, b) { return (a.sort || 0) - (b.sort || 0) || (a.created_at < b.created_at ? -1 : 1); }
+
+  async function loadTitles() {
+    const r = await c.from(T_REC).select('title').order('activity_date', { ascending: false }).limit(300);
+    if (r.error) return;
+    const seen = {}, dl = $('titleList');
+    dl.textContent = '';
+    (r.data || []).forEach(x => { const t = (x.title || '').trim(); if (t && !seen[t]) { seen[t] = 1; const o = mk('option'); o.value = t; dl.appendChild(o); } });
+  }
+
+  /* ---------- 新增紀錄 ---------- */
+  async function addRec() {
+    const title = $('fTitle').value.trim();
+    const msg = $('fMsg');
+    if (!title) { msg.className = 'msg err'; msg.textContent = '請輸入活動或課程名稱'; $('fTitle').focus(); return; }
+    const row = { activity_date: $('fDate').value || ymd(new Date()), title, description: $('fDesc').value.trim(), updated_by: who() };
+    $('fAdd').disabled = true;
+    try {
+      const r = await saving(c.from(T_REC).insert(row).select().single());
+      const rec = r.data; rec.photos = [];
+      if ($('qFrom').value && rec.activity_date < $('qFrom').value) $('qFrom').value = rec.activity_date;
+      if ($('qTo').value && rec.activity_date > $('qTo').value) $('qTo').value = rec.activity_date;
+      recs.unshift(rec);
+      recs.sort((a, b) => (a.activity_date < b.activity_date ? 1 : a.activity_date > b.activity_date ? -1 : 0));
+      $('fTitle').value = ''; $('fDesc').value = '';
+      $('qSearch').value = '';
+      render();
+      msg.className = 'msg ok'; msg.textContent = '已新增「' + rec.title + '」，請在下方加入照片';
+      const el = document.querySelector('[data-rec="' + rec.id + '"]');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      loadTitles();
+    } catch (e) {
+      msg.className = 'msg err'; msg.textContent = '新增失敗，內容還在輸入框，請再按一次';
+    }
+    $('fAdd').disabled = false;
+  }
+  $('fAdd').addEventListener('click', addRec);
+  $('fTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addRec(); } });
+
+  /* ---------- 即時儲存 ---------- */
+  const timers = {};
+  function saveRecLater(rec, patch) {
+    Object.assign(rec, patch);
+    const k = 'r' + rec.id;
+    clearTimeout(timers[k]); sync('編輯中…');
+    timers[k] = setTimeout(() => {
+      delete timers[k];
+      saving(c.from(T_REC).update(Object.assign({}, patch, { updated_at: new Date().toISOString(), updated_by: who() })).eq('id', rec.id)).catch(() => {});
+    }, 700);
+  }
+  function savePhotoLater(p, patch) {
+    Object.assign(p, patch);
+    const k = 'p' + p.id;
+    clearTimeout(timers[k]); sync('編輯中…');
+    timers[k] = setTimeout(() => { delete timers[k]; saving(c.from(T_PH).update(patch).eq('id', p.id)).catch(() => {}); }, 700);
+  }
+
+  /* ---------- 畫面 ---------- */
+  function render() {
+    const box = $('list');
+    box.textContent = '';
+    const rows = visibleRecs();
+    if (!rows.length) { box.appendChild(mk('div', 'panel empty', '這個範圍內還沒有活動紀錄。')); return; }
+    rows.forEach(r => box.appendChild(recCard(r)));
+  }
+
+  function recCard(rec) {
+    const d = mk('div', 'rec');
+    d.dataset.rec = rec.id;
+
+    const top = mk('div', 'rec-top');
+    const di = mk('input'); di.type = 'date'; di.value = rec.activity_date || '';
+    di.addEventListener('change', () => { if (di.value) saveRecLater(rec, { activity_date: di.value }); });
+    top.appendChild(di);
+    const ti = mk('input', 'rec-title'); ti.type = 'text'; ti.value = rec.title || ''; ti.setAttribute('list', 'titleList');
+    ti.addEventListener('input', () => saveRecLater(rec, { title: ti.value }));
+    top.appendChild(ti);
+    top.appendChild(mk('span', 'rec-meta', (rec.photos.length ? rec.photos.length + ' 張照片' : '尚無照片') + (rec.updated_by ? '・' + rec.updated_by : '')));
+    const del = mk('button', 'btn small danger', '刪除紀錄'); del.type = 'button';
+    del.addEventListener('click', () => removeRec(rec));
+    top.appendChild(del);
+    d.appendChild(top);
+
+    const de = mk('textarea', 'rec-desc'); de.rows = 1; de.value = rec.description || ''; de.placeholder = '活動說明（點此輸入）';
+    de.addEventListener('input', () => { autoGrow(de); saveRecLater(rec, { description: de.value }); });
+    d.appendChild(de);
+    setTimeout(() => autoGrow(de), 0);
+
+    const grid = mk('div', 'photos');
+    rec.photos.forEach((p, i) => grid.appendChild(photoCard(rec, p, i)));
+    d.appendChild(grid);
+
+    // 加入照片
+    const add = mk('div', 'add-box');
+    const r1 = mk('div', 'row');
+    const lab = mk('label', 'btn primary up-label', '上傳照片（存私人空間）');
+    const fi = mk('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = true;
+    lab.appendChild(fi);
+    r1.appendChild(lab);
+    const st = mk('span', 'up-state');
+    r1.appendChild(st);
+    fi.addEventListener('change', () => { const files = Array.from(fi.files || []); fi.value = ''; if (files.length) uploadFiles(rec, files, st); });
+    add.appendChild(r1);
+
+    const ta = mk('textarea'); ta.rows = 1; ta.placeholder = '貼上 Dropbox 分享連結（多個請一行一個）';
+    const r2 = mk('div', 'row');
+    const ab = mk('button', 'btn', '加入 Dropbox 連結'); ab.type = 'button';
+    const am = mk('span', 'msg');
+    ab.addEventListener('click', () => addLinks(rec, ta, am));
+    r2.appendChild(ab); r2.appendChild(am);
+    add.appendChild(ta); add.appendChild(r2);
+    d.appendChild(add);
+    return d;
+  }
+
+  function photoCard(rec, p, i) {
+    const cd = mk('div', 'ph-card' + (p.print === false ? ' no-print' : ''));
+    const im = mk('div', 'ph-img');
+    const src = srcOf(p);
+    if (src) {
+      const img = mk('img'); img.loading = 'lazy'; img.alt = p.caption || rec.title || '';
+      img.src = src;
+      img.addEventListener('error', () => { img.remove(); im.appendChild(mk('div', 'bad', p.source === 'dropbox' ? '圖片無法顯示，請檢查 Dropbox 連結是否還有效' : '圖片無法顯示')); });
+      im.appendChild(img);
+    } else {
+      im.appendChild(mk('div', 'bad', '圖片無法顯示'));
+    }
+    im.appendChild(mk('span', 'ph-src ' + p.source, p.source === 'dropbox' ? 'Dropbox' : '私人'));
+    im.addEventListener('click', () => openViewer(src, showDate(rec.activity_date) + '　' + (rec.title || '') + (p.caption ? '｜' + p.caption : '')));
+    cd.appendChild(im);
+
+    const body = mk('div', 'ph-body');
+    const cap = mk('input'); cap.type = 'text'; cap.value = p.caption || ''; cap.placeholder = '照片說明';
+    cap.addEventListener('input', () => savePhotoLater(p, { caption: cap.value }));
+    body.appendChild(cap);
+
+    const tools = mk('div', 'ph-tools');
+    const pl = mk('label'); const pc = mk('input'); pc.type = 'checkbox'; pc.checked = p.print !== false;
+    pc.addEventListener('change', () => { cd.classList.toggle('no-print', !pc.checked); saving(c.from(T_PH).update({ print: pc.checked }).eq('id', p.id)).then(() => { p.print = pc.checked; }).catch(() => {}); });
+    pl.appendChild(pc); pl.appendChild(document.createTextNode('列印'));
+    tools.appendChild(pl);
+    const lb = mk('button', 'btn', '◀'); lb.type = 'button'; lb.title = '往前移'; lb.disabled = i === 0;
+    lb.addEventListener('click', () => move(rec, i, -1));
+    const rb = mk('button', 'btn', '▶'); rb.type = 'button'; rb.title = '往後移'; rb.disabled = i === rec.photos.length - 1;
+    rb.addEventListener('click', () => move(rec, i, 1));
+    tools.appendChild(lb); tools.appendChild(rb);
+    if (p.source === 'dropbox') {
+      const a = mk('a', '', '原連結'); a.href = dropboxPage(p.url); a.target = '_blank'; a.rel = 'noopener';
+      tools.appendChild(a);
+    }
+    tools.appendChild(mk('span', 'sp'));
+    const db = mk('button', 'btn danger', '刪除'); db.type = 'button';
+    db.addEventListener('click', () => removePhoto(rec, p));
+    tools.appendChild(db);
+    body.appendChild(tools);
+    cd.appendChild(body);
+    return cd;
+  }
+
+  function rerenderRec(rec) {
+    const old = document.querySelector('[data-rec="' + rec.id + '"]');
+    if (old) old.replaceWith(recCard(rec)); else render();
+  }
+
+  /* ---------- 照片操作 ---------- */
+  function nextSort(rec) { return rec.photos.reduce((m, p) => Math.max(m, p.sort || 0), 0) + 1; }
+
+  async function uploadFiles(rec, files, st) {
+    let ok = 0, fail = [];
+    for (let i = 0; i < files.length; i++) {
+      st.textContent = '壓縮並上傳中 ' + (i + 1) + ' / ' + files.length + '…';
+      sync('上傳中…');
+      try {
+        const z = await compress(files[i]);
+        const path = rec.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+        const up = await c.storage.from(BUCKET).upload(path, z.blob, { contentType: 'image/jpeg', upsert: false });
+        if (up.error) throw up.error;
+        const ins = await c.from(T_PH).insert({
+          record_id: rec.id, source: 'storage', storage_path: path, caption: '',
+          sort: nextSort(rec), width: z.w, height: z.h, size_bytes: z.blob.size, print: true
+        }).select().single();
+        if (ins.error) { await c.storage.from(BUCKET).remove([path]); throw ins.error; }
+        rec.photos.push(ins.data);
+        ok++;
+      } catch (e) {
+        fail.push((files[i].name || '第 ' + (i + 1) + ' 張') + '：' + (e.message || e));
+      }
+    }
+    try { await signPaths(rec.photos.filter(p => p.source === 'storage').map(p => p.storage_path)); } catch (e) {}
+    rerenderRec(rec);
+    sync(fail.length ? '部分上傳失敗' : '已儲存', !!fail.length);
+    const nst = document.querySelector('[data-rec="' + rec.id + '"] .up-state');
+    if (nst) nst.textContent = '已上傳 ' + ok + ' 張' + (fail.length ? '，' + fail.length + ' 張失敗' : '');
+    if (fail.length) alert('以下照片上傳失敗：\n' + fail.join('\n'));
+  }
+
+  async function addLinks(rec, ta, am) {
+    const lines = ta.value.split(/\s+/).map(s => s.trim()).filter(Boolean);
+    if (!lines.length) { am.className = 'msg err'; am.textContent = '請先貼上連結'; return; }
+    const good = [], bad = [];
+    lines.forEach(s => { const r = toDropboxRaw(s); if (r.url) good.push(r.url); else bad.push(s.slice(0, 40) + '…：' + r.err); });
+    if (!good.length) { am.className = 'msg err'; am.textContent = bad[0]; return; }
+    let n = nextSort(rec);
+    const rows = good.map(u => ({ record_id: rec.id, source: 'dropbox', url: u, caption: '', sort: n++, print: true }));
+    try {
+      const r = await saving(c.from(T_PH).insert(rows).select());
+      rec.photos = rec.photos.concat(r.data || []);
+      rerenderRec(rec);
+      if (bad.length) alert('已加入 ' + good.length + ' 個連結；以下無法加入：\n' + bad.join('\n'));
+    } catch (e) {}
+  }
+
+  async function move(rec, i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= rec.photos.length) return;
+    const a = rec.photos[i], b = rec.photos[j];
+    rec.photos[i] = b; rec.photos[j] = a;
+    rec.photos.forEach((p, k) => { p.sort = k + 1; });
+    rerenderRec(rec);
+    try {
+      await saving(Promise.all([
+        c.from(T_PH).update({ sort: a.sort }).eq('id', a.id),
+        c.from(T_PH).update({ sort: b.sort }).eq('id', b.id)
+      ]).then(rs => { const e = rs.find(x => x.error); if (e) throw e.error; }));
+    } catch (e) {}
+  }
+
+  async function removePhoto(rec, p) {
+    if (!confirm('確定要刪除這張照片嗎？' + (p.source === 'storage' ? '\n（私人空間裡的照片檔也會一起刪除，無法復原）' : '\n（只刪除連結，Dropbox 裡的原圖不受影響）'))) return;
+    try {
+      if (p.source === 'storage' && p.storage_path) {
+        const r = await c.storage.from(BUCKET).remove([p.storage_path]);
+        if (r.error) throw r.error;
+      }
+      await saving(c.from(T_PH).delete().eq('id', p.id));
+      rec.photos = rec.photos.filter(x => x.id !== p.id);
+      rerenderRec(rec);
+    } catch (e) { if (!/儲存失敗/.test(e.message || '')) alert('刪除失敗：' + (e.message || e)); }
+  }
+
+  async function removeRec(rec) {
+    const n = rec.photos.length;
+    if (!confirm('確定要刪除「' + (rec.title || '（未命名）') + '」這筆紀錄嗎？' + (n ? '\n裡面的 ' + n + ' 張照片也會一起刪除，無法復原。' : ''))) return;
+    try {
+      const paths = rec.photos.filter(p => p.source === 'storage' && p.storage_path).map(p => p.storage_path);
+      if (paths.length) { const r = await c.storage.from(BUCKET).remove(paths); if (r.error) throw r.error; }
+      await saving(c.from(T_REC).delete().eq('id', rec.id));
+      recs = recs.filter(x => x.id !== rec.id);
+      render();
+    } catch (e) { alert('刪除失敗：' + (e.message || e)); }
+  }
+
+  /* ---------- 放大檢視 ---------- */
+  function openViewer(src, cap) {
+    if (!src) return;
+    $('vImg').src = src; $('vCap').textContent = cap;
+    $('viewer').classList.add('on');
+  }
+  function closeViewer() { $('viewer').classList.remove('on'); $('vImg').src = ''; }
+  $('vClose').addEventListener('click', closeViewer);
+  $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') closeViewer(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+
+  /* ---------- 列印 ---------- */
+  async function doPrint() {
+    const per = Number($('pPer').value);
+    const pm = $('pMsg');
+    const rows = visibleRecs().slice().sort((a, b) => (a.activity_date < b.activity_date ? -1 : a.activity_date > b.activity_date ? 1 : 0));
+    const cells = [];
+    rows.forEach(r => r.photos.forEach(p => { if (p.print !== false) cells.push({ r, p }); }));
+    if (!cells.length) { pm.className = 'msg err'; pm.textContent = '這個範圍沒有要列印的照片'; return; }
+    pm.className = 'msg'; pm.textContent = '準備列印中…';
+    try { await signPaths(cells.filter(x => x.p.source === 'storage').map(x => x.p.storage_path)); } catch (e) {}
+
+    const area = $('printArea');
+    area.textContent = '';
+    const range = showDate($('qFrom').value) + ' – ' + showDate($('qTo').value);
+    const pages = Math.ceil(cells.length / per);
+    const imgs = [];
+    for (let i = 0; i < pages; i++) {
+      const pg = mk('div', 'pp');
+      const hd = mk('div', 'pp-head');
+      hd.appendChild(mk('span', '', '全人關懷失智社區服務據點　活動照片紀錄'));
+      hd.appendChild(mk('small', '', range));
+      pg.appendChild(hd);
+      const g = mk('div', 'pp-grid per-' + per);
+      cells.slice(i * per, i * per + per).forEach(x => {
+        const f = mk('figure');
+        const box = mk('div', 'pimg');
+        const im = mk('img'); im.src = srcOf(x.p); im.alt = '';
+        imgs.push(im);
+        box.appendChild(im);
+        f.appendChild(box);
+        const fc = mk('figcaption');
+        fc.appendChild(mk('b', '', showDate(x.r.activity_date) + '　' + (x.r.title || '')));
+        const t = (x.p.caption || '').trim() || (x.r.description || '').trim();
+        if (t) { fc.appendChild(document.createElement('br')); fc.appendChild(document.createTextNode(t.length > 80 ? t.slice(0, 80) + '…' : t)); }
+        f.appendChild(fc);
+        g.appendChild(f);
+      });
+      pg.appendChild(g);
+      pg.appendChild(mk('div', 'pp-foot', '第 ' + (i + 1) + ' / ' + pages + ' 頁'));
+      area.appendChild(pg);
+    }
+    await Promise.race([
+      Promise.all(imgs.map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }))),
+      new Promise(r => setTimeout(r, 20000))
+    ]);
+    pm.textContent = '共 ' + cells.length + ' 張、' + pages + ' 頁';
+    window.print();
+  }
+  $('pPrint').addEventListener('click', doPrint);
+
+  /* ---------- 啟動 ---------- */
+  $('fDate').value = ymd(new Date());
+  setRange('month');
+
+  function init() {
+    if (started) return;
+    started = true;
+    load();
+  }
+  // 從背景切回來時，更新即將過期的照片網址
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !started) return;
+    if (Object.keys(timers).length || pending) return;
+    if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    load();
+  });
+
+  if (typeof requireLogin === 'undefined') { sync('找不到 config.js', true); return; }
+  if (typeof supabase === 'undefined') { sync('Supabase 程式庫載入失敗', true); return; }
+  Promise.resolve(requireLogin()).then(() => { c = getClient(); init(); })
+    .catch(e => sync('登入錯誤：' + (e.message || e), true));
+})();
+</script>
+</body>
+</html>
