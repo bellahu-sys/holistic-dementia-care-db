@@ -67,7 +67,7 @@
     .ph-card { border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: #fafbfd; display: flex; flex-direction: column; }
     .ph-card.no-print { opacity: .55; }
     .ph-img { position: relative; height: 150px; background: #e8eaf3; cursor: zoom-in; }
-    .ph-img .thumb { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
+    .ph-img .apz-thumb { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
     .ph-img .bad { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; color: #b91c1c; font-weight: bold; font-size: 0.9rem; }
     .ph-src { position: absolute; left: 6px; top: 6px; font-size: 0.8rem; font-weight: bold; padding: 1px 8px; border-radius: 999px; }
     .ph-src.dropbox { background: var(--dbx-bg); color: var(--dbx); }
@@ -221,6 +221,18 @@
       if (r && r.error) throw r.error;
       pending--; if (!pending) sync('已儲存'); return r;
     }).catch(e => { pending--; sync('儲存失敗', true); alert('儲存失敗：' + (e.message || e)); throw e; });
+  }
+
+  // 縮圖強制填滿框（直接寫在元素上並設為最優先，不受其他共用樣式影響）
+  function forceFill(el) {
+    const st = { position: 'absolute', top: '0', left: '0', right: '0', bottom: '0', width: '100%', height: '100%',
+      'max-width': 'none', 'max-height': 'none', margin: '0', padding: '0', display: 'block',
+      'background-size': 'cover', 'background-position': 'center', 'background-repeat': 'no-repeat' };
+    Object.keys(st).forEach(k => el.style.setProperty(k, st[k], 'important'));
+  }
+  function forceBox(el, h) {
+    const st = { position: 'relative', display: 'block', width: '100%', height: h + 'px', overflow: 'hidden' };
+    Object.keys(st).forEach(k => el.style.setProperty(k, st[k], 'important'));
   }
 
   /* ---------- Dropbox 連結轉換 ---------- */
@@ -456,10 +468,12 @@
   function photoCard(rec, p, i) {
     const cd = mk('div', 'ph-card' + (p.print === false ? ' no-print' : ''));
     const im = mk('div', 'ph-img');
+    forceBox(im, window.matchMedia('(max-width: 640px)').matches ? 120 : 150);
     const src = srcOf(p);
     if (src) {
-      const th = mk('div', 'thumb');
-      th.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
+      const th = mk('div', 'apz-thumb');
+      forceFill(th);
+      th.style.setProperty('background-image', 'url("' + src.replace(/"/g, '%22') + '")', 'important');
       th.title = p.caption || rec.title || '';
       im.appendChild(th);
       const probe = new Image();
