@@ -8,6 +8,7 @@
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
     :root { --primary: #4b5160; --dark: #374151; --bg: #f1f1f0; --border: #cbd5e1; --text: #1e293b; }
     * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
@@ -36,6 +37,13 @@
     .ok-t { color: #166534; font-weight: bold; } .err-t { color: #b91c1c; font-weight: bold; }
     .log { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 14px; max-height: 260px; overflow: auto; white-space: pre-wrap; display: none; margin-top: 10px; }
     .box-warn { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; font-size: 15px; margin: 8px 0; }
+    .last { border-radius: 8px; padding: 10px 12px; font-size: 16px; font-weight: bold; margin-bottom: 14px; border: 1px solid var(--border); background: #fff; }
+    .last.ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .last.due { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .last .sub { font-weight: normal; color: #334155; font-size: 15px; }
+    select { font-size: 16px; padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 7px; }
+    .btn.danger { background: #b91c1c; border-color: #b91c1c; }
+    .usage { font-weight: bold; }
   </style>
   <link rel="stylesheet" href="readable.css">
   <script src="pages.js"></script>
@@ -48,6 +56,7 @@
     <span id="status" class="status">連線中…</span>
   </div>
   <div id="msg" class="msg"></div>
+  <div id="lastBox" class="last">讀取上次備份時間…</div>
 
   <div class="card">
     <h2>一、存放資料夾</h2>
@@ -104,6 +113,31 @@
     </div>
     <div id="impLog" class="log"></div>
   </div>
+
+  <div class="card">
+    <h2>四、活動照片打包與封存</h2>
+    <div class="hint" style="margin-top:0">私人空間的照片是「檔案」，不在上面的資料表裡，要在這裡另外打包下載。Dropbox 的照片原本就在 Dropbox，壓縮檔裡只附連結清單。</div>
+    <p>私人空間目前：<span id="usage" class="usage">計算中…</span></p>
+    <div class="row">
+      <label>年度 <select id="zYear"></select></label>
+      <label>月份 <select id="zMonth"><option value="">全年</option></select></label>
+      <button type="button" class="btn" id="zipBtn" onclick="doPhotoZip()">打包下載照片</button>
+    </div>
+    <div class="hint">壓縮檔內依「日期_活動名稱」分資料夾，另附「照片清單.csv」（日期、活動、照片說明、檔名或 Dropbox 連結）。照片很多時建議一次打包一個月，避免瀏覽器記憶體不足。</div>
+    <div id="zLog" class="log"></div>
+
+    <div id="archiveArea" style="display:none">
+      <div class="box-warn">
+        <b>封存：從私人空間刪除剛剛打包的照片</b>（年度結案、驗收通過後再做）<br>
+        刪除前請先：① 打開剛下載的壓縮檔，確認照片都在、看得到；② 把壓縮檔另存一份到 Dropbox 或隨身碟。<br>
+        刪除後活動紀錄的文字與 Dropbox 連結會保留，只有私人空間的照片檔與它們的紀錄會刪除，<b>無法復原</b>。
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="zConfirm" onchange="$('delBtn').disabled = !this.checked"> 我已打開壓縮檔確認照片完整，並另存了一份</label>
+        <button type="button" class="btn danger" id="delBtn" onclick="doArchiveDelete()" disabled>從私人空間刪除這些照片</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -134,10 +168,16 @@ const TABLES = [
   ['schedule_version_cells', '四季週課表（內容）'],
   ['quarterly_weekly_schedules', '四季週課表總覽'],
   ['share_links', '分享連結'],
+  ['memos', '備忘錄'],
+  ['activity_photo_records', '活動照片（紀錄）'],
+  ['activity_photos', '活動照片（照片清單）'],
+  ['backup_log', '備份紀錄'],
   ['audit_log', '資料修改紀錄']
 ];
 /* 還原時預設不勾選的資料表（修改紀錄由資料庫自動產生，不需要還原） */
-const NO_RESTORE = new Set(['audit_log']);
+const NO_RESTORE = new Set(['audit_log', 'backup_log']);
+const PHOTO_BUCKET = 'activity-photos';
+const REMIND_DAYS = 7;   // 超過幾天沒有完整備份就提醒
 const PAGE = 1000;     // 每次讀取筆數
 const BATCH = 500;     // 每次寫入筆數
 const SYSTEM_NAME = '全人關懷失智社區服務據點';
@@ -155,7 +195,7 @@ function showMsg(t) { const m = $('msg'); m.style.display = t ? 'block' : 'none'
 function labelOf(name) { const f = TABLES.find(t => t[0] === name); return f ? f[1] : name; }
 function stamp() { const d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()); }
 function log(id, text) { const el = $(id); el.style.display = 'block'; el.textContent += text + '\n'; el.scrollTop = el.scrollHeight; }
-function busy(on) { ['expBoth', 'expJson', 'expXlsx', 'impBtn', 'pickBtn'].forEach(i => { if ($(i)) $(i).disabled = on; }); }
+function busy(on) { ['expBoth', 'expJson', 'expXlsx', 'impBtn', 'pickBtn', 'zipBtn', 'delBtn'].forEach(i => { if ($(i)) $(i).disabled = on; }); }
 
 /* ===== 存放資料夾（Chrome／Edge 支援；資料夾記在這台電腦的瀏覽器裡） ===== */
 const IDB_NAME = 'hd_backup_folder', IDB_STORE = 'kv';
@@ -331,6 +371,8 @@ async function doExport(wantXlsx, wantJson) {
     if (wantXlsx) log('expLog', await saveFile('全人關懷據點_資料_' + st + '.xlsx', buildXlsx(backup), useFolder));
     const total = Object.values(backup.tables).reduce((a, r) => a + r.length, 0);
     log('expLog', '完成：' + names.length + ' 個資料表、共 ' + total.toLocaleString() + ' 筆');
+    await recordBackup(wantJson ? (wantXlsx ? 'json+xlsx' : 'json') : 'xlsx', Object.keys(backup.tables).length, total,
+      (wantJson ? '全人關懷據點_備份_' + st + '.json ' : '') + (wantXlsx ? '全人關懷據點_資料_' + st + '.xlsx' : ''));
     setStatus('匯出完成', 'ok');
   } catch (e) {
     log('expLog', '匯出失敗：' + e.message); setStatus('匯出失敗', 'err');
@@ -401,6 +443,158 @@ async function doImport() {
   loadList();
 }
 
+/* ===== 備份紀錄與提醒（記在資料庫 backup_log，換電腦也看得到） ===== */
+let hasBackupLog = true;
+async function recordBackup(kind, tables, rows, files) {
+  if (!hasBackupLog) return;
+  const r = await db.from('backup_log').insert({ kind, table_count: tables, row_count: rows, file_names: files, created_by: currentUserName() });
+  if (r.error) { hasBackupLog = false; console.warn('備份紀錄寫入失敗', r.error.message); }
+  loadLastBackup();
+}
+async function loadLastBackup() {
+  const box = $('lastBox');
+  const r = await db.from('backup_log').select('*').like('kind', 'json%').order('created_at', { ascending: false }).limit(1);
+  if (r.error) {
+    hasBackupLog = false;
+    box.className = 'last';
+    box.innerHTML = '尚未建立備份紀錄資料表（backup_log），請先在 Supabase 執行建表 SQL，才能記錄與提醒上次備份時間。';
+    return;
+  }
+  const last = (r.data || [])[0];
+  if (!last) {
+    box.className = 'last due';
+    box.innerHTML = '還沒有完整備份紀錄，請按下方「匯出 Excel ＋ 備份檔」做第一次備份。';
+    return;
+  }
+  const t = new Date(last.created_at);
+  const days = Math.floor((Date.now() - t.getTime()) / 86400000);
+  const when = t.toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  box.className = 'last ' + (days >= REMIND_DAYS ? 'due' : 'ok');
+  box.innerHTML = (days >= REMIND_DAYS ? '已經 ' + days + ' 天沒有完整備份了，請匯出一次備份檔。' : '上次完整備份：' + esc(when) + (days ? '（' + days + ' 天前）' : '（今天）')) +
+    '<div class="sub">' + (days >= REMIND_DAYS ? '上次：' + esc(when) + '　' : '') + (last.created_by ? '匯出人：' + esc(last.created_by) + '　' : '') +
+    esc((last.table_count || 0) + ' 個資料表、' + (last.row_count || 0).toLocaleString() + ' 筆') + '　建議每 ' + REMIND_DAYS + ' 天至少備份一次。</div>';
+}
+
+/* ===== 活動照片打包與封存 ===== */
+const safeName = s => String(s || '').replace(/[\\/:*?"<>|\r\n\t]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 40);
+const csvCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+let lastZip = null;   // 剛打包成功的照片 { key, label, items:[{id, path}] }
+
+async function initPhotos() {
+  const ys = await db.from('activity_photo_records').select('activity_date').order('activity_date', { ascending: false });
+  const sel = $('zYear');
+  if (ys.error) { $('usage').textContent = '尚未建立活動照片資料表'; $('zipBtn').disabled = true; return; }
+  const years = [...new Set((ys.data || []).map(r => String(r.activity_date).slice(0, 4)))];
+  if (!years.length) years.push(String(new Date().getFullYear()));
+  sel.innerHTML = years.map(y => '<option value="' + y + '">' + y + ' 年（民國 ' + (y - 1911) + ' 年）</option>').join('');
+  const ms = $('zMonth');
+  for (let m = 1; m <= 12; m++) ms.insertAdjacentHTML('beforeend', '<option value="' + m + '">' + m + ' 月</option>');
+  sel.onchange = ms.onchange = () => { lastZip = null; $('archiveArea').style.display = 'none'; };
+  showUsage();
+}
+async function showUsage() {
+  let n = 0, bytes = 0;
+  for (let from = 0; ; from += PAGE) {
+    const r = await db.from('activity_photos').select('size_bytes').eq('source', 'storage').range(from, from + PAGE - 1);
+    if (r.error) { $('usage').textContent = '無法讀取'; return; }
+    (r.data || []).forEach(x => { n++; bytes += x.size_bytes || 0; });
+    if (!r.data || r.data.length < PAGE) break;
+  }
+  const mb = bytes / 1048576;
+  $('usage').textContent = n.toLocaleString() + ' 張照片，約 ' + (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB（免費空間 1 GB，已用約 ' + Math.max(0, Math.round(mb / 1024 * 100)) + '%）';
+}
+function periodOf() {
+  const y = Number($('zYear').value), m = Number($('zMonth').value || 0);
+  const last = m ? new Date(y, m, 0).getDate() : 31;
+  return {
+    key: y + '-' + m, label: m ? y + '年' + pad(m) + '月' : y + '年',
+    from: y + '-' + (m ? pad(m) : '01') + '-01', to: y + '-' + (m ? pad(m) : '12') + '-' + pad(last)
+  };
+}
+async function doPhotoZip() {
+  if (typeof JSZip === 'undefined') { alert('壓縮元件沒有載入（請確認網路連線後重新整理）。'); return; }
+  const per = periodOf();
+  const useFolder = await folderReady();
+  busy(true); $('zLog').textContent = ''; $('archiveArea').style.display = 'none'; $('zConfirm').checked = false; lastZip = null;
+  setStatus('打包照片中…', 'busy');
+  try {
+    log('zLog', '讀取 ' + per.label + ' 的活動紀錄…');
+    const r = await db.from('activity_photo_records').select('id, activity_date, title, description, activity_photos(*)')
+      .gte('activity_date', per.from).lte('activity_date', per.to).order('activity_date', { ascending: true });
+    if (r.error) throw new Error(r.error.message);
+    const recs = r.data || [];
+    const zip = new JSZip();
+    const csv = [['日期', '活動名稱', '活動說明', '照片說明', '存放位置', '壓縮檔內檔名或 Dropbox 連結'].map(csvCell).join(',')];
+    const items = [], usedFolder = new Set();
+    let dbx = 0;
+    recs.forEach(rec => {
+      let folder = rec.activity_date + '_' + (safeName(rec.title) || '未命名');
+      if (usedFolder.has(folder)) folder += '_' + String(rec.id).slice(0, 4);
+      usedFolder.add(folder);
+      (rec.activity_photos || []).sort((a, b) => (a.sort || 0) - (b.sort || 0)).forEach((p, k) => {
+        if (p.source === 'storage' && p.storage_path) {
+          const name = folder + '/' + pad(k + 1) + (safeName(p.caption) ? '_' + safeName(p.caption) : '') + '.jpg';
+          items.push({ id: p.id, path: p.storage_path, name });
+          csv.push([rec.activity_date, rec.title, rec.description, p.caption, '私人空間', name].map(csvCell).join(','));
+        } else {
+          dbx++;
+          csv.push([rec.activity_date, rec.title, rec.description, p.caption, 'Dropbox', p.url].map(csvCell).join(','));
+        }
+      });
+    });
+    if (!items.length && !dbx) { log('zLog', per.label + ' 沒有任何照片。'); setStatus('沒有照片', 'ok'); busy(false); return; }
+    log('zLog', '共 ' + recs.length + ' 筆紀錄：私人空間照片 ' + items.length + ' 張、Dropbox 連結 ' + dbx + ' 個');
+    const okItems = [], fails = [];
+    let next = 0, done = 0;
+    async function worker() {
+      while (next < items.length) {
+        const it = items[next++];
+        const d = await db.storage.from(PHOTO_BUCKET).download(it.path);
+        if (d.error || !d.data) fails.push(it.name + '：' + ((d.error && d.error.message) || '下載失敗'));
+        else { zip.file(it.name, d.data); okItems.push(it); }
+        done++;
+        if (done % 10 === 0 || done === items.length) setStatus('下載照片 ' + done + ' / ' + items.length, 'busy');
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    zip.file('照片清單.csv', '\ufeff' + csv.join('\r\n'));
+    setStatus('產生壓縮檔…', 'busy');
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+    const fname = '全人關懷據點_活動照片_' + per.label + '_' + stamp() + '.zip';
+    log('zLog', await saveFile(fname, blob, useFolder));
+    log('zLog', '壓縮檔大小約 ' + (blob.size / 1048576).toFixed(1) + ' MB，含照片 ' + okItems.length + ' 張');
+    if (fails.length) log('zLog', '以下 ' + fails.length + ' 張下載失敗（沒有放進壓縮檔，也不會被封存刪除）：\n' + fails.join('\n'));
+    await recordBackup('photos', 0, okItems.length, fname);
+    if (okItems.length) { lastZip = { key: per.key, label: per.label, items: okItems }; $('archiveArea').style.display = 'block'; }
+    setStatus(fails.length ? '打包完成，有 ' + fails.length + ' 張失敗' : '打包完成', fails.length ? 'err' : 'ok');
+  } catch (e) {
+    log('zLog', '打包失敗：' + (e.message || e)); setStatus('打包失敗', 'err');
+  }
+  busy(false);
+  $('delBtn').disabled = !$('zConfirm').checked;
+}
+async function doArchiveDelete() {
+  if (!lastZip || lastZip.key !== periodOf().key) { alert('請先打包下載同一個期間的照片。'); return; }
+  const n = lastZip.items.length;
+  if (!confirm('確定要從私人空間刪除 ' + lastZip.label + ' 的 ' + n + ' 張照片嗎？\n刪除後無法復原，請確認壓縮檔已打開檢查並另存一份。')) return;
+  busy(true); setStatus('封存刪除中…', 'busy');
+  let removed = 0, err = '';
+  for (let i = 0; i < n; i += 100) {
+    const part = lastZip.items.slice(i, i + 100);
+    const r1 = await db.storage.from(PHOTO_BUCKET).remove(part.map(x => x.path));
+    if (r1.error) { err = r1.error.message; break; }
+    const r2 = await db.from('activity_photos').delete().in('id', part.map(x => x.id));
+    if (r2.error) { err = r2.error.message; break; }
+    removed += part.length;
+  }
+  log('zLog', err ? '刪除到第 ' + removed + ' 張時失敗：' + err : '已從私人空間刪除 ' + lastZip.label + ' 的 ' + removed + ' 張照片（壓縮檔為封存版本）');
+  await recordBackup('archive', 0, removed, lastZip.label + ' 封存刪除');
+  setStatus(err ? '封存刪除未完成' : '封存完成', err ? 'err' : 'ok');
+  lastZip = null; $('archiveArea').style.display = 'none'; $('zConfirm').checked = false;
+  busy(false); $('delBtn').disabled = true;
+  showUsage(); loadList();
+}
+
 /* ===== 開頁 ===== */
 async function init() {
   if (typeof requireLogin === 'undefined') { setStatus('找不到 config.js', 'err'); showMsg('找不到 config.js，請確認它和本頁放在同一個資料夾。'); return; }
@@ -408,6 +602,8 @@ async function init() {
   db = getClient();
   await initFolder();
   await loadList();
+  loadLastBackup();
+  initPhotos();
 }
 init();
 </script>
