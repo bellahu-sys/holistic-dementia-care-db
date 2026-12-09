@@ -178,8 +178,9 @@
   <div id="list"><div class="empty">讀取中…</div></div>
 
   <details class="panel">
-    <summary>使用說明：Dropbox 連結怎麼取得</summary>
-    <p>1. 在 Dropbox 對<strong>單張照片</strong>按「分享」→「複製連結」（資料夾連結無法顯示）。</p>
+    <summary>使用說明：Dropbox 照片怎麼加入</summary>
+    <p>最快的方式：按該筆紀錄的「從 Dropbox 選照片」，在跳出的 Dropbox 視窗勾選多張照片後按「選擇」，連結會自動加入（需先在 config.js 填好 DROPBOX_APP_KEY）。</p>
+    <p>也可以手動貼：1. 在 Dropbox 對<strong>單張照片</strong>按「分享」→「複製連結」（資料夾連結無法顯示）。</p>
     <p>2. 貼到該筆紀錄的「Dropbox 連結」框，一次可以貼多個，一行一個，按「加入連結」。系統會自動把網址結尾改成 raw=1 才能顯示。</p>
     <p>3. Dropbox 分享連結是「知道網址的人都看得到」，請只放沒有個資的活動照。拍到長輩的照片請用「上傳照片」。</p>
     <p>上傳照片會自動縮小（長邊 1280 像素、品質 80%，每張約 150～250KB）後存到 Supabase 私人空間，要登入才看得到。原始照片請另外保留在手機或 Dropbox。</p>
@@ -431,11 +432,17 @@
     lab.appendChild(fi);
     r1.appendChild(lab);
     const st = mk('span', 'up-state');
-    r1.appendChild(st);
+    if (!dropboxKey()) r1.appendChild(st);
     fi.addEventListener('change', () => { const files = Array.from(fi.files || []); fi.value = ''; if (files.length) uploadFiles(rec, files, st); });
     add.appendChild(r1);
 
-    const ta = mk('textarea'); ta.rows = 1; ta.placeholder = '貼上 Dropbox 分享連結（多個請一行一個）';
+    if (dropboxKey()) {
+      const cb = mk('button', 'btn primary', '從 Dropbox 選照片（可多選）'); cb.type = 'button';
+      cb.addEventListener('click', () => chooseDropbox(rec, st));
+      r1.appendChild(cb);
+      r1.appendChild(st);
+    }
+    const ta = mk('textarea'); ta.rows = 1; ta.placeholder = '或直接貼上 Dropbox 分享連結（多個請一行一個）';
     const r2 = mk('div', 'row');
     const ab = mk('button', 'btn', '加入 Dropbox 連結'); ab.type = 'button';
     const am = mk('span', 'msg');
@@ -536,14 +543,55 @@
     const good = [], bad = [];
     lines.forEach(s => { const r = toDropboxRaw(s); if (r.url) good.push(r.url); else bad.push(s.slice(0, 40) + '…：' + r.err); });
     if (!good.length) { am.className = 'msg err'; am.textContent = bad[0]; return; }
+    if (await insertDropbox(rec, good) && bad.length) alert('已加入 ' + good.length + ' 個連結；以下無法加入：\n' + bad.join('\n'));
+  }
+
+  async function insertDropbox(rec, urls) {
     let n = nextSort(rec);
-    const rows = good.map(u => ({ record_id: rec.id, source: 'dropbox', url: u, caption: '', sort: n++, print: true }));
+    const rows = urls.map(u => ({ record_id: rec.id, source: 'dropbox', url: u, caption: '', sort: n++, print: true }));
     try {
       const r = await saving(c.from(T_PH).insert(rows).select());
       rec.photos = rec.photos.concat(r.data || []);
       rerenderRec(rec);
-      if (bad.length) alert('已加入 ' + good.length + ' 個連結；以下無法加入：\n' + bad.join('\n'));
-    } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- Dropbox 選擇器（Chooser） ---------- */
+  function dropboxKey() { return (typeof DROPBOX_APP_KEY !== 'undefined' && String(DROPBOX_APP_KEY).trim()) || ''; }
+  let dbxLoading = null;
+  function loadDropins() {
+    if (window.Dropbox && window.Dropbox.choose) return Promise.resolve();
+    if (dbxLoading) return dbxLoading;
+    dbxLoading = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://www.dropbox.com/static/api/2/dropins.js';
+      s.id = 'dropboxjs';
+      s.setAttribute('data-app-key', dropboxKey());
+      s.onload = () => { try { window.Dropbox.appKey = dropboxKey(); } catch (e) {} res(); };
+      s.onerror = () => { dbxLoading = null; rej(new Error('Dropbox 選擇器載入失敗，請檢查網路')); };
+      document.head.appendChild(s);
+    });
+    return dbxLoading;
+  }
+  async function chooseDropbox(rec, st) {
+    try { await loadDropins(); } catch (e) { alert(e.message); return; }
+    window.Dropbox.choose({
+      linkType: 'preview',
+      multiselect: true,
+      extensions: ['images'],
+      success: files => {
+        const urls = [];
+        (files || []).forEach(f => { const r = toDropboxRaw(f.link); if (r.url) urls.push(r.url); });
+        if (!urls.length) return;
+        if (st) st.textContent = '加入 ' + urls.length + ' 張中…';
+        insertDropbox(rec, urls).then(ok => {
+          const nst = document.querySelector('[data-rec="' + rec.id + '"] .up-state');
+          if (nst) nst.textContent = ok ? '已從 Dropbox 加入 ' + urls.length + ' 張' : '';
+        });
+      },
+      cancel: () => {}
+    });
   }
 
   async function move(rec, i, dir) {
