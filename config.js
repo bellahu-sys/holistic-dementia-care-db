@@ -1,5 +1,8 @@
 // 全人關懷失智社區服務據點｜連線與登入設定（所有頁面共用，金鑰只在此檔修改）
 // 使用方式：頁面先載入本檔與 supabase-js，再呼叫 requireLogin()
+// Dropbox App key（活動照片頁「從 Dropbox 選照片」用）：把 App key 貼在下面引號中間，留空就不顯示按鈕
+const DROPBOX_APP_KEY = 'i3lz3xtssbyw2b9';
+
 const SUPABASE_URL = 'https://suhgbmgiliivzbqzoitx.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Ov_J6Kyd77FOIvE_yNTebg_ZFJXybcB';
 
