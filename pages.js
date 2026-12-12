@@ -14,16 +14,16 @@ window.LZ_REGISTRY = {
     zoom: 0.8
   },
 
-  /* ===== 一、各區塊的顏色 ===== */
+  /* ===== 一、各區塊的顏色（活力暖橘主題・高辨識鮮明分區色） ===== */
   colors: {
-    case:    { main: '#3f7d6e', dark: '#2f5f54', bg: '#eef5f2', border: '#d3e4dd', badgeBg: '#e3efea', badgeText: '#2f5f54', hotBg: '#f4f9f7', hotBorder: '#a9cbbf', tint: '#ffffff' },
-    service: { main: '#b7793a', dark: '#8a5a2a', bg: '#f8f1e7', border: '#ead9c2', badgeBg: '#f3e6d4', badgeText: '#8a5a2a', hotBg: '#fbf6ef', hotBorder: '#d9b88f', tint: '#ffffff' },
-    admin:   { main: '#6f7438', dark: '#53572a', bg: '#f3f4ea', border: '#dcdec8', badgeBg: '#e9ebd9', badgeText: '#53572a', hotBg: '#f8f9f1', hotBorder: '#b9bd8e', tint: '#ffffff' },
-    course:  { main: '#5b6aa8', dark: '#444f82', bg: '#eff0f7', border: '#d6d9ea', badgeBg: '#e4e6f2', badgeText: '#444f82', hotBg: '#f5f6fb', hotBorder: '#aab1d4', tint: '#ffffff' },
-    staff:   { main: '#4a86a8', dark: '#366581', bg: '#edf4f8', border: '#d1e2ec', badgeBg: '#e1edf4', badgeText: '#366581', hotBg: '#f4f8fb', hotBorder: '#a3c4d7', tint: '#ffffff' },
-    fund:    { main: '#a8556a', dark: '#824052', bg: '#f8eef1', border: '#ead4da', badgeBg: '#f2e2e7', badgeText: '#824052', hotBg: '#fbf5f7', hotBorder: '#d4a5b2', tint: '#ffffff' },
-    share:   { main: '#7d6a9e', dark: '#5f5079', bg: '#f2eff7', border: '#ddd6e9', badgeBg: '#e9e4f1', badgeText: '#5f5079', hotBg: '#f7f5fa', hotBorder: '#bcb0d2', tint: '#ffffff' },
-    system:  { main: '#6b7280', dark: '#4b5160', bg: '#f1f1f0', border: '#dedcd6', badgeBg: '#e8e7e3', badgeText: '#4b5160', hotBg: '#f6f6f4', hotBorder: '#b8b6ae', tint: '#ffffff' },
+    case:    { main: '#0d9488', dark: '#0f766e', bg: '#f0fdfa', border: '#99f6e4', badgeBg: '#ccfbf1', badgeText: '#115e59', hotBg: '#e6fffa', hotBorder: '#5eead4', tint: '#ffffff' },
+    service: { main: '#ea580c', dark: '#c2410c', bg: '#fff7ed', border: '#fed7aa', badgeBg: '#ffedd5', badgeText: '#9a3412', hotBg: '#ffedd5', hotBorder: '#fdba74', tint: '#ffffff' },
+    admin:   { main: '#ca8a04', dark: '#a16207', bg: '#fefce8', border: '#fde047', badgeBg: '#fef9c3', badgeText: '#854d0e', hotBg: '#fef9c3', hotBorder: '#facc15', tint: '#ffffff' },
+    course:  { main: '#2563eb', dark: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe', badgeBg: '#dbeafe', badgeText: '#1e40af', hotBg: '#dbeafe', hotBorder: '#93c5fd', tint: '#ffffff' },
+    staff:   { main: '#0284c7', dark: '#0369a1', bg: '#f0f9ff', border: '#bae6fd', badgeBg: '#e0f2fe', badgeText: '#075985', hotBg: '#e0f2fe', hotBorder: '#7dd3fc', tint: '#ffffff' },
+    fund:    { main: '#e11d48', dark: '#be123c', bg: '#fff1f2', border: '#fecdd3', badgeBg: '#ffe4e6', badgeText: '#9f1239', hotBg: '#ffe4e6', hotBorder: '#fda4af', tint: '#ffffff' },
+    share:   { main: '#7c3aed', dark: '#6d28d9', bg: '#f5f3ff', border: '#ddd6fe', badgeBg: '#ede9fe', badgeText: '#5b21b6', hotBg: '#ede9fe', hotBorder: '#c4b5fd', tint: '#ffffff' },
+    system:  { main: '#475569', dark: '#334155', bg: '#f8fafc', border: '#cbd5e1', badgeBg: '#e2e8f0', badgeText: '#334155', hotBg: '#f1f5f9', hotBorder: '#94a3b8', tint: '#ffffff' },
   },
 
   /* ===== 二、每一頁的名稱與說明 ===== */
@@ -73,7 +73,7 @@ window.LZ_REGISTRY = {
       tabs: [ { key: 'main', title: '', items: [] } ]
     },
     {
-      key: 'admin', title: '三、行政與記錄', short: '行政與記錄', tag: '橄欖綠專區',
+      key: 'admin', title: '三、行政與記錄', short: '行政與記錄', tag: '向日金黃專區',
       plan: '據點規則、行政事項與各類記錄。',
       tabs: [ { key: 'main', title: '', items: [
         'memo',
@@ -81,7 +81,7 @@ window.LZ_REGISTRY = {
       ] } ]
     },
     {
-      key: 'course', title: '四、課程與活動', short: '課程與活動', tag: '靛紫藍專區',
+      key: 'course', title: '四、課程與活動', short: '課程與活動', tag: '晴海藍專區',
       tabs: [ { key: 'main', title: '', items: [
         'goals',
         'lessonPlan',
@@ -101,7 +101,7 @@ window.LZ_REGISTRY = {
       tabs: [ { key: 'main', title: '', items: [] } ]
     },
     {
-      key: 'fund', title: '六、經費與核銷', short: '經費與核銷', tag: '玫瑰酒紅專區',
+      key: 'fund', title: '六、經費與核銷', short: '經費與核銷', tag: '珊瑚玫紅專區',
       tabs: [ { key: 'main', title: '', items: [
         'budget',
         'actual',
@@ -112,7 +112,7 @@ window.LZ_REGISTRY = {
       ] } ]
     },
     {
-      key: 'share', title: '七、分享連結', short: '分享連結', tag: '葡萄紫專區',
+      key: 'share', title: '七、分享連結', short: '分享連結', tag: '薰衣紫專區',
       plan: '唯讀分享連結的建立與管理。',
       tabs: [ { key: 'main', title: '', items: [
         'shares',

@@ -9,188 +9,209 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
-    --bg:#f6f5f1; --card:#fff; --line:#dedbd2; --ink:#2b2a27; --sub:#444;
-    --main:#3f6b5a; --main-soft:#e6efe9; --warn:#a4462f; --memo:#b58a1e; --memo-soft:#fbf5e3;
+    --bg:#faf7f2; --card:#fff; --line:#e7ddd0; --ink:#1c1917; --sub:#57534e;
+    --main:#ea580c; --main-dark:#c2410c; --main-soft:#fff7ed; --warn:#dc2626; --memo:#d97706; --memo-soft:#fffbeb;
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
-  header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-  header h1{font-size:19px;margin:0;font-weight:700}
+  header{background:#fff;border-bottom:2px solid #f0dcc4;padding:12px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 8px rgba(154,52,18,.05)}
+  header h1{font-size:20px;margin:0;font-weight:800;color:#9a3412}
   header .quick{flex:1;display:flex;gap:8px;min-width:280px}
-  header .quick input{flex:1}
-  input,select,textarea{font:inherit;font-size:15px;padding:7px 9px;border:1px solid #cfcabd;border-radius:6px;background:#fff;color:var(--ink);width:100%}
+  header .quick input{flex:1;border-color:#e7c8a8}
+  input,select,textarea{font:inherit;font-size:15px;padding:8px 10px;border:1.5px solid #d6cbbd;border-radius:8px;background:#fff;color:var(--ink);width:100%;transition:border-color .15s,box-shadow .15s}
   textarea{resize:vertical;min-height:70px;line-height:1.6}
-  button{font:inherit;font-size:15px;padding:7px 14px;border-radius:6px;border:1px solid var(--main);background:var(--main);color:#fff;cursor:pointer;white-space:nowrap;font-weight:700}
-  button.ghost{background:#fff;color:var(--main)}
-  button.danger{background:#fff;color:var(--warn);border-color:var(--warn)}
-  button.small{padding:3px 10px;font-size:14px}
-  button:disabled{opacity:.5;cursor:default}
+  button{font:inherit;font-size:15px;padding:7px 14px;border-radius:8px;border:1.5px solid var(--main);background:var(--main);color:#fff;cursor:pointer;white-space:nowrap;font-weight:700;transition:background .14s,color .14s,border-color .14s,transform .12s,box-shadow .14s}
+  button:hover:not(:disabled){background:var(--main-dark);border-color:var(--main-dark)}
+  button.ghost{background:#fff;color:var(--main-dark);border-color:#fdba74}
+  button.ghost:hover:not(:disabled){background:var(--main-soft);border-color:var(--main);color:#9a3412}
+  button.danger{background:#fff;color:var(--warn);border-color:#fca5a5}
+  button.danger:hover:not(:disabled){background:#fef2f2;border-color:var(--warn);color:#b91c1c}
+  button.small{padding:4px 11px;font-size:14px}
+  button:disabled{opacity:.45;cursor:default}
 
   /* ---------- 備忘區（單張備忘，預設收合） ---------- */
-  .memo{max-width:1320px;width:calc(100% - 40px);margin:14px auto 0;background:var(--card);border:1px solid #e3d6ad;border-radius:8px;box-shadow:inset 4px 0 0 var(--memo)}
+  .memo{max-width:1320px;width:calc(100% - 40px);margin:14px auto 0;background:#fffdf7;border:1.5px solid #fcd34d;border-radius:10px;box-shadow:inset 5px 0 0 #f59e0b,0 2px 6px rgba(180,83,9,.06)}
   .memo-head{display:flex;gap:10px;align-items:center;padding:9px 14px 9px 18px;cursor:pointer}
-  .memo-head b{font-size:17px;color:#6b5210;white-space:nowrap}
-  .memo-head .pv{flex:1;min-width:0;font-size:15px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .memo-head .st{font-size:14px;color:#6b5210;white-space:nowrap}
-  .memo-body{border-top:1px solid #efe5c6;padding:10px 14px 12px 18px}
+  .memo-head b{font-size:16px;color:#92400e;white-space:nowrap}
+  .memo-head .pv{flex:1;min-width:0;font-size:15px;color:#57534e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .memo-head .st{font-size:14px;color:#b45309;white-space:nowrap;font-weight:700}
+  .memo-body{border-top:1px solid #fde68a;padding:10px 14px 12px 18px}
   .memo-body.hide{display:none}
-  .memo-body textarea{min-height:120px;max-height:55vh;overflow:auto;resize:vertical;background:var(--memo-soft);border-color:#eadcae;line-height:1.8;font-size:16px}
+  .memo-body textarea{min-height:120px;max-height:55vh;overflow:auto;resize:vertical;background:#fff;border-color:#fcd34d;line-height:1.8;font-size:16px}
   .wrap{max-width:1360px;margin:0 auto;padding:14px 20px 44px}
-  .panel{background:var(--card);border:1px solid var(--line);border-radius:8px}
-  header button.active-nav{background:var(--main);color:#fff}
+  .panel{background:var(--card);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 3px 14px rgba(124,45,18,.05)}
+  header button.active-nav{background:var(--main);color:#fff;border-color:var(--main);box-shadow:0 2px 8px rgba(234,88,12,.25)}
 
-  /* ---------- 分類目錄主畫面 ---------- */
+  /* ---------- 分類目錄主畫面（高對比主分類分色系統） ---------- */
   .dir-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
-  .dir-head h2{margin:0;font-size:21px;color:#1f3d33}
-  .dir-meta{font-size:15px;color:#444;background:#eef3f0;padding:3px 12px;border-radius:999px;font-weight:600}
+  .dir-head h2{margin:0;font-size:22px;font-weight:800;color:#9a3412}
+  .dir-meta{font-size:14px;color:#9a3412;background:#ffedd5;border:1px solid #fdba74;padding:4px 13px;border-radius:999px;font-weight:700}
   .dir-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-  .dir-filters{display:grid;grid-template-columns:minmax(220px,1.5fr) 150px minmax(200px,1fr) 155px auto;gap:8px;align-items:center;padding:12px;background:#faf9f5;border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
+  .dir-filters{display:grid;grid-template-columns:minmax(220px,1.5fr) 150px minmax(200px,1fr) 165px auto;gap:8px;align-items:center;padding:12px;background:#fff9f2;border:1.5px solid #f3dcc4;border-radius:10px;margin-bottom:14px}
   .dir-search-wrap{position:relative}
-  .dir-search-wrap input{padding-right:32px}
-  .dir-search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:#666;padding:2px 6px;font-size:15px;font-weight:700;cursor:pointer}
-  .dir-search-clear:hover{color:#111}
-  .dir-jump{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 12px;background:#f3f7f4;border:1px solid #d2e0d8;border-radius:8px;margin-bottom:16px}
-  .dir-jump-lbl{font-size:14px;font-weight:700;color:#24443a;margin-right:4px;white-space:nowrap}
-  .jump-pill{font-size:14px;padding:4px 11px;border-radius:999px;border:1px solid #b9cbc2;background:#fff;color:#1f3d33;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-  .jump-pill:hover{background:var(--main);color:#fff;border-color:var(--main)}
-  .jump-pill:hover .jn{color:#e6efe9}
-  .jump-pill .jn{font-size:13px;color:#555;font-weight:600}
-  .dir-tree{display:grid;gap:16px}
-  .dir-course{border:1px solid #c9d6cf;border-radius:10px;overflow:hidden;background:#fff;scroll-margin-top:calc(var(--lz-nav-h,90px) + 16px)}
-  .dir-chead{padding:11px 14px;background:#e3ebe6;color:#1f3d33;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;flex-wrap:wrap}
-  .dir-chead:hover{background:#d7e3dc}
-  .dir-chead-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-  .dir-chead h3{margin:0;font-size:18px;font-weight:700;color:#1f3d33}
-  .dir-chead .arrow,.dir-shead .arrow{display:inline-block;width:1.1em;font-weight:700}
-  .dir-chead .cslot{font-size:13px;padding:1px 9px;border-radius:999px;background:#fff;color:#24443a;border:1px solid #b9cbc2;font-weight:700}
-  .dir-chead .cmeta{font-size:14px;color:#355247;font-weight:600}
-  .dir-cbody{padding:12px 14px 14px;display:grid;gap:12px;background:#fcfcfa}
-  .dir-sub{border:1px solid #e3dfd5;border-radius:8px;background:#fff;overflow:hidden;scroll-margin-top:calc(var(--lz-nav-h,90px) + 16px)}
-  .dir-shead{padding:8px 12px;background:#f6f4ee;border-left:4px solid var(--main);display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;flex-wrap:wrap}
-  .dir-shead:hover{background:#eeeae0}
-  .dir-shead-l{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
-  .dir-shead .sname{font-size:16px;font-weight:700;color:#24443a}
-  .dir-shead .sn{font-size:14px;color:#555;font-weight:600}
-  .gops{display:flex;gap:5px;align-items:center;flex:none;flex-wrap:wrap}
-  .mini{padding:2px 9px;font-size:13px;background:#fff;color:var(--main);border-color:#b9cbc2;font-weight:700}
-  .mini:hover{background:var(--main-soft)}
-  .mini.add-in-cat{border-style:dashed;color:#24443a}
-  .dir-links{padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}
-  .dir-empty-sub{padding:10px 14px;font-size:14px;color:#555}
-  .dir-item{display:flex;align-items:center;gap:4px;border:1px solid #e2dfd6;border-radius:7px;background:#fff;transition:background .12s,border-color .12s}
-  .dir-item:hover{background:#f5faf7;border-color:#9fb8ac}
-  .dir-item.recent{background:var(--main-soft);border-color:var(--main);box-shadow:inset 3px 0 0 var(--main)}
-  .dir-link{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:8px 10px;text-decoration:none;color:var(--ink)}
-  .dir-title-row{display:flex;align-items:center;gap:6px;min-width:0}
-  .dir-title{font-weight:700;color:#1b4d3e;font-size:15px;line-height:1.4;word-break:break-word}
-  .dir-link:hover .dir-title{text-decoration:underline}
-  .dir-subinfo{font-size:13px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .copy-link{flex:none;margin-right:6px;padding:4px 7px;font-size:14px;border:1px solid transparent;background:transparent;color:#5a6b63;border-radius:6px;cursor:pointer}
-  .copy-link:hover{background:#e6efe9;border-color:#b9cbc2;color:#1f3d33}
-  .crumb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:#555;margin:-6px 0 14px;padding:6px 10px;background:#f7f6f1;border-radius:6px}
-  .crumb a{color:var(--main);font-weight:700;text-decoration:none;cursor:pointer}
-  .crumb a:hover{text-decoration:underline}
-  .to-top{position:fixed;right:22px;bottom:68px;z-index:850;padding:8px 14px;border-radius:999px;background:var(--main);color:#fff;border:1px solid #2b4d40;box-shadow:0 3px 10px rgba(0,0,0,.18);font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
-  .to-top.show{opacity:.95;pointer-events:auto}
+  .dir-search-wrap input{padding-right:34px}
+  .dir-search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:#78716c;padding:2px 6px;font-size:15px;font-weight:700;cursor:pointer}
+  .dir-search-clear:hover{color:#1c1917;background:transparent}
+  .dir-jump{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:12px 14px;background:#fff;border:1.5px solid #e7ddd0;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 6px rgba(28,25,23,.04)}
+  .dir-jump-lbl{font-size:14px;font-weight:800;color:#44403c;margin-right:4px;white-space:nowrap}
+  .jump-pill{font-size:14px;padding:5px 12px;border-radius:999px;border:1.5px solid var(--cb,#cbd5e1);background:var(--cs,#f8fafc);color:var(--cd,#1e293b);font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,background .12s,color .12s,box-shadow .12s}
+  .jump-pill .jdot{width:9px;height:9px;border-radius:50%;background:var(--cm,#ea580c);flex:none}
+  .jump-pill .jn{font-size:12px;padding:0 6px;border-radius:999px;background:#fff;color:var(--cd,#334155);font-weight:800;border:1px solid var(--cb,#cbd5e1)}
+  .jump-pill:hover{background:var(--cm,#ea580c);color:#fff;border-color:var(--cm,#ea580c);transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+  .jump-pill:hover .jdot{background:#fff}
+  .jump-pill:hover .jn{background:rgba(255,255,255,.24);color:#fff;border-color:transparent}
 
-  .badge{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid #bbb;color:#444;flex:none;font-weight:700}
-  .badge.s-靈感{border-color:#c9a227;color:#7a5f08;background:#fffdf2}
-  .badge.s-草稿{border-color:#7a8fb0;color:#3f5680;background:#f5f8fc}
-  .badge.s-定稿{border-color:var(--main);color:var(--main);background:#f2f8f5}
-  .badge.s-已執行{background:var(--main);color:#fff;border-color:var(--main)}
-  .badge.s-參考資料{border-color:#8a6d9e;color:#5f4a70;background:#f9f6fb}
-  .editor{padding:18px 20px}
-  .editor h2{margin:0 0 14px;font-size:18px}
+  .dir-tree{display:grid;gap:20px}
+  .dir-course{border:2px solid var(--cb,#cbd5e1);border-radius:14px;overflow:hidden;background:var(--ct,#fff);box-shadow:0 4px 14px rgba(28,25,23,.06);scroll-margin-top:calc(var(--lz-nav-h,90px) + 16px)}
+  .dir-chead{padding:12px 16px;background:var(--cm,#ea580c);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;flex-wrap:wrap;transition:filter .15s}
+  .dir-chead:hover{filter:brightness(1.06)}
+  .dir-chead-l{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+  .dir-chead h3{margin:0;font-size:19px;font-weight:800;color:#fff;letter-spacing:.02em}
+  .dir-chead .arrow,.dir-shead .arrow{display:inline-block;width:1.1em;font-weight:800}
+  .dir-chead .cslot{font-size:13px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.45);font-weight:800}
+  .dir-chead .cmeta{font-size:14px;color:rgba(255,255,255,.92);font-weight:700}
+  .dir-chead .mini{background:rgba(255,255,255,.94);color:var(--cd,#1c1917);border-color:transparent}
+  .dir-chead .mini:hover{background:#fff;color:var(--cm,#ea580c);transform:translateY(-1px)}
+
+  .dir-cbody{padding:14px 16px 16px;display:grid;gap:14px;background:var(--ct,#fff)}
+  .dir-sub{border:1.5px solid var(--cb,#e2e8f0);border-radius:10px;background:#fff;overflow:hidden;scroll-margin-top:calc(var(--lz-nav-h,90px) + 16px)}
+  .dir-shead{padding:9px 13px;background:var(--cs,#f8fafc);border-left:5px solid var(--cm,#ea580c);display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;flex-wrap:wrap;transition:filter .12s}
+  .dir-shead:hover{filter:brightness(.97)}
+  .dir-shead-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .dir-shead .arrow{color:var(--cm,#ea580c)}
+  .dir-shead .sname{font-size:16px;font-weight:800;color:var(--cd,#1e293b)}
+  .dir-shead .sn{font-size:13px;padding:1px 9px;border-radius:999px;background:#fff;color:var(--cd,#334155);border:1px solid var(--cb,#cbd5e1);font-weight:800}
+  .gops{display:flex;gap:6px;align-items:center;flex:none;flex-wrap:wrap}
+  .mini{padding:3px 10px;font-size:13px;background:#fff;color:var(--cd,#334155);border:1.5px solid var(--cb,#cbd5e1);border-radius:7px;font-weight:800}
+  .mini:hover{background:var(--cm,#ea580c);color:#fff;border-color:var(--cm,#ea580c)}
+  .mini.add-in-cat{border-color:var(--cm,#ea580c);color:var(--cd,#1e293b);background:#fff}
+  .mini.add-in-cat:hover{background:var(--cm,#ea580c);color:#fff}
+
+  .dir-links{padding:11px 13px 13px;display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:9px;background:#fff}
+  .dir-empty-sub{padding:12px 14px;font-size:14px;color:#57534e;background:#fff}
+  .dir-item{display:flex;align-items:center;gap:4px;border:1.5px solid #e7e5e4;border-left:4px solid var(--cm,#ea580c);border-radius:9px;background:#fff;box-shadow:0 1px 3px rgba(28,25,23,.04);transition:transform .12s,background .12s,border-color .12s,box-shadow .12s}
+  .dir-item:hover{background:var(--ct,#fffaf5);border-color:var(--cm,#ea580c);transform:translateY(-1px);box-shadow:0 4px 10px rgba(28,25,23,.08)}
+  .dir-item.recent{background:var(--cs,#ffedd5);border-color:var(--cm,#ea580c);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .dir-link{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:9px 10px;text-decoration:none;color:var(--ink)}
+  .dir-title-row{display:flex;align-items:center;gap:7px;min-width:0}
+  .dir-title{font-weight:800;color:#1c1917;font-size:15px;line-height:1.4;word-break:break-word}
+  .dir-link:hover .dir-title{color:var(--cd,#c2410c);text-decoration:underline}
+  .dir-subinfo{font-size:13px;color:#57534e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .copy-link{flex:none;margin-right:6px;padding:5px 7px;font-size:14px;border:1px solid transparent;background:transparent;color:#78716c;border-radius:7px;cursor:pointer}
+  .copy-link:hover{background:var(--cs,#ffedd5);border-color:var(--cb,#fdba74);color:var(--cd,#9a3412)}
+
+  .crumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:14px;color:var(--cd,#7c2d12);margin:-6px 0 14px;padding:8px 13px;background:var(--cs,#fff7ed);border:1.5px solid var(--cb,#fed7aa);border-radius:9px;font-weight:700}
+  .crumb .cdot{width:9px;height:9px;border-radius:50%;background:var(--cm,#ea580c);flex:none}
+  .crumb a{color:var(--cd,#9a3412);font-weight:800;text-decoration:none;cursor:pointer}
+  .crumb a:hover{text-decoration:underline}
+  .to-top{position:fixed;right:22px;bottom:68px;z-index:850;padding:9px 16px;border-radius:999px;background:var(--main);color:#fff;border:2px solid #fff;box-shadow:0 4px 14px rgba(194,65,12,.35);font-size:14px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s,transform .15s}
+  .to-top:hover{transform:translateY(-2px)}
+  .to-top.show{opacity:.96;pointer-events:auto}
+
+  /* 高對比狀態標籤 */
+  .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1.5px solid #cbd5e1;color:#334155;flex:none;font-weight:800}
+  .badge.s-靈感{border-color:#f59e0b;color:#92400e;background:#fef3c7}
+  .badge.s-草稿{border-color:#60a5fa;color:#1e40af;background:#dbeafe}
+  .badge.s-定稿{border-color:#22c55e;color:#166534;background:#dcfce7}
+  .badge.s-已執行{background:#15803d;color:#fff;border-color:#15803d}
+  .badge.s-參考資料{border-color:#a855f7;color:#6b21a8;background:#f3e8ff}
+
+  .editor{padding:20px 22px}
+  .editor h2{margin:0 0 14px;font-size:19px}
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .f{display:flex;flex-direction:column;gap:4px}
   .f label{font-size:15px;color:var(--ink);font-weight:700}
   .span2{grid-column:span 2}.span4{grid-column:span 4}
   .actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
   .actions .right{margin-left:auto;display:flex;gap:8px}
-  .records{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
-  .records h3{font-size:17px;margin:0 0 10px}
+  .records{margin-top:22px;border-top:1.5px solid var(--line);padding-top:16px}
+  .records h3{font-size:17px;margin:0 0 10px;color:#9a3412}
   table{width:100%;border-collapse:collapse;font-size:15px}
-  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-  th{background:#f1efe9;font-weight:700}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#fff7ed;font-weight:800;color:#9a3412}
   .rec-form{display:grid;grid-template-columns:150px 90px 1fr;gap:8px;margin-top:10px}
   .rec-form .full{grid-column:span 3}
-  .empty{padding:40px;text-align:center;color:#444}
-  .msg{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900}
-  .msg.show{opacity:.94}
+  .empty{padding:44px 20px;text-align:center;color:#57534e;font-weight:600}
+  .msg{position:fixed;right:20px;bottom:20px;background:#1c1917;color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+  .msg.show{opacity:.96}
   #printArea{display:none}
 
   /* ---------- 模式切換列 ---------- */
-  .modebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-  .seg{display:inline-flex;border:1px solid var(--main);border-radius:8px;overflow:hidden}
-  .seg button{border:none;border-radius:0;background:#fff;color:var(--main);font-weight:700;padding:7px 16px}
+  .modebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding-bottom:12px;border-bottom:1.5px solid var(--line)}
+  .seg{display:inline-flex;border:1.5px solid var(--main);border-radius:9px;overflow:hidden}
+  .seg button{border:none;border-radius:0;background:#fff;color:var(--main-dark);font-weight:800;padding:7px 16px}
+  .seg button:hover{background:var(--main-soft);color:#9a3412}
   .seg button.on{background:var(--main);color:#fff}
   .modebar .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-  .rvstate{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2ee;color:#2f5f54}
+  .rvstate{font-size:14px;font-weight:800;padding:4px 12px;border-radius:999px;background:#dcfce7;color:#166534}
   .rvstate:empty{display:none}
-  .rvstate.busy{background:#fff4dd;color:#8a5a00}
-  .rvstate.err{background:#fde8e4;color:var(--warn)}
+  .rvstate.busy{background:#fef3c7;color:#92400e}
+  .rvstate.err{background:#fee2e2;color:#b91c1c}
 
   /* ---------- 檢閱模式：文件式表格 ---------- */
-  .sheet{max-width:960px;margin:0 auto;background:#fff;border:1px solid #d8d3c6;border-radius:10px;padding:28px 34px 32px;box-shadow:0 2px 10px rgba(60,50,30,.06)}
-  .sheet .doc-title{font-size:24px;font-weight:700;text-align:center;margin:0 0 6px;padding:6px 10px;border-radius:6px;outline:none;white-space:pre-wrap}
-  .sheet .meta{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;align-items:center;padding-bottom:14px;margin-bottom:18px;border-bottom:3px double var(--main);font-size:15px}
+  .sheet{max-width:960px;margin:0 auto;background:#fff;border:1.5px solid var(--cb,#e7ddd0);border-top:5px solid var(--cm,#ea580c);border-radius:12px;padding:28px 34px 32px;box-shadow:0 4px 16px rgba(28,25,23,.06)}
+  .sheet .doc-title{font-size:24px;font-weight:800;text-align:center;margin:0 0 8px;padding:6px 10px;border-radius:6px;outline:none;white-space:pre-wrap;color:#1c1917}
+  .sheet .meta{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;align-items:center;padding-bottom:14px;margin-bottom:18px;border-bottom:3px double var(--cm,#ea580c);font-size:15px}
   .sheet .meta label{font-weight:700;color:#333;display:flex;gap:6px;align-items:center}
   .sheet .meta select{width:auto;padding:4px 8px}
-  .sheet .meta .upd{color:#444}
+  .sheet .meta .upd{color:#57534e;font-weight:600}
   table.rv{width:100%;border-collapse:collapse;font-size:16px;table-layout:fixed}
-  table.rv th{width:128px;background:var(--main-soft);color:#24443a;font-weight:700;text-align:left;vertical-align:top;padding:9px 12px;border:1px solid #c9d6cf;font-size:15px}
-  table.rv td{padding:0;border:1px solid #c9d6cf;vertical-align:top}
+  table.rv th{width:128px;background:var(--cs,#fff7ed);color:var(--cd,#9a3412);font-weight:800;text-align:left;vertical-align:top;padding:9px 12px;border:1px solid var(--cb,#e7ddd0);font-size:15px}
+  table.rv td{padding:0;border:1px solid var(--cb,#e7ddd0);vertical-align:top}
   .cell{min-height:1.75em;padding:9px 12px;white-space:pre-wrap;word-break:break-word;line-height:1.8;outline:none;cursor:text}
-  .cell:hover{background:#fbfaf5}
-  .cell:focus,.doc-title:focus{background:#fffbe8;box-shadow:inset 0 0 0 2px #e0b84f}
+  .cell:hover{background:#fffcf8}
+  .cell:focus,.doc-title:focus{background:#fefce8;box-shadow:inset 0 0 0 2px #f59e0b}
   .cell:empty::before,.doc-title:empty::before{content:attr(data-ph);color:#8a877f}
   .cell.tall{min-height:7em}
-  .sheet h3{font-size:17px;margin:24px 0 8px;padding-left:8px;border-left:5px solid var(--main)}
-  .rv-tip{font-size:14px;color:#444;text-align:center;margin:12px 0 0}
+  .sheet h3{font-size:17px;margin:24px 0 8px;padding-left:10px;border-left:5px solid var(--cm,#ea580c);color:var(--cd,#9a3412)}
+  .rv-tip{font-size:14px;color:#57534e;text-align:center;margin:12px 0 0}
 
-
-  /* ---------- 整體構思 ---------- */
+  /* ---------- 整體構思（同步套用主分類色系） ---------- */
   .btool{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-  .btool h2{margin:0;font-size:20px}
-  .btool .bsum{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:#333}
+  .btool h2{margin:0;font-size:21px;font-weight:800;color:#9a3412}
+  .btool .bsum{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:#333;font-weight:600}
   .btool .lg{display:inline-flex;align-items:center;gap:4px}
   .btool .lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
   .btool .right{margin-left:auto;display:flex;gap:8px}
   .btool .right select,.btool .right input{width:auto}
-  .btip{font-size:15px;margin:8px 0 14px;color:#333}
-  .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
-  .bcard{border:1px solid #c9d6cf;border-radius:10px;background:#fbfcfb;padding:10px 10px 12px}
-  .bhead{display:flex;align-items:center;gap:8px;padding:2px 4px 6px}
-  .bhead b{font-size:17px;color:#1f3d33}
-  .bslot{font-size:13px;padding:0 8px;border-radius:999px;background:#e3ebe6;color:#24443a;font-weight:700}
-  .bn{margin-left:auto;font-size:14px;color:#444;font-weight:600}
-  .sbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:0 4px 8px;background:#eee}
-  .btype{border-top:1px dashed #d7ddd9;padding:8px 4px 6px;border-radius:6px}
-  .btype.over{background:#fff7d6;outline:2px dashed #e0b84f}
+  .btip{font-size:15px;margin:8px 0 14px;color:#57534e}
+  .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+  .bcard{border:2px solid var(--cb,#cbd5e1);border-radius:12px;background:var(--ct,#fff);overflow:hidden;box-shadow:0 3px 10px rgba(28,25,23,.05)}
+  .bhead{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--cm,#ea580c);color:#fff}
+  .bhead b{font-size:17px;color:#fff}
+  .bslot{font-size:12px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.24);color:#fff;font-weight:800}
+  .bn{margin-left:auto;font-size:13px;color:rgba(255,255,255,.95);font-weight:700}
+  .bcard-body{padding:8px 10px 12px}
+  .sbar{display:flex;height:7px;border-radius:4px;overflow:hidden;margin:2px 2px 10px;background:#e7e5e4}
+  .btype{border-top:1.5px dashed var(--cb,#d6d3d1);padding:8px 4px 6px;border-radius:6px}
+  .btype:first-of-type{border-top:none}
+  .btype.over{background:#fef3c7;outline:2px dashed #f59e0b}
   .btname{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-  .btname .tn{font-weight:700;font-size:15px;color:#24443a;padding:1px 4px;border-radius:4px;outline:none;cursor:text}
-  .btname .tn:hover{background:#eef3f0}
-  .btname .tn:focus{background:#fffbe8;box-shadow:0 0 0 2px #e0b84f}
-  .chips{display:flex;flex-wrap:wrap;gap:5px}
-  .chip{font-size:14px;line-height:1.4;background:#fff;border:1px solid #d4d0c4;border-left:4px solid #999;border-radius:5px;padding:2px 7px;cursor:pointer;user-select:none}
-  .chip:hover{background:#f1f6f3;border-color:#9fb8ac}
+  .btname .tn{font-weight:800;font-size:15px;color:var(--cd,#1e293b);padding:2px 6px;border-radius:5px;outline:none;cursor:text;background:var(--cs,#f8fafc)}
+  .btname .tn:hover{filter:brightness(.95)}
+  .btname .tn:focus{background:#fefce8;box-shadow:0 0 0 2px #f59e0b}
+  .btname .bn{color:var(--cd,#57534e)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:14px;line-height:1.4;background:#fff;border:1.5px solid #e7e5e4;border-left:4px solid #999;border-radius:6px;padding:3px 8px;cursor:pointer;user-select:none;font-weight:600;color:#1c1917}
+  .chip:hover{background:var(--cs,#fff7ed);border-color:var(--cm,#ea580c)}
   .chip.dragging{opacity:.45}
-  .chips .none{font-size:14px;color:#555}
-  .bidea,.bnewtype{margin-top:6px;font-size:14px;padding:4px 8px;border-style:dashed;background:transparent}
-  .bnewtype{margin:10px 4px 0;width:calc(100% - 8px)}
+  .chips .none{font-size:14px;color:#57534e}
+  .bidea,.bnewtype{margin-top:7px;font-size:14px;padding:5px 9px;border-style:dashed;background:#fff}
+  .bnewtype{margin:10px 2px 0;width:calc(100% - 4px)}
+
   /* ---------- 類別管理 ---------- */
   .catmgr-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-  .catmgr-head h2{margin:0;font-size:20px}
+  .catmgr-head h2{margin:0;font-size:21px;font-weight:800;color:#9a3412}
   .catmgr table td{vertical-align:middle}
-  .catmgr td.n{width:80px;text-align:center}
+  .catmgr td.n{width:80px;text-align:center;font-weight:700}
   .catmgr td.opscell{width:380px}
   .catmgr .ops{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .catmgr .ops select{width:auto;max-width:150px;padding:3px 6px}
   .catmgr .addrow{display:flex;gap:8px;margin:10px 0 22px;max-width:640px}
   .catmgr .addrow select{width:auto}
-  .catmgr h3{font-size:17px;margin:18px 0 8px;padding-left:8px;border-left:5px solid var(--main)}
-  .catmgr .tip{margin:0 0 10px;font-size:15px}
-  .catmgr tr.ghead td{background:#e3ebe6;font-weight:700;color:#1f3d33}
+  .catmgr h3{font-size:17px;margin:18px 0 8px;padding-left:10px;border-left:5px solid var(--main);color:#9a3412}
+  .catmgr .tip{margin:0 0 10px;font-size:15px;color:#44403c}
+  .catmgr tr.ghead td{background:var(--cs,#ffedd5);font-weight:800;color:var(--cd,#9a3412);border-left:5px solid var(--cm,#ea580c)}
   .catmgr td select{padding:4px 6px}
 
   @media (max-width:960px){
@@ -308,9 +329,53 @@ async function connect(){
   loadMemo();
 }
 
-/* ================= 兩層分類：課表課程 → 活動類型 ================= */
+/* ================= 兩層分類：課表課程 → 活動類型（含主分類專屬配色） ================= */
 const SLOTS = ['上午','下午','固定','其他'];
 const NOCOURSE = '未歸類';
+const COURSE_PALETTE = [
+  { main:'#d97706', dark:'#92400e', soft:'#fef3c7', tint:'#fffdf5', border:'#fcd34d' }, // 琥珀暖金（懷舊）
+  { main:'#0d9488', dark:'#115e59', soft:'#ccfbf1', tint:'#f4fffd', border:'#5eead4' }, // 亮彩湖青（手腦）
+  { main:'#2563eb', dark:'#1e40af', soft:'#dbeafe', tint:'#f5f9ff', border:'#93c5fd' }, // 晴空寶藍（生活功能）
+  { main:'#7c3aed', dark:'#5b21b6', soft:'#ede9fe', tint:'#faf8ff', border:'#c4b5fd' }, // 紫羅蘭紫（音樂律動）
+  { main:'#ea580c', dark:'#9a3412', soft:'#ffedd5', tint:'#fffaf5', border:'#fdba74' }, // 活力珊瑚橘（感官自理）
+  { main:'#db2777', dark:'#9d174d', soft:'#fce7f3', tint:'#fff7fb', border:'#f9a8d4' }, // 莓果桃紅（手作藝術）
+  { main:'#16a34a', dark:'#166534', soft:'#dcfce7', tint:'#f4fdf7', border:'#86efac' }, // 鮮翠森林綠（園藝美食）
+  { main:'#dc2626', dark:'#991b1b', soft:'#fee2e2', tint:'#fff7f7', border:'#fca5a5' }, // 動感朱紅（體適能平衡）
+  { main:'#4f46e5', dark:'#3730a3', soft:'#e0e7ff', tint:'#f7f8ff', border:'#a5b4fc' }, // 靛海深藍（桌遊互動）
+  { main:'#0284c7', dark:'#075985', soft:'#e0f2fe', tint:'#f4fbff', border:'#7dd3fc' }, // 溫柔天青（回顧舒緩）
+  { main:'#65a30d', dark:'#3f6212', soft:'#ecfccb', tint:'#fafff2', border:'#bef264' }, // 朝氣萊姆綠（每日固定操）
+  { main:'#a16207', dark:'#713f12', soft:'#fef9c3', tint:'#fffef5', border:'#fde047' }  // 暖棕可可（課表外）
+];
+const UNCAT_THEME = { main:'#64748b', dark:'#334155', soft:'#f1f5f9', tint:'#f8fafc', border:'#cbd5e1' };
+const COURSE_RULES = [
+  [/懷舊|現實導向/, 0],
+  [/手腦|協調/, 1],
+  [/生活功能/, 2],
+  [/音樂|律動/, 3],
+  [/生活自理|感官/, 4],
+  [/手作|藝術/, 5],
+  [/園藝|自然|美食/, 6],
+  [/體適能|平衡|運動/, 7],
+  [/桌遊|團體互動/, 8],
+  [/回顧|分享|舒緩/, 9],
+  [/固定操/, 10],
+  [/課表外/, 11]
+];
+function courseTheme(name){
+  const n = String(name || '');
+  if (!n || n === NOCOURSE) return UNCAT_THEME;
+  for (const [re, idx] of COURSE_RULES) if (re.test(n)) return COURSE_PALETTE[idx];
+  const ci = courses.findIndex(k => k.name === n);
+  if (ci >= 0) return COURSE_PALETTE[ci % COURSE_PALETTE.length];
+  let h = 0;
+  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+  return COURSE_PALETTE[h % COURSE_PALETTE.length];
+}
+function courseStyle(name){
+  const c = courseTheme(name);
+  return `--cm:${c.main};--cd:${c.dark};--cs:${c.soft};--ct:${c.tint};--cb:${c.border}`;
+}
+
 async function loadCats(){
   const [c1, c2] = await Promise.all([
     sb.from('lesson_courses').select('*').order('sort_order').order('id'),
@@ -388,7 +453,7 @@ async function openCatManager(){
   const typeRows = courseNames().map(k => {
     const list = cats.filter(c => courseOf(c.name) === k);
     if (!list.length) return '';
-    return `<tr class="ghead"><td colspan="4">${esc(k)}</td></tr>` + list.map((c, i) => `<tr data-id="${c.id}">
+    return `<tr class="ghead" style="${courseStyle(k)}"><td colspan="4">${esc(k)}</td></tr>` + list.map((c, i) => `<tr data-id="${c.id}">
       <td><input class="cname" value="${esc(c.name)}" data-old="${esc(c.name)}"></td>
       <td><select class="ccourse">${courses.map(o => `<option ${o.name === c.course ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}${courseOf(c.name) === NOCOURSE ? `<option selected value="">（未歸類）</option>` : ''}</select></td>
       <td class="n">${nPlans(c.name)} 筆</td>
@@ -922,7 +987,7 @@ function renderDirectoryBody(){
     jumpBox.className = 'dir-jump';
     jumpBox.innerHTML = `<span class="dir-jump-lbl">快速跳轉：</span>` + tree.map((g, idx) => {
       const n = g.types.reduce((s, x) => s + x.items.length, 0);
-      return `<button type="button" class="jump-pill" data-idx="${idx}" data-course="${esc(g.course)}">${esc(g.course)} <span class="jn">${n}</span></button>`;
+      return `<button type="button" class="jump-pill" style="${courseStyle(g.course)}" data-idx="${idx}" data-course="${esc(g.course)}"><span class="jdot"></span>${esc(g.course)} <span class="jn">${n}</span></button>`;
     }).join('');
     jumpBox.querySelectorAll('.jump-pill').forEach(btn => {
       btn.onclick = () => {
@@ -970,7 +1035,7 @@ function renderDirectoryBody(){
       </div>`;
     }).join('') : `<div class="dir-empty-sub">此主分類尚未建立子分類，可到上方「管理分類」新增。</div>`;
 
-    return `<section class="dir-course" id="dir-course-${idx}" data-course-name="${esc(g.course)}">
+    return `<section class="dir-course" id="dir-course-${idx}" style="${courseStyle(g.course)}" data-course-name="${esc(g.course)}">
       <div class="dir-chead" data-key="c:${esc(g.course)}">
         <span class="dir-chead-l">
           <span class="arrow">${openC ? '▾' : '▸'}</span>
@@ -1015,8 +1080,9 @@ function printDirectory(){
   let no = 0;
   const rowsHtml = tree.map(g => {
     const n = g.types.reduce((s, x) => s + x.items.length, 0);
-    return `<tr><td colspan="5" style="background:#d7e3dc;border:1px solid #8fa89c;padding:6pt 8pt;font-weight:bold;font-size:12.5pt;color:#1f3d33">${esc(g.course)}（共 ${n} 份）</td></tr>`
-      + g.types.map(x => `<tr><td colspan="5" style="background:#f6f4ee;border:1px solid #8fa89c;padding:4pt 8pt;font-weight:bold;color:#24443a">　▸ ${esc(x.t)}（${x.items.length} 份）</td></tr>`
+    const ct = courseTheme(g.course);
+    return `<tr><td colspan="5" style="background:${ct.main};border:1px solid ${ct.main};padding:6pt 8pt;font-weight:bold;font-size:12.5pt;color:#fff">${esc(g.course)}（共 ${n} 份）</td></tr>`
+      + g.types.map(x => `<tr><td colspan="5" style="background:${ct.soft};border:1px solid ${ct.border};padding:4pt 8pt;font-weight:bold;color:${ct.dark}">　▸ ${esc(x.t)}（${x.items.length} 份）</td></tr>`
         + x.items.map(p => `<tr>
             <td style="${TDS}text-align:center">${++no}</td>
             <td style="${TDS}font-weight:bold">${esc(p.title)}</td>
@@ -1059,11 +1125,15 @@ function modeBar(){
     </div>
   </div>`;
 }
+function currentCourseName(){
+  const cat = current && current.category ? current.category : '';
+  return cat ? courseOf(cat) : NOCOURSE;
+}
 function breadcrumbInner(){
   const cat = current && current.category ? current.category : '';
   const course = cat ? courseOf(cat) : NOCOURSE;
   const subLabel = cat || '（未分類）';
-  return `<a href="#" data-jump="dir">分類目錄</a><span>›</span><a href="#" data-jump="c" data-val="${esc(course)}">${esc(course)}</a><span>›</span><a href="#" data-jump="t" data-val="${esc(subLabel)}">${esc(subLabel)}</a>`;
+  return `<span class="cdot"></span><a href="#" data-jump="dir">分類目錄</a><span>›</span><a href="#" data-jump="c" data-val="${esc(course)}">${esc(course)}</a><span>›</span><a href="#" data-jump="t" data-val="${esc(subLabel)}">${esc(subLabel)}</a>`;
 }
 function bindBreadcrumb(){
   const el = document.getElementById('planCrumb');
@@ -1075,10 +1145,15 @@ function bindBreadcrumb(){
   });
 }
 function updateBreadcrumb(){
+  const st = courseStyle(currentCourseName());
   const el = document.getElementById('planCrumb');
-  if (!el) return;
-  el.innerHTML = breadcrumbInner();
-  bindBreadcrumb();
+  if (el){
+    el.setAttribute('style', st);
+    el.innerHTML = breadcrumbInner();
+    bindBreadcrumb();
+  }
+  const sheet = document.querySelector('#editor .sheet');
+  if (sheet) sheet.setAttribute('style', st);
 }
 async function setMode(m){
   if (m === viewMode) return;
@@ -1101,7 +1176,7 @@ function renderEdit(){
   };
   document.getElementById('editor').innerHTML = `
     ${modeBar()}
-    <div class="crumb" id="planCrumb">${breadcrumbInner()}</div>
+    <div class="crumb" id="planCrumb" style="${courseStyle(currentCourseName())}">${breadcrumbInner()}</div>
     <div class="grid">${FIELDS.map(field).join('')}</div>
     <div class="actions">
       <button class="ghost" onclick="duplicatePlan()">複製成新草稿</button>
@@ -1140,6 +1215,7 @@ const RV_ROWS = [
 ];
 function renderReview(){
   const p = current;
+  const st = courseStyle(currentCourseName());
   const cell = (k, cls) => `<div class="cell ${cls || ''}" contenteditable="plaintext-only" data-k="${k}" data-ph="點此輸入…">${esc(p[k] ?? '')}</div>`;
   const rows = RV_ROWS.map(r => r[0] === 'pair'
     ? `<tr><th>${r[2]}</th><td>${cell(r[1])}</td><th>${r[4]}</th><td>${cell(r[3])}</td></tr>`
@@ -1147,8 +1223,8 @@ function renderReview(){
   const upd = p.updated_at ? new Date(p.updated_at).toLocaleString('zh-TW', { hour12:false }) : '';
   document.getElementById('editor').innerHTML = `
     ${modeBar()}
-    <div class="crumb" id="planCrumb">${breadcrumbInner()}</div>
-    <div class="sheet">
+    <div class="crumb" id="planCrumb" style="${st}">${breadcrumbInner()}</div>
+    <div class="sheet" style="${st}">
       <div class="doc-title" contenteditable="plaintext-only" data-k="title" data-ph="教案名稱">${esc(p.title)}</div>
       <div class="meta">
         <label>活動類型 <select data-k="category">${catOptions(p.category)}</select></label>
@@ -1176,9 +1252,9 @@ function renderReview(){
 }
 
 /* ================= 列印與 Word（單份與整類） ================= */
-const TH = 'background:#e6efe9;border:1px solid #8fa89c;padding:6pt 8pt;text-align:left;vertical-align:top;font-weight:bold;color:#24443a;';
-const TD = 'border:1px solid #8fa89c;padding:6pt 8pt;vertical-align:top;line-height:1.7;';
-const TDS = 'border:1px solid #8fa89c;padding:3pt 6pt;vertical-align:top;line-height:1.3;';
+const TH = 'background:#fff7ed;border:1px solid #d6b695;padding:6pt 8pt;text-align:left;vertical-align:top;font-weight:bold;color:#9a3412;';
+const TD = 'border:1px solid #d6b695;padding:6pt 8pt;vertical-align:top;line-height:1.7;';
+const TDS = 'border:1px solid #d6b695;padding:3pt 6pt;vertical-align:top;line-height:1.3;';
 function docHtml(p, recs, pageBreak){
   const v = k => esc(p[k] ?? '').replace(/\n/g, '<br>');
   const rows = RV_ROWS.map(r => r[0] === 'pair'
@@ -1190,7 +1266,7 @@ function docHtml(p, recs, pageBreak){
       ${recs.map(r => `<tr><td style="${TD}">${esc(r.run_date)}</td><td style="${TD}">${esc(r.participants)}</td><td style="${TD}">${esc(r.leader)}</td><td style="${TD}">${esc(r.observation).replace(/\n/g, '<br>')}</td><td style="${TD}">${esc(r.improvement).replace(/\n/g, '<br>')}</td></tr>`).join('')}
     </table>` : '';
   return `<p style="text-align:center;font-size:18pt;font-weight:bold;margin:0 0 4pt;${pageBreak ? 'page-break-before:always;' : ''}">${esc(p.title)}</p>
-    <p style="text-align:center;font-size:11pt;margin:0 0 10pt;padding-bottom:6pt;border-bottom:3px double #3f6b5a">課表課程：${esc(p.category ? courseOf(p.category) : '－')}　活動類型：${esc(p.category || '－')}　狀態：${esc(p.status || '－')}</p>
+    <p style="text-align:center;font-size:11pt;margin:0 0 10pt;padding-bottom:6pt;border-bottom:3px double #ea580c">課表課程：${esc(p.category ? courseOf(p.category) : '－')}　活動類型：${esc(p.category || '－')}　狀態：${esc(p.status || '－')}</p>
     <table width="100%" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12pt">${rows}</table>
     ${rec}`;
 }
@@ -1255,7 +1331,7 @@ async function groupExport(kind, name, act){
 
 /* ================= 整體構思（全部課程一次看清、直接編輯） ================= */
 let boardOn = false, boardStatus = '', dragId = null;
-const ST_COLOR = { '靈感':'#c9a227', '草稿':'#7a8fb0', '定稿':'#3f6b5a', '已執行':'#24443a', '參考資料':'#8a6d9e' };
+const ST_COLOR = { '靈感':'#f59e0b', '草稿':'#3b82f6', '定稿':'#22c55e', '已執行':'#15803d', '參考資料':'#9333ea' };
 
 async function openBoard(){
   await flushPlan();
@@ -1281,8 +1357,9 @@ function renderBoard(){
     const st = stat(all);
     const bar = all.length ? `<div class="sbar">${st.map(x => `<i style="flex:${x.n};background:${ST_COLOR[x.s]}" title="${x.s} ${x.n}"></i>`).join('')}</div>` : '';
     const slot = (courses.find(c => c.name === k) || {}).slot || '';
-    return `<section class="bcard">
-      <div class="bhead"><b>${esc(k)}</b><span class="bslot">${esc(slot)}</span><span class="bn">${all.length} 份</span></div>
+    return `<section class="bcard" style="${courseStyle(k)}">
+      <div class="bhead"><b>${esc(k)}</b>${slot ? `<span class="bslot">${esc(slot)}</span>` : ''}<span class="bn">${all.length} 份</span></div>
+      <div class="bcard-body">
       ${bar}
       ${types.map(t => {
         const list = plans.filter(p => p.category === t);
@@ -1294,6 +1371,7 @@ function renderBoard(){
         </div>`;
       }).join('')}
       ${k !== NOCOURSE ? `<input class="bnewtype" data-course="${esc(k)}" placeholder="＋ 新增活動類型，按 Enter">` : ''}
+      </div>
     </section>`;
   }).join('');
   const total = plans.length, counts = stat(plans);
