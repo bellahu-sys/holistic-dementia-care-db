@@ -226,9 +226,31 @@
     .dir-search-wrap{grid-column:span 1}
     .dir-links{grid-template-columns:1fr}
   }
+  /* ---------- 三步驟流程導引列與帶去備課彈窗 ---------- */
+  .flow-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;margin-bottom:14px;background:#faf9f6;border:1px solid var(--line);border-radius:10px}
+  .flow-lbl{font-size:14px;font-weight:700;color:var(--sub);margin-right:2px;white-space:nowrap}
+  .flow-step{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-size:14px;transition:all .14s}
+  .flow-step:hover{background:var(--main-soft);border-color:#d6d9ea;color:var(--main-dark)}
+  .flow-step.cur{background:var(--main-soft);border-color:var(--main);color:var(--main-dark);box-shadow:inset 3px 0 0 var(--main)}
+  .flow-step b{font-weight:700}
+  .flow-step small{font-size:12.5px;color:var(--sub);font-weight:normal}
+  .flow-step.cur small{color:var(--main-dark)}
+  .flow-arr{color:#9a948a;font-weight:700;font-size:14px;user-select:none}
+
+  .prep-modal-bg{display:none;position:fixed;inset:0;background:rgba(43,42,40,.46);z-index:960;justify-content:center;align-items:center;padding:16px}
+  .prep-modal-bg.open{display:flex}
+  .prep-modal{background:#fff;border-radius:12px;width:100%;max-width:540px;padding:20px 22px;box-shadow:0 14px 36px rgba(43,42,40,.22);border-top:4px solid var(--main)}
+  .prep-modal h3{margin:0 0 10px;font-size:18px;color:var(--main-dark);border-bottom:1px solid var(--line);padding-bottom:8px}
+  .prep-modal .pm-sub{font-size:14px;color:var(--sub);margin:0 0 12px;line-height:1.55}
+  .prep-modal .pm-fg{margin-bottom:12px}
+  .prep-modal .pm-fg label{display:block;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:5px}
+  .prep-modal .pm-msg{margin-top:10px;padding:9px 12px;border-radius:8px;background:#eef5f2;border:1px solid #d3e4dd;color:#2f5f54;font-size:14px;font-weight:700;display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .prep-modal .pm-msg.show{display:flex}
+  .prep-modal .pm-act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+
   @media print{
     body{background:#fff}
-    header,.wrap,.msg,.memo,.to-top{display:none!important}
+    header,.wrap,.msg,.memo,.to-top,.prep-modal-bg{display:none!important}
     #printArea{display:block}
     #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
@@ -266,9 +288,37 @@
 </section>
 
 <div class="wrap">
+  <div class="flow-bar" aria-label="備課三步驟流程">
+    <span class="flow-lbl">備課流程：</span>
+    <a class="flow-step" href="四季週課表總覽.html"><b>① 四季週課表總覽</b><small>定每季主題與方向</small></a>
+    <span class="flow-arr">→</span>
+    <span class="flow-step cur"><b>② 教案資料庫</b><small>存素材靈感與定稿總庫</small></span>
+    <span class="flow-arr">→</span>
+    <a class="flow-step" href="課程教案規畫.html"><b>③ 課程教案規畫</b><small>課前寫教案・課後修訂檢討</small></a>
+  </div>
   <main class="panel editor" id="editor">
     <div class="empty">載入中…</div>
   </main>
+</div>
+
+<div class="prep-modal-bg" id="sendPrepModal">
+  <div class="prep-modal">
+    <h3>📋 帶去《課程教案規畫》備課</h3>
+    <p class="pm-sub" id="pmPlanDesc">將這份教案送進《課程教案規畫》的課前備課清單；之後上完課修正與檢討，可直接更新回這份原教案，不會重複建立！</p>
+    <div class="pm-fg">
+      <label for="pmTargetCard">要放到哪一堂週課表卡片？</label>
+      <select id="pmTargetCard"></select>
+    </div>
+    <div class="pm-fg">
+      <label for="pmTrialDate">預計上課日期或週次（選填）</label>
+      <input id="pmTrialDate" type="text" placeholder="例：115/03/09 或 第3週">
+    </div>
+    <div class="pm-msg" id="pmResultMsg"></div>
+    <div class="pm-act">
+      <button type="button" class="ghost" onclick="closeSendToPrepModal()">關閉</button>
+      <button type="button" id="pmConfirmBtn" onclick="confirmSendToPrep()">📝 送到《課程教案規畫》備課</button>
+    </div>
+  </div>
 </div>
 
 <button class="to-top" id="toTopBtn" type="button" title="回到最上方">↑ 回到頂部</button>
@@ -1117,6 +1167,7 @@ function modeBar(){
     <div class="seg"><button class="${viewMode === 'review' ? 'on' : ''}" onclick="setMode('review')">檢閱模式</button><button class="${viewMode === 'edit' ? 'on' : ''}" onclick="setMode('edit')">編輯模式</button></div>
     <span id="rvState" class="rvstate">已儲存</span>
     <div class="right">
+      <button onclick="openSendToPrepModal()">📋 帶去課前備課</button>
       <button class="ghost" onclick="copyPlanLink(${current.id})">複製教案連結</button>
       <button class="ghost" onclick="printPlan()">列印</button>
       <button class="ghost" onclick="downloadWord()">下載 Word</button>
@@ -1532,6 +1583,153 @@ document.getElementById('catBtn').onclick = () => openCatManager();
 document.getElementById('boardBtn').onclick = () => pageView === 'board' ? openDirectory() : openBoard();
 document.getElementById('reloadBtn').onclick = async () => { await flushPlan(); await loadCats(); await loadPlans(pageView === 'plan' && current ? current.id : null); loadMemo(); };
 document.getElementById('memoHead').onclick = toggleMemo;
+
+/* ================= 帶去《課程教案規畫》備課 ================= */
+const PREP_CLOUD_KEY = 'hd_course_lesson_plans_v1';
+const PREP_PENDING_KEY = 'hd_pending_prep_queue';
+const PREP_DAY_NAMES = { 1: '星期一', 2: '星期二', 3: '星期三', 4: '星期四', 5: '星期五' };
+const PREP_FALLBACK_CARDS = [
+  { id: 'c_0930_1', day: 1, slot: '09:30–11:30', title: '懷舊與現實導向' },
+  { id: 'c_1300_1', day: 1, slot: '13:00–15:30', title: '手作與藝術創作' },
+  { id: 'c_0930_2', day: 2, slot: '09:30–11:30', title: '手腦協調活動' },
+  { id: 'c_1300_2', day: 2, slot: '13:00–15:30', title: '園藝與自然療癒與美食' },
+  { id: 'c_0930_3', day: 3, slot: '09:30–11:30', title: '生活功能強化（自主延續期）' },
+  { id: 'c_1300_3', day: 3, slot: '13:00–15:30', title: '體適能與平衡' },
+  { id: 'c_0930_4', day: 4, slot: '09:30–11:30', title: '音樂與律動' },
+  { id: 'c_1300_4', day: 4, slot: '13:00–15:30', title: '桌遊與團體互動' },
+  { id: 'c_0930_5', day: 5, slot: '09:30–11:30', title: '生活自理與感官' },
+  { id: 'c_1300_5', day: 5, slot: '13:00–15:30', title: '回顧分享與舒緩' }
+];
+let prepModalCards = null;
+let prepCloudInitialized = false;
+
+async function openSendToPrepModal(){
+  if (!current) return;
+  await flushPlan();
+  const modal = document.getElementById('sendPrepModal');
+  const sel = document.getElementById('pmTargetCard');
+  const msgEl = document.getElementById('pmResultMsg');
+  const descEl = document.getElementById('pmPlanDesc');
+  const dateInp = document.getElementById('pmTrialDate');
+  msgEl.className = 'pm-msg';
+  msgEl.innerHTML = '';
+  dateInp.value = '';
+  descEl.textContent = `將「${current.title}」送進《課程教案規畫》的課前備課清單；之後上完課修正與檢討，可直接更新回這份原教案，不會重複建立！`;
+  sel.innerHTML = '<option value="">讀取週課表卡片中…</option>';
+  modal.classList.add('open');
+
+  prepModalCards = null;
+  prepCloudInitialized = false;
+  try {
+    const { data, error } = await sb.from('app_settings').select('value').eq('key', PREP_CLOUD_KEY).maybeSingle();
+    if (!error && data && data.value){
+      const parsed = JSON.parse(data.value);
+      const list = Array.isArray(parsed && parsed.cards) ? parsed.cards : (Array.isArray(parsed) ? parsed : null);
+      if (list && list.length){
+        prepModalCards = list;
+        prepCloudInitialized = true;
+      }
+    }
+  } catch (e) {}
+
+  const list = prepModalCards || PREP_FALLBACK_CARDS;
+  const curCourse = currentCourseName();
+  const cleanCourse = curCourse === NOCOURSE ? '' : curCourse;
+  let bestId = list[0] ? list[0].id : '';
+  if (cleanCourse){
+    const hit = list.find(c => {
+      const ct = String(c.title || '').replace(/★.*$/, '').trim();
+      return ct && (ct.includes(cleanCourse) || cleanCourse.includes(ct));
+    });
+    if (hit) bestId = hit.id;
+  }
+
+  sel.innerHTML = list.map(c => {
+    const dayLbl = PREP_DAY_NAMES[c.day] || '';
+    return `<option value="${esc(c.id)}" ${c.id === bestId ? 'selected' : ''}>${esc(dayLbl)} ${esc(c.slot || '')}｜${esc(c.title || '未命名課程')}</option>`;
+  }).join('');
+}
+
+function closeSendToPrepModal(){
+  document.getElementById('sendPrepModal').classList.remove('open');
+}
+
+async function confirmSendToPrep(){
+  if (!current) return;
+  const sel = document.getElementById('pmTargetCard');
+  const targetId = sel.value;
+  if (!targetId) return;
+  const btn = document.getElementById('pmConfirmBtn');
+  const msgEl = document.getElementById('pmResultMsg');
+  btn.disabled = true;
+  btn.textContent = '傳送中…';
+
+  try {
+    const trialDate = document.getElementById('pmTrialDate').value.trim();
+    const newLesson = {
+      id: 'ls_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      title: current.title || '未命名教案',
+      status: '預備中',
+      trialDate,
+      theme: current.theme || '',
+      target: [current.target_group, current.group_size].filter(Boolean).join('／') || '輕中度失智長輩',
+      duration: current.duration_min || 120,
+      objectives: current.objectives || '',
+      materials: current.materials || '',
+      procedure: current.procedure || '',
+      adaptations: current.adaptations || '',
+      safety: current.safety_notes || '',
+      trialNotes: '',
+      dbCategory: current.category || '',
+      sourcePlanId: current.id,
+      archivedPlanId: current.id,
+      archivedAt: ''
+    };
+
+    let targetTitle = '';
+    if (prepCloudInitialized && Array.isArray(prepModalCards)){
+      const card = prepModalCards.find(c => c.id === targetId);
+      if (card){
+        if (!Array.isArray(card.lessonDeck)) card.lessonDeck = [];
+        card.lessonDeck.unshift(newLesson);
+        targetTitle = card.title || '';
+        const jsonStr = JSON.stringify({ cards: prepModalCards });
+        localStorage.setItem(PREP_CLOUD_KEY, jsonStr);
+        const { error } = await sb.from('app_settings').upsert([{
+          key: PREP_CLOUD_KEY, value: jsonStr, updated_at: new Date().toISOString()
+        }], { onConflict: 'key' });
+        if (error) throw error;
+      }
+    } else {
+      const fb = PREP_FALLBACK_CARDS.find(c => c.id === targetId);
+      targetTitle = fb ? fb.title : '';
+      const q = JSON.parse(localStorage.getItem(PREP_PENDING_KEY) || '[]');
+      q.push({
+        targetCardId: targetId,
+        day: fb ? fb.day : 1,
+        slot: fb ? fb.slot : '09:30–11:30',
+        courseName: targetTitle,
+        lesson: newLesson
+      });
+      localStorage.setItem(PREP_PENDING_KEY, JSON.stringify(q));
+    }
+
+    const url = `課程教案規畫.html?openCard=${encodeURIComponent(targetId)}&openLesson=${encodeURIComponent(newLesson.id)}`;
+    msgEl.innerHTML = `<span>✓ 已送到《課程教案規畫》「${esc(targetTitle)}」！</span><a href="${url}" style="background:#3f7d6e;color:#fff;padding:5px 12px;border-radius:7px;text-decoration:none;font-size:14px">立即前往備課 →</a>`;
+    msgEl.classList.add('show');
+    toast('已送至《課程教案規畫》備課');
+  } catch (e) {
+    msgEl.innerHTML = `<span style="color:#824052">傳送失敗：${esc(e.message || e)}</span>`;
+    msgEl.classList.add('show');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📝 送到《課程教案規畫》備課';
+  }
+}
+
+document.getElementById('sendPrepModal').addEventListener('click', function(e){
+  if (e.target === this) closeSendToPrepModal();
+});
 
 connect();
 </script>
