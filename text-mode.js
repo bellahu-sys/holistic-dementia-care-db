@@ -44,7 +44,7 @@
     '.lz-tm-txt.inl{display:inline-block;margin:0 .35em}',
     'body.lz-tm table button,body.lz-tm .ord-col,body.lz-tm .del-col,body.lz-tm td.d,body.lz-tm th.d,body.lz-tm .cc-edit-hint{display:none!important}',
     'body.lz-tm .course-cell{cursor:text}',
-    '#lz-nav .lz-btn.lz-tm-on{background:#fff;color:#9a3412}'
+    '#lz-nav .lz-btn.lz-tm-on{background:#fff;color:#444f82}'
   ].join('\n');
 
   /* ========== 找出要轉成文字的欄位 ========== */
