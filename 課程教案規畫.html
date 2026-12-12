@@ -90,15 +90,15 @@
       cursor: pointer;
       transition: all 0.14s;
       text-decoration: none;
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .btn:hover { background: #f3f1ec; }
     .btn-pri { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-pri:hover { background: #23473e; }
     .btn-course { background: var(--course); color: #fff; border-color: var(--course); }
     .btn-course:hover { background: var(--course-dark); }
-    .btn-move { background: #1f5c8a; color: #fff; border-color: #1f5c8a; }
-    .btn-move:hover { background: #164466; }
     .btn-warn { background: #fffbeb; color: #b45309; border-color: #fcd34d; }
     .btn-warn:hover { background: #fef3c7; }
     .btn-del { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
@@ -151,6 +151,7 @@
     .tag-olive  { background: #eff2e6; color: #54632c; border-color: #d7dec3; }
     .tag-blue   { background: #eef2fa; color: #3b558c; border-color: #cfd9ed; }
 
+    /* 週課表卡片網格表格（還原您喜歡的清爽樣式） */
     .table-wrap { overflow-x: auto; }
     .plan-grid-table {
       width: 100%;
@@ -226,9 +227,9 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 5px;
       margin-bottom: 6px;
-      min-height: 20px;
+      min-height: 22px;
     }
     .prep-badge {
       display: inline-flex;
@@ -236,7 +237,7 @@
       gap: 3px;
       font-size: 0.72rem;
       font-weight: bold;
-      padding: 1px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
       background: #e3f2ec;
       color: #235946;
@@ -249,19 +250,34 @@
       font-weight: normal;
     }
     .lesson-card:hover .prep-badge.empty {
+      background: #e6e4dd;
+      color: #3a3630;
+    }
+
+    /* 卡片上的「進入這堂課教案庫」專屬連結按鈕 */
+    .deck-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.73rem;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef0f9;
+      color: #3d4b8a;
+      border: 1px solid #c5cde8;
+      cursor: pointer;
+      transition: all 0.13s;
+    }
+    .deck-link-btn:hover {
       background: var(--course);
       color: #fff;
       border-color: var(--course);
     }
-    .moved-badge {
-      display: inline-block;
-      font-size: 0.7rem;
-      font-weight: bold;
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: #e3eff9;
-      color: #164466;
-      border: 1px solid #b7d3ea;
+    .deck-link-btn.has-items {
+      background: #5b6aa8;
+      color: #fff;
+      border-color: #4c5a94;
     }
 
     .lc-title {
@@ -312,7 +328,7 @@
 
     .merged-row td.merged-cell { background: #faf9f6; padding: 9px 14px; }
 
-    /* 彈窗樣式 */
+    /* ================= 彈窗 1：原來的「記錄開課前規畫與想法」 ================= */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -328,13 +344,14 @@
       background: #fff;
       border-radius: 12px;
       width: 100%;
-      max-width: 840px;
+      max-width: 720px;
       max-height: 92vh;
       display: flex;
       flex-direction: column;
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.25);
       overflow: hidden;
     }
+    .modal-box.wide { max-width: 1060px; }
     .modal-head {
       background: var(--course);
       color: #fff;
@@ -344,6 +361,7 @@
       align-items: center;
       gap: 10px;
     }
+    .modal-head.green-head { background: var(--primary); }
     .modal-head h3 { margin: 0; font-size: 1.1rem; }
     .modal-close {
       background: rgba(255, 255, 255, 0.18);
@@ -376,10 +394,6 @@
       background: #f4f9f7;
       border-color: #b7d7cb;
     }
-    .sec-box.db-highlight {
-      background: #f3f7fb;
-      border-color: #b7d1e8;
-    }
     .sec-box-title {
       font-weight: bold;
       font-size: 0.95rem;
@@ -391,13 +405,10 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-    .sec-box.db-highlight .sec-box-title { color: #164466; }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    @media (max-width: 760px) {
-      .grid-2, .grid-4 { grid-template-columns: 1fr; }
-    }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 760px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
 
     .fg label {
       display: block;
@@ -406,7 +417,7 @@
       color: #3a3732;
       margin-bottom: 4px;
     }
-    .fg input[type="text"], .fg input[type="number"], .fg select, .fg textarea {
+    .fg input[type="text"], .fg input[type="number"], .fg input[type="date"], .fg select, .fg textarea {
       width: 100%;
       padding: 8px 10px;
       border: 1px solid #cfc9bc;
@@ -416,8 +427,8 @@
       color: var(--text);
       line-height: 1.5;
     }
-    .fg textarea { resize: vertical; min-height: 74px; }
-    .fg textarea.tall { min-height: 100px; }
+    .fg textarea { resize: vertical; min-height: 76px; }
+    .fg textarea.tall { min-height: 115px; }
 
     .modal-foot {
       padding: 12px 20px;
@@ -428,6 +439,111 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
+    }
+
+    /* ================= 彈窗 2：這堂課專屬的「課堂預備教案抽屜（多張教案＋試用修正＋歸納至教案資料庫）」 ================= */
+    .deck-layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 16px;
+      min-height: 520px;
+    }
+    @media (max-width: 820px) { .deck-layout { grid-template-columns: 1fr; } }
+
+    .deck-sidebar {
+      border: 1px solid #dcd8ce;
+      border-radius: 9px;
+      background: #faf9f6;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .deck-side-head {
+      padding: 10px 12px;
+      background: #efede7;
+      border-bottom: 1px solid #dcd8ce;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
+    .deck-list {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 520px;
+    }
+    .deck-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e8e5dc;
+      cursor: pointer;
+      background: #fff;
+      transition: background 0.12s;
+    }
+    .deck-item:hover { background: #f4f6fb; }
+    .deck-item.active {
+      background: #eef1fa;
+      box-shadow: inset 4px 0 0 var(--course);
+    }
+    .deck-item-title {
+      font-weight: bold;
+      font-size: 0.94rem;
+      color: #1f2937;
+      margin-bottom: 4px;
+    }
+    .deck-item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .st-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 0.72rem;
+    }
+    .st-預備中 { background: #fef3c7; color: #92400e; }
+    .st-課堂試用中 { background: #dbeafe; color: #1e40af; }
+    .st-試用後已修正 { background: #dcfce7; color: #166534; }
+    .st-已歸納教案庫 { background: #2f5d52; color: #fff; }
+
+    .deck-editor {
+      border: 1px solid #dcd8ce;
+      border-radius: 9px;
+      padding: 14px 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .trial-box {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+    .trial-box-title {
+      font-weight: bold;
+      font-size: 0.92rem;
+      color: #92400e;
+      margin: 0 0 8px 0;
+    }
+
+    .archive-banner {
+      background: #eef6f2;
+      border: 1.5px solid #9ec9b8;
+      border-radius: 8px;
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     @media print {
@@ -446,12 +562,12 @@
     <div class="main-panel">
       <div class="panel-header">
         <div class="panel-title-wrap">
-          <h1>週課表 × 課程教案規畫（點擊任一堂課卡面，記錄開課前的規畫與想法）</h1>
-          <p class="panel-subtitle">依每季週課表呈現各堂課程方向。黃框為建議放 AI 課程的時段；點開卡片可記錄開課前的規畫與想法，也能將設計好的課程直接存入或移至「教案資料庫」。</p>
+          <h1>週課表 × 課程教案規畫</h1>
+          <p class="panel-subtitle">① 點擊卡片空白處：記錄開課前的課程規畫與想法 ② 點擊卡片右上「📂 這堂課教案」：進入該堂課專屬教案庫，存放多張實際課堂教案、試用修正後再歸納至《教案資料庫》。</p>
         </div>
         <div class="header-actions no-print">
           <span id="cloudStatusPill" class="save-pill">讀取雲端中…</span>
-          <a class="btn" href="教案資料庫.html">前往教案資料庫</a>
+          <a class="btn" href="教案資料庫.html">前往總教案資料庫</a>
           <button type="button" class="btn btn-course" onclick="openAddCardModal()">＋ 新增課程卡片</button>
           <button type="button" class="btn" onclick="copyCurrentQuarterToNext()">複製本季到下一季</button>
           <button type="button" class="btn btn-pri" onclick="window.print()">列印／存 PDF</button>
@@ -482,7 +598,6 @@
         <span class="legend-pill tag-amber">數位與 AI</span>
         <span class="legend-pill tag-olive">多元資源</span>
         <span class="legend-pill tag-blue">長者為師</span>
-        <span style="font-size:0.82rem;color:var(--muted);margin-left:6px">提示：點選任何一張課程卡片，可寫課前規畫與想法，並可一鍵轉入「教案資料庫」。</span>
       </div>
 
       <!-- 週課表卡片主表 -->
@@ -505,18 +620,17 @@
   </div>
 </div>
 
-<!-- 點開卡片後的「開課前規畫與想法 ＋ 教案資料庫格式」編輯彈窗 -->
+<!-- 彈窗 1：原來的「記錄開課前規畫與想法」（乾淨版，不黏教案大表單） -->
 <div class="modal-backdrop" id="cardModal">
   <div class="modal-box">
     <div class="modal-head">
-      <h3 id="modalHeaderTitle">課程教案規畫與想法</h3>
+      <h3 id="modalHeaderTitle">開課前課程規畫與想法</h3>
       <button type="button" class="modal-close" onclick="closeCardModal()">✕</button>
     </div>
 
     <div class="modal-body">
       <input type="hidden" id="editCardId">
 
-      <!-- 區塊 1：卡面重點摘要 -->
       <div class="sec-box">
         <div class="sec-box-title">
           <span>一、課程卡面重點（顯示於週課表卡片上）</span>
@@ -546,13 +660,13 @@
             </div>
           </div>
           <div class="fg">
-            <label>課程名稱（亦為教案名稱）</label>
+            <label>課程名稱</label>
             <input type="text" id="editTitle" placeholder="例如：懷舊與現實導向">
           </div>
         </div>
 
         <div class="fg" style="margin-bottom:8px">
-          <label>卡面標籤（用頓號「、」分隔，例如：AI 生命故事、靈性、長者為師）</label>
+          <label>標籤（用頓號「、」分隔，例如：AI 生命故事、靈性、長者為師）</label>
           <input type="text" id="editTags" placeholder="AI 生命故事、靈性、長者為師">
         </div>
 
@@ -568,106 +682,152 @@
         </div>
       </div>
 
-      <!-- 區塊 2：開課前先做好的課程規畫和想法 -->
       <div class="sec-box prep-highlight">
         <div class="sec-box-title">
           <span>二、開課前先做好的「課程規畫與想法」筆記</span>
-          <button type="button" class="btn" style="padding:3px 9px;font-size:0.78rem" onclick="syncPrepToLessonFields()">一鍵帶入下方「教案資料庫格式」↓</button>
+          <button type="button" class="btn btn-course" style="padding:4px 10px;font-size:0.8rem" id="btnSwitchToDeck" onclick="switchFromPrepToDeck()">📂 打開這堂課的專屬教案庫 →</button>
         </div>
 
         <div class="fg">
           <label>💡 我的課程規畫與開課前想法（自由記錄靈感、主題發想、帶領切入點）</label>
-          <textarea id="editPrepIdeas" class="tall" placeholder="記錄您開課前想好的規畫與點子…"></textarea>
-        </div>
-      </div>
-
-      <!-- 區塊 3：對齊「教案資料庫」的完整教案欄位（方便上完或設計完成後移入教案資料庫） -->
-      <div class="sec-box db-highlight">
-        <div class="sec-box-title">
-          <span>三、課程教案內容（格式對齊《教案資料庫》，可存入或移至教案資料庫）</span>
-          <span id="dbMovedHint" style="font-size:0.8rem;color:#164466"></span>
-        </div>
-
-        <div class="grid-4" style="margin-bottom:8px">
-          <div class="fg">
-            <label>教案狀態</label>
-            <select id="dbStatus">
-              <option value="草稿">草稿</option>
-              <option value="靈感">靈感</option>
-              <option value="定稿">定稿</option>
-              <option value="已執行">已執行</option>
-              <option value="參考資料">參考資料</option>
-            </select>
-          </div>
-          <div class="fg">
-            <label>活動類型（教案資料庫分類）</label>
-            <select id="dbCategory">
-              <option value="">（未分類）</option>
-            </select>
-          </div>
-          <div class="fg">
-            <label>時間（分鐘）</label>
-            <input type="number" id="dbDuration" placeholder="例：120">
-          </div>
-          <div class="fg">
-            <label>人數</label>
-            <input type="text" id="dbGroupSize" placeholder="例：15–20人">
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-bottom:8px">
-          <div class="fg">
-            <label>單元主題</label>
-            <input type="text" id="dbTheme" placeholder="例：AI 生命故事書">
-          </div>
-          <div class="fg">
-            <label>適用對象</label>
-            <input type="text" id="dbTargetGroup" placeholder="例：輕中度失智長輩">
-          </div>
-        </div>
-
-        <div class="fg" style="margin-bottom:8px">
-          <label>活動目標</label>
-          <textarea id="dbObjectives" placeholder="填寫這堂教案的活動目標…"></textarea>
-        </div>
-
-        <div class="grid-2" style="margin-bottom:8px">
-          <div class="fg">
-            <label>準備材料</label>
-            <textarea id="dbMaterials" placeholder="填寫所需教具與材料…"></textarea>
-          </div>
-          <div class="fg">
-            <label>安全注意事項</label>
-            <textarea id="dbSafetyNotes" placeholder="填寫安全注意事項…"></textarea>
-          </div>
-        </div>
-
-        <div class="fg" style="margin-bottom:8px">
-          <label>活動流程</label>
-          <textarea id="dbProcedure" class="tall" placeholder="填寫詳細活動流程（暖身／主活動／分享）…"></textarea>
-        </div>
-
-        <div class="grid-2">
-          <div class="fg">
-            <label>分級調整（能力較好／較弱）</label>
-            <textarea id="dbAdaptations" placeholder="填寫分級調整方式…"></textarea>
-          </div>
-          <div class="fg">
-            <label>靈感來源／筆記（含 OneNote 出處）與 標籤</label>
-            <textarea id="dbInspiration" placeholder="靈感來源或筆記…"></textarea>
-            <input type="text" id="dbTags" style="margin-top:6px" placeholder="教案標籤（用頓號分隔）">
-          </div>
+          <textarea id="editPrepIdeas" class="tall" placeholder="在這裡寫下開課前想好的點子與整體方向…"></textarea>
         </div>
       </div>
     </div>
 
     <div class="modal-foot">
       <button type="button" class="btn btn-del" id="btnDeleteCard" onclick="deleteCurrentCard()">刪除此卡片</button>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;gap:8px">
         <button type="button" class="btn" onclick="closeCardModal()">取消</button>
-        <button type="button" class="btn btn-pri" onclick="saveCardModal()">只存本季規畫</button>
-        <button type="button" class="btn btn-course" onclick="saveAndSendToLessonDb(false)">存入教案資料庫（保留卡片）</button>
-        <button type="button" class="btn btn-move" onclick="saveAndSendToLessonDb(true)">移至教案資料庫（移除本季卡片）</button>
+        <button type="button" class="btn btn-pri" onclick="saveCardModal()">儲存規畫與想法</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 彈窗 2：專門儲存「這堂課的教案庫」（可放多張預備教案、試用修正、最後歸納至《教案資料庫》） -->
+<div class="modal-backdrop" id="deckModal">
+  <div class="modal-box wide">
+    <div class="modal-head green-head">
+      <h3 id="deckModalTitle">📂 專屬課堂教案庫</h3>
+      <button type="button" class="modal-close" onclick="closeDeckModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <input type="hidden" id="deckCardId">
+
+      <div class="deck-layout">
+        <!-- 左側：這堂課底下的所有預備教案清單（可存很多張） -->
+        <div class="deck-sidebar">
+          <div class="deck-side-head">
+            <span id="deckCountLabel">本課教案清單（0 張）</span>
+            <button type="button" class="btn btn-pri" style="padding:4px 9px;font-size:0.78rem" onclick="createNewLessonInDeck()">＋ 新增教案</button>
+          </div>
+          <div class="deck-list" id="deckLessonList"></div>
+        </div>
+
+        <!-- 右側：單張課堂教案編輯 ＋ 課堂試用修正 ＋ 歸納至《教案資料庫》 -->
+        <div class="deck-editor" id="deckEditorPane">
+          <div id="deckEmptyHint" style="padding:50px 20px;text-align:center;color:var(--muted)">
+            這堂課目前還沒有預備教案，請按左上角 <strong>「＋ 新增教案」</strong> 建立第一張要實際帶入課堂的教案！
+          </div>
+
+          <div id="deckFormWrap" style="display:none;flex-direction:column;gap:11px">
+            <input type="hidden" id="lessonItemId">
+
+            <div class="grid-3">
+              <div class="fg">
+                <label>教案名稱（必填）</label>
+                <input type="text" id="lsTitle" placeholder="例：第1週－老照片故事接龍">
+              </div>
+              <div class="fg">
+                <label>目前進度狀態</label>
+                <select id="lsStatus">
+                  <option value="預備中">1. 預備中（開課前設計）</option>
+                  <option value="課堂試用中">2. 課堂試用中</option>
+                  <option value="試用後已修正">3. 試用後已修正（可歸納）</option>
+                  <option value="已歸納教案庫">✓ 已歸納至教案資料庫</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label>預計／試用日期（或週次）</label>
+                <input type="text" id="lsTrialDate" placeholder="例：115/03/02 或 第2週">
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="fg">
+                <label>單元主題</label>
+                <input type="text" id="lsTheme" placeholder="例：懷舊記憶活化">
+              </div>
+              <div class="fg">
+                <label>適用對象／人數</label>
+                <input type="text" id="lsTarget" placeholder="例：輕中度失智長輩／18人">
+              </div>
+              <div class="fg">
+                <label>活動時間（分鐘）</label>
+                <input type="number" id="lsDuration" value="120" placeholder="120">
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="fg">
+                <label>活動目標</label>
+                <textarea id="lsObjectives" placeholder="這堂課希望長輩達到的目標…"></textarea>
+              </div>
+              <div class="fg">
+                <label>準備材料與教具</label>
+                <textarea id="lsMaterials" placeholder="需要準備的材料、音樂、平板或學習單…"></textarea>
+              </div>
+            </div>
+
+            <div class="fg">
+              <label>活動流程（暖身 → 主活動 → 收尾引導）</label>
+              <textarea id="lsProcedure" class="tall" placeholder="1. 暖身階段（15分鐘）：…&#10;2. 主活動（85分鐘）：…&#10;3. 分享與舒緩（20分鐘）：…"></textarea>
+            </div>
+
+            <div class="grid-2">
+              <div class="fg">
+                <label>分級調整（能力較好／較弱）</label>
+                <textarea id="lsAdaptations" placeholder="針對不同失智程度長輩的調整方式…"></textarea>
+              </div>
+              <div class="fg">
+                <label>安全注意事項</label>
+                <textarea id="lsSafety" placeholder="防跌、吞嚥、工具安全等提醒…"></textarea>
+              </div>
+            </div>
+
+            <!-- 課堂試用後修改記錄與想法 -->
+            <div class="trial-box">
+              <div class="trial-box-title">✏️ 課堂試用後觀察、修改記錄與修正想法</div>
+              <div class="fg">
+                <textarea id="lsTrialNotes" placeholder="在課堂實際帶完後，記錄長輩的真實反應、哪個環節時間太趕或太難、以及這次修正了什麼…"></textarea>
+              </div>
+            </div>
+
+            <!-- 歸納至《教案資料庫》專屬操作區 -->
+            <div class="archive-banner">
+              <div style="flex:1;min-width:220px">
+                <strong style="color:#1f473d;font-size:0.92rem">試用並修正完成後，歸納進全據點《教案資料庫》</strong>
+                <div style="font-size:0.8rem;color:#3d5c53;margin-top:2px" id="lsArchivedHint">尚未歸納至《教案資料庫》</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <select id="lsDbCategory" style="padding:6px 8px;border-radius:6px;border:1px solid #9ec9b8;font-size:0.84rem;background:#fff">
+                  <option value="">選擇《教案資料庫》活動類型…</option>
+                </select>
+                <button type="button" class="btn btn-pri" onclick="archiveLessonToMainDb()">📥 歸納至《教案資料庫》</button>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:4px">
+              <button type="button" class="btn btn-del" onclick="deleteCurrentLessonInDeck()">刪除此張教案</button>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="btn" onclick="duplicateLessonInDeck()">複製一份微調</button>
+                <button type="button" class="btn btn-course" onclick="saveCurrentLessonInDeck()">儲存這張課堂教案</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -690,8 +850,7 @@
       tags: ['數位與 AI', '精準預防'],
       think: '血壓、精神狀況有沒有異常要早期預警？今天的新聞能不能變成現實導向的話題？',
       integrate: '每週一次由長輩對著手機或語音助理問「今天天氣」「今天幾月幾號」，練習數位近用；血壓紀錄雲端化，看得出趨勢。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_0930_1', slot: '09:30–11:30', day: 1, isAiFeatured: false,
@@ -699,8 +858,7 @@
       tags: ['AI 生命故事', '靈性', '長者為師'],
       think: '今天有沒有讓每位長輩說出一段自己的故事？',
       integrate: '「AI 生命故事書」：長輩口述，工作人員用 AI 整理成短文並配插圖，累積成每人一本，成果展展出、送給家屬。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_0930_2', slot: '09:30–11:30', day: 2, isAiFeatured: false,
@@ -708,8 +866,7 @@
       tags: ['避免同質化', '科技感'],
       think: '這次的手腦活動和上一季有什麼不同？有沒有一點挑戰性？',
       integrate: '七巧板、時鐘判讀之外，偶爾用平板觸控拼圖、AI 依長輩家鄉出的猜謎題；摺紙改成作品要送人（有目的）。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_0930_3', slot: '09:30–11:30', day: 3, isAiFeatured: false,
@@ -717,8 +874,7 @@
       tags: ['積極復能', '手機防詐騙'],
       think: '這堂課練的能力，長輩回家用得到嗎？',
       integrate: '手機防詐騙情境演練、視訊打給家人、防走失演練；請家屬一起學，回家延續練習。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_0930_4', slot: '09:30–11:30', day: 4, isAiFeatured: false,
@@ -726,8 +882,7 @@
       tags: ['全齡共融', 'AI 生命之歌'],
       think: '能不能邀請孩子或教會青年一起唱？',
       integrate: '用長輩說的話當歌詞，請 AI 生成一首「我們的據點之歌」；老歌點唱比賽由長輩當評審。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_0930_5', slot: '09:30–11:30', day: 5, isAiFeatured: false,
@@ -735,8 +890,7 @@
       tags: ['智慧輔具', '長者為師'],
       think: '長輩生活中哪裡最不方便？把它記下來。',
       integrate: '智慧輔具體體驗（放大鏡、語音藥盒、大字手機）；收集「生活不便清單」，作為週一下午「銀髮好物設計」的題目。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_1130_1', slot: '11:30–11:45', day: 1, isAiFeatured: false,
@@ -744,8 +898,7 @@
       tags: ['精準預防', '吞嚥保健'],
       think: '餐前 15 分鐘口腔暖身是否確實帶動到每位長輩？',
       integrate: '結合節奏音樂與鏡面示範，強化咀嚼與吞嚥肌力，降低嗆咳風險。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_1300_1', slot: '13:00–15:30', day: 1, isAiFeatured: true,
@@ -753,8 +906,7 @@
       tags: ['AI 銀髮好物設計', '長者為師', 'ESG・義賣'],
       think: '作品做完後，能不能走出據點、被社區看見？',
       integrate: '每季一個 4 週單元「銀髮好物設計所」：長輩當設計顧問，工作人員用 AI 畫出點子，再用手作做出模型（詳見下方教案）。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_1300_2', slot: '13:00–15:30', day: 2, isAiFeatured: false,
@@ -762,8 +914,7 @@
       tags: ['營養', '在地小農・微經濟'],
       think: '能結合在地小農或教會的菜園嗎？成果能分享或義賣嗎？',
       integrate: '種香草做成高蛋白點心；手作護手霜、紫草膏可在教會義賣（社區微經濟）。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_1300_3', slot: '13:00–15:30', day: 3, isAiFeatured: false,
@@ -771,8 +922,7 @@
       tags: ['精準運動處方', '數據化'],
       think: '有沒有前後測？3 個月後要看到什麼數據？',
       integrate: 'ICOPE／體適能前後測紀錄在雲端，畫出每位長輩的進步曲線，給家屬看也能當成效指標（對企業與政府都有說服力）。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_1300_4', slot: '13:00–15:30', day: 4, isAiFeatured: false,
@@ -780,8 +930,7 @@
       tags: ['青銀共創', '男性長輩'],
       think: '男性長輩會想來嗎？能不能讓長輩當關主？',
       integrate: '請大學 USR 或教會青年帶新桌遊；任務型遊戲（象棋殘局、記帳市集）吸引男性長輩。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     },
     {
       id: 'c_1300_5', slot: '13:00–15:30', day: 5, isAiFeatured: false,
@@ -789,8 +938,7 @@
       tags: ['靈性關懷', '照顧者支持'],
       think: '這週長輩有沒有說出「我覺得有用、我被需要」？',
       integrate: '感恩與祝福時間、生命回顧；邀請家屬參加月末分享，銜接照顧者支持團體。',
-      prepIdeas: '', dbStatus: '草稿', dbCategory: '', dbTheme: '', dbTargetGroup: '', dbDuration: '', dbGroupSize: '',
-      dbObjectives: '', dbMaterials: '', dbSafetyNotes: '', dbProcedure: '', dbAdaptations: '', dbInspiration: '', dbTags: '', movedToDbAt: ''
+      prepIdeas: '', lessonDeck: []
     }
   ];
 
@@ -801,7 +949,8 @@
     Q3: JSON.parse(JSON.stringify(DEFAULT_CARDS)),
     Q4: JSON.parse(JSON.stringify(DEFAULT_CARDS))
   };
-  let lessonCategoriesList = [];
+  let activeDeckCardId = null;
+  let activeLessonId = null;
 
   const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -822,14 +971,7 @@
   }
 
   function hasPrepContent(card) {
-    return Boolean(
-      (card.prepIdeas && card.prepIdeas.trim()) ||
-      (card.dbObjectives && card.dbObjectives.trim()) ||
-      (card.dbMaterials && card.dbMaterials.trim()) ||
-      (card.dbProcedure && card.dbProcedure.trim()) ||
-      (card.dbAdaptations && card.dbAdaptations.trim()) ||
-      (card.dbSafetyNotes && card.dbSafetyNotes.trim())
-    );
+    return Boolean(card.prepIdeas && card.prepIdeas.trim());
   }
 
   (async function init() {
@@ -841,7 +983,7 @@
       currentQuarter = m <= 3 ? 'Q1' : m <= 6 ? 'Q2' : m <= 9 ? 'Q3' : 'Q4';
       updateQuarterTabsUi();
 
-      await Promise.all([loadFromCloud(), loadLessonCategories()]);
+      await Promise.all([loadFromCloud(), loadLessonDbCategories()]);
       renderGrid();
     } catch (e) {
       document.getElementById('app').hidden = false;
@@ -850,14 +992,13 @@
     }
   })();
 
-  async function loadLessonCategories() {
+  async function loadLessonDbCategories() {
     try {
       const { data } = await getClient().from('lesson_categories').select('name,course').order('sort_order').order('id');
-      lessonCategoriesList = data || [];
-      const sel = document.getElementById('dbCategory');
-      if (sel && lessonCategoriesList.length) {
-        sel.innerHTML = '<option value="">（未分類）</option>' +
-          lessonCategoriesList.map(c => `<option value="${esc(c.name)}">${esc((c.course ? c.course + '／' : '') + c.name)}</option>`).join('');
+      const sel = document.getElementById('lsDbCategory');
+      if (sel && data && data.length) {
+        sel.innerHTML = '<option value="">選擇《教案資料庫》活動類型…</option>' +
+          data.map(c => `<option value="${esc(c.name)}">${esc((c.course ? c.course + '／' : '') + c.name)}</option>`).join('');
       }
     } catch (e) {}
   }
@@ -879,6 +1020,12 @@
           localStorage.setItem(CLOUD_KEY, data.value);
         }
       }
+      // 確保每張卡片都有 lessonDeck 陣列
+      ['Q1', 'Q2', 'Q3', 'Q4'].forEach(q => {
+        (allQuarterData[q] || []).forEach(c => {
+          if (!Array.isArray(c.lessonDeck)) c.lessonDeck = [];
+        });
+      });
       setCloudBadge('已與雲端同步');
     } catch (e) {
       setCloudBadge('雲端離線（暫存本機）', 'is-err');
@@ -917,13 +1064,15 @@
 
   function renderCardHtml(c) {
     const prepped = hasPrepContent(c);
-    const previewText = c.prepIdeas || c.dbProcedure || c.dbObjectives || c.dbMaterials || '';
+    const deckCount = Array.isArray(c.lessonDeck) ? c.lessonDeck.length : 0;
     return `
       <div class="lesson-card ${c.isAiFeatured ? 'is-ai-featured' : ''} ${prepped ? 'has-prep' : ''}" onclick="openEditCardModal('${esc(c.id)}')">
         <div>
           <div class="lc-top-meta">
             <span class="prep-badge ${prepped ? '' : 'empty'}">${prepped ? '✓ 已有規畫筆記' : '✎ 點擊記錄規畫'}</span>
-            ${c.movedToDbAt ? `<span class="moved-badge">已轉教案庫</span>` : ''}
+            <button type="button" class="deck-link-btn ${deckCount > 0 ? 'has-items' : ''}" onclick="event.stopPropagation(); openDeckModal('${esc(c.id)}')" title="開啟專門儲存這堂課的教案庫">
+              📂 這堂課教案${deckCount > 0 ? ` (${deckCount}張)` : ''}
+            </button>
           </div>
           <div class="lc-title">${esc(c.title)}</div>
           <div class="lc-tags">
@@ -932,7 +1081,7 @@
           ${c.think ? `<div class="lc-block"><strong>想一想：</strong>${esc(c.think)}</div>` : ''}
           ${c.integrate ? `<div class="lc-block"><strong>可融入：</strong>${esc(c.integrate)}</div>` : ''}
         </div>
-        ${prepped ? `<div class="lc-prep-preview"><strong>📝 課前想法／教案：</strong>${esc(previewText)}</div>` : ''}
+        ${prepped ? `<div class="lc-prep-preview"><strong>📝 課前想法：</strong>${esc(c.prepIdeas)}</div>` : ''}
       </div>
     `;
   }
@@ -974,11 +1123,13 @@
     tbody.innerHTML = html;
   }
 
+  /* ================= 彈窗 1：開課前規畫與想法（乾淨獨立） ================= */
   function openEditCardModal(cardId) {
     const c = (allQuarterData[currentQuarter] || []).find(item => item.id === cardId);
     if (!c) return;
 
-    document.getElementById('modalHeaderTitle').textContent = `${currentQuarter} ${DAY_NAMES[c.day]}（${c.slot}）— 課程教案規畫與想法`;
+    const deckCount = Array.isArray(c.lessonDeck) ? c.lessonDeck.length : 0;
+    document.getElementById('modalHeaderTitle').textContent = `${currentQuarter} ${DAY_NAMES[c.day]}（${c.slot}）— 開課前課程規畫與想法`;
     document.getElementById('editCardId').value = c.id;
     document.getElementById('editSlot').value = c.slot;
     document.getElementById('editDay').value = String(c.day);
@@ -989,31 +1140,14 @@
     document.getElementById('editIntegrate').value = c.integrate || '';
     document.getElementById('editPrepIdeas').value = c.prepIdeas || '';
 
-    document.getElementById('dbStatus').value = c.dbStatus || '草稿';
-    const catSel = document.getElementById('dbCategory');
-    if (c.dbCategory && ![...catSel.options].some(o => o.value === c.dbCategory)) {
-      catSel.insertAdjacentHTML('beforeend', `<option value="${esc(c.dbCategory)}">${esc(c.dbCategory)}</option>`);
-    }
-    catSel.value = c.dbCategory || '';
-    document.getElementById('dbDuration').value = c.dbDuration || '';
-    document.getElementById('dbGroupSize').value = c.dbGroupSize || '';
-    document.getElementById('dbTheme').value = c.dbTheme || '';
-    document.getElementById('dbTargetGroup').value = c.dbTargetGroup || '';
-    document.getElementById('dbObjectives').value = c.dbObjectives || '';
-    document.getElementById('dbMaterials').value = c.dbMaterials || '';
-    document.getElementById('dbSafetyNotes').value = c.dbSafetyNotes || '';
-    document.getElementById('dbProcedure').value = c.dbProcedure || '';
-    document.getElementById('dbAdaptations').value = c.dbAdaptations || '';
-    document.getElementById('dbInspiration').value = c.dbInspiration || '';
-    document.getElementById('dbTags').value = c.dbTags || (c.tags || []).join('、');
-    document.getElementById('dbMovedHint').textContent = c.movedToDbAt ? `已於 ${c.movedToDbAt} 存入教案資料庫` : '';
-
+    document.getElementById('btnSwitchToDeck').textContent = `📂 打開這堂課的專屬教案庫（目前 ${deckCount} 張）→`;
+    document.getElementById('btnSwitchToDeck').style.display = 'inline-flex';
     document.getElementById('btnDeleteCard').style.display = 'inline-block';
     document.getElementById('cardModal').classList.add('open');
   }
 
   function openAddCardModal(defaultSlot = '09:30–11:30', defaultDay = 1) {
-    document.getElementById('modalHeaderTitle').textContent = `${currentQuarter} — 新增課程教案規畫卡片`;
+    document.getElementById('modalHeaderTitle').textContent = `${currentQuarter} — 新增課程卡片`;
     document.getElementById('editCardId').value = '';
     document.getElementById('editSlot').value = defaultSlot;
     document.getElementById('editDay').value = String(defaultDay);
@@ -1024,21 +1158,7 @@
     document.getElementById('editIntegrate').value = '';
     document.getElementById('editPrepIdeas').value = '';
 
-    document.getElementById('dbStatus').value = '草稿';
-    document.getElementById('dbCategory').value = '';
-    document.getElementById('dbDuration').value = '';
-    document.getElementById('dbGroupSize').value = '';
-    document.getElementById('dbTheme').value = '';
-    document.getElementById('dbTargetGroup').value = '';
-    document.getElementById('dbObjectives').value = '';
-    document.getElementById('dbMaterials').value = '';
-    document.getElementById('dbSafetyNotes').value = '';
-    document.getElementById('dbProcedure').value = '';
-    document.getElementById('dbAdaptations').value = '';
-    document.getElementById('dbInspiration').value = '';
-    document.getElementById('dbTags').value = '';
-    document.getElementById('dbMovedHint').textContent = '';
-
+    document.getElementById('btnSwitchToDeck').style.display = 'none';
     document.getElementById('btnDeleteCard').style.display = 'none';
     document.getElementById('cardModal').classList.add('open');
   }
@@ -1047,66 +1167,43 @@
     document.getElementById('cardModal').classList.remove('open');
   }
 
-  function syncPrepToLessonFields() {
-    const ideas = document.getElementById('editPrepIdeas').value.trim();
-    const think = document.getElementById('editThink').value.trim();
-    const integrate = document.getElementById('editIntegrate').value.trim();
-    const inspEl = document.getElementById('dbInspiration');
-    const combined = [ideas, think ? '【課前想一想】' + think : '', integrate ? '【可融入點子】' + integrate : ''].filter(Boolean).join('\n\n');
-    if (combined) {
-      inspEl.value = inspEl.value.trim() ? (inspEl.value.trim() + '\n\n' + combined) : combined;
-    }
-    if (!document.getElementById('dbTags').value.trim()) {
-      document.getElementById('dbTags').value = document.getElementById('editTags').value.trim();
-    }
-    alert('已將開課前規畫與想法帶入下方「教案資料庫格式」欄位，您可再補充流程與材料後存入教案資料庫。');
-  }
-
-  function collectCardFormData(existingId) {
-    const title = document.getElementById('editTitle').value.trim();
-    if (!title) { alert('請填寫課程名稱！'); return null; }
-    const rawTags = document.getElementById('editTags').value.trim();
-    const tags = rawTags ? rawTags.split(/[、,，]/).map(s => s.trim()).filter(Boolean) : [];
-    const prev = existingId ? (allQuarterData[currentQuarter] || []).find(x => x.id === existingId) : null;
-
-    return {
-      id: existingId || ('card_' + Date.now()),
-      slot: document.getElementById('editSlot').value,
-      day: parseInt(document.getElementById('editDay').value, 10),
-      isAiFeatured: document.getElementById('editIsAiFeatured').checked,
-      title,
-      tags,
-      think: document.getElementById('editThink').value.trim(),
-      integrate: document.getElementById('editIntegrate').value.trim(),
-      prepIdeas: document.getElementById('editPrepIdeas').value.trim(),
-      dbStatus: document.getElementById('dbStatus').value || '草稿',
-      dbCategory: document.getElementById('dbCategory').value || null,
-      dbDuration: document.getElementById('dbDuration').value ? parseInt(document.getElementById('dbDuration').value, 10) : null,
-      dbGroupSize: document.getElementById('dbGroupSize').value.trim() || null,
-      dbTheme: document.getElementById('dbTheme').value.trim() || null,
-      dbTargetGroup: document.getElementById('dbTargetGroup').value.trim() || null,
-      dbObjectives: document.getElementById('dbObjectives').value.trim() || null,
-      dbMaterials: document.getElementById('dbMaterials').value.trim() || null,
-      dbSafetyNotes: document.getElementById('dbSafetyNotes').value.trim() || null,
-      dbProcedure: document.getElementById('dbProcedure').value.trim() || null,
-      dbAdaptations: document.getElementById('dbAdaptations').value.trim() || null,
-      dbInspiration: document.getElementById('dbInspiration').value.trim() || null,
-      dbTags: document.getElementById('dbTags').value.trim() || null,
-      movedToDbAt: prev ? (prev.movedToDbAt || '') : ''
-    };
-  }
-
   async function saveCardModal() {
     const id = document.getElementById('editCardId').value;
-    const obj = collectCardFormData(id);
-    if (!obj) return;
+    const title = document.getElementById('editTitle').value.trim();
+    if (!title) { alert('請填寫課程名稱！'); return; }
 
+    const rawTags = document.getElementById('editTags').value.trim();
+    const tags = rawTags ? rawTags.split(/[、,，]/).map(s => s.trim()).filter(Boolean) : [];
     const list = allQuarterData[currentQuarter];
+
     if (id) {
       const idx = list.findIndex(x => x.id === id);
-      if (idx !== -1) list[idx] = obj;
+      if (idx !== -1) {
+        list[idx] = {
+          ...list[idx],
+          slot: document.getElementById('editSlot').value,
+          day: parseInt(document.getElementById('editDay').value, 10),
+          isAiFeatured: document.getElementById('editIsAiFeatured').checked,
+          title,
+          tags,
+          think: document.getElementById('editThink').value.trim(),
+          integrate: document.getElementById('editIntegrate').value.trim(),
+          prepIdeas: document.getElementById('editPrepIdeas').value.trim()
+        };
+      }
     } else {
-      list.push(obj);
+      list.push({
+        id: 'card_' + Date.now(),
+        slot: document.getElementById('editSlot').value,
+        day: parseInt(document.getElementById('editDay').value, 10),
+        isAiFeatured: document.getElementById('editIsAiFeatured').checked,
+        title,
+        tags,
+        think: document.getElementById('editThink').value.trim(),
+        integrate: document.getElementById('editIntegrate').value.trim(),
+        prepIdeas: document.getElementById('editPrepIdeas').value.trim(),
+        lessonDeck: []
+      });
     }
 
     closeCardModal();
@@ -1114,93 +1211,267 @@
     await saveToCloud();
   }
 
-  async function saveAndSendToLessonDb(removeFromQuarter) {
-    const id = document.getElementById('editCardId').value;
-    const obj = collectCardFormData(id);
-    if (!obj) return;
-
-    const inspParts = [
-      obj.dbInspiration || '',
-      obj.prepIdeas ? '【開課前規畫與想法】\n' + obj.prepIdeas : '',
-      obj.think ? '【想一想】' + obj.think : '',
-      obj.integrate ? '【可融入】' + obj.integrate : ''
-    ].filter(Boolean);
-
-    const payload = {
-      title: obj.title,
-      status: obj.dbStatus || '草稿',
-      category: obj.dbCategory || null,
-      theme: obj.dbTheme || null,
-      target_group: obj.dbTargetGroup || null,
-      duration_min: obj.dbDuration,
-      group_size: obj.dbGroupSize || null,
-      objectives: obj.dbObjectives || null,
-      materials: obj.dbMaterials || null,
-      safety_notes: obj.dbSafetyNotes || null,
-      procedure: obj.dbProcedure || null,
-      adaptations: obj.dbAdaptations || null,
-      inspiration: inspParts.join('\n\n') || null,
-      tags: obj.dbTags || (obj.tags.length ? obj.tags.join('、') : null)
-    };
-
-    try {
-      setCloudBadge('寫入教案資料庫中…', 'is-saving');
-      const { error } = await getClient().from('lesson_plans').insert(payload);
-      if (error) throw error;
-
-      const nowStr = new Date().toLocaleDateString('zh-TW');
-      obj.movedToDbAt = nowStr;
-
-      let list = allQuarterData[currentQuarter] || [];
-      if (removeFromQuarter) {
-        list = list.filter(x => x.id !== obj.id);
-      } else if (id) {
-        const idx = list.findIndex(x => x.id === id);
-        if (idx !== -1) list[idx] = obj;
-      } else {
-        list.push(obj);
-      }
-      allQuarterData[currentQuarter] = list;
-
-      closeCardModal();
-      renderGrid();
-      await saveToCloud();
-      alert(removeFromQuarter
-        ? `已將「${obj.title}」移至《教案資料庫》，並從 ${currentQuarter} 規畫卡片移除！`
-        : `已將「${obj.title}」存入《教案資料庫》，本季卡片也已保留！`);
-    } catch (e) {
-      setCloudBadge('寫入教案資料庫失敗', 'is-err');
-      alert('寫入教案資料庫失敗：' + (e.message || e));
-    }
-  }
-
   async function deleteCurrentCard() {
     const id = document.getElementById('editCardId').value;
     if (!id) return;
-    if (!confirm('確定要刪除這張課程規畫卡片嗎？')) return;
+    if (!confirm('確定要刪除這張課程卡片嗎？（此卡片專屬教案庫內的教案也會一併刪除）')) return;
     allQuarterData[currentQuarter] = (allQuarterData[currentQuarter] || []).filter(x => x.id !== id);
     closeCardModal();
     renderGrid();
     await saveToCloud();
   }
 
+  async function switchFromPrepToDeck() {
+    const id = document.getElementById('editCardId').value;
+    if (!id) return;
+    await saveCardModal();
+    openDeckModal(id);
+  }
+
+  /* ================= 彈窗 2：專門儲存「這堂課的教案庫」 ================= */
+  function openDeckModal(cardId) {
+    const c = (allQuarterData[currentQuarter] || []).find(item => item.id === cardId);
+    if (!c) return;
+    if (!Array.isArray(c.lessonDeck)) c.lessonDeck = [];
+
+    activeDeckCardId = cardId;
+    document.getElementById('deckCardId').value = cardId;
+    document.getElementById('deckModalTitle').textContent = `📂 【${c.title}】專屬課堂教案庫（${currentQuarter} ${DAY_NAMES[c.day]}）`;
+
+    activeLessonId = c.lessonDeck.length > 0 ? c.lessonDeck[0].id : null;
+    renderDeckModal();
+    document.getElementById('deckModal').classList.add('open');
+  }
+
+  function closeDeckModal() {
+    document.getElementById('deckModal').classList.remove('open');
+    activeDeckCardId = null;
+    activeLessonId = null;
+    renderGrid();
+  }
+
+  function getActiveDeckCard() {
+    return (allQuarterData[currentQuarter] || []).find(item => item.id === activeDeckCardId) || null;
+  }
+
+  function renderDeckModal() {
+    const c = getActiveDeckCard();
+    if (!c) return;
+    const deck = c.lessonDeck || [];
+    document.getElementById('deckCountLabel').textContent = `本課教案清單（${deck.length} 張）`;
+
+    const listEl = document.getElementById('deckLessonList');
+    if (!deck.length) {
+      listEl.innerHTML = '<div style="padding:20px 12px;text-align:center;color:#8a847a;font-size:0.84rem">尚無教案，請按右上方「＋ 新增教案」</div>';
+      document.getElementById('deckEmptyHint').style.display = 'block';
+      document.getElementById('deckFormWrap').style.display = 'none';
+      return;
+    }
+
+    listEl.innerHTML = deck.map(ls => `
+      <div class="deck-item ${ls.id === activeLessonId ? 'active' : ''}" onclick="selectLessonInDeck('${esc(ls.id)}')">
+        <div class="deck-item-title">${esc(ls.title || '未命名教案')}</div>
+        <div class="deck-item-meta">
+          <span class="st-pill st-${esc(ls.status || '預備中')}">${esc(ls.status || '預備中')}</span>
+          ${ls.trialDate ? `<span>${esc(ls.trialDate)}</span>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    const activeLs = deck.find(x => x.id === activeLessonId) || deck[0];
+    activeLessonId = activeLs.id;
+
+    document.getElementById('deckEmptyHint').style.display = 'none';
+    document.getElementById('deckFormWrap').style.display = 'flex';
+
+    document.getElementById('lessonItemId').value = activeLs.id;
+    document.getElementById('lsTitle').value = activeLs.title || '';
+    document.getElementById('lsStatus').value = activeLs.status || '預備中';
+    document.getElementById('lsTrialDate').value = activeLs.trialDate || '';
+    document.getElementById('lsTheme').value = activeLs.theme || '';
+    document.getElementById('lsTarget').value = activeLs.target || '';
+    document.getElementById('lsDuration').value = activeLs.duration || 120;
+    document.getElementById('lsObjectives').value = activeLs.objectives || '';
+    document.getElementById('lsMaterials').value = activeLs.materials || '';
+    document.getElementById('lsProcedure').value = activeLs.procedure || '';
+    document.getElementById('lsAdaptations').value = activeLs.adaptations || '';
+    document.getElementById('lsSafety').value = activeLs.safety || '';
+    document.getElementById('lsTrialNotes').value = activeLs.trialNotes || '';
+    document.getElementById('lsDbCategory').value = activeLs.dbCategory || '';
+    document.getElementById('lsArchivedHint').textContent = activeLs.archivedAt
+      ? `✓ 已於 ${activeLs.archivedAt} 歸納至《教案資料庫》（若再修改，可再次按歸納產生最新定稿）`
+      : '尚未歸納至《教案資料庫》';
+  }
+
+  function selectLessonInDeck(lessonId) {
+    activeLessonId = lessonId;
+    renderDeckModal();
+  }
+
+  async function createNewLessonInDeck() {
+    const c = getActiveDeckCard();
+    if (!c) return;
+    const seq = c.lessonDeck.length + 1;
+    const newItem = {
+      id: 'ls_' + Date.now(),
+      title: `${c.title}－第 ${seq} 堂教案`,
+      status: '預備中',
+      trialDate: '',
+      theme: '',
+      target: '輕中度失智長輩',
+      duration: 120,
+      objectives: '',
+      materials: '',
+      procedure: '',
+      adaptations: '',
+      safety: '',
+      trialNotes: c.prepIdeas ? `【參考課前規畫想法】\n${c.prepIdeas}` : '',
+      dbCategory: '',
+      archivedAt: ''
+    };
+    c.lessonDeck.unshift(newItem);
+    activeLessonId = newItem.id;
+    renderDeckModal();
+    await saveToCloud();
+  }
+
+  function readDeckFormValues(existingItem) {
+    const title = document.getElementById('lsTitle').value.trim();
+    if (!title) { alert('請填寫教案名稱！'); return null; }
+    return {
+      ...existingItem,
+      title,
+      status: document.getElementById('lsStatus').value,
+      trialDate: document.getElementById('lsTrialDate').value.trim(),
+      theme: document.getElementById('lsTheme').value.trim(),
+      target: document.getElementById('lsTarget').value.trim(),
+      duration: parseInt(document.getElementById('lsDuration').value, 10) || 120,
+      objectives: document.getElementById('lsObjectives').value.trim(),
+      materials: document.getElementById('lsMaterials').value.trim(),
+      procedure: document.getElementById('lsProcedure').value.trim(),
+      adaptations: document.getElementById('lsAdaptations').value.trim(),
+      safety: document.getElementById('lsSafety').value.trim(),
+      trialNotes: document.getElementById('lsTrialNotes').value.trim(),
+      dbCategory: document.getElementById('lsDbCategory').value
+    };
+  }
+
+  async function saveCurrentLessonInDeck() {
+    const c = getActiveDeckCard();
+    if (!c) return;
+    const idx = c.lessonDeck.findIndex(x => x.id === activeLessonId);
+    if (idx === -1) return;
+
+    const updated = readDeckFormValues(c.lessonDeck[idx]);
+    if (!updated) return;
+    c.lessonDeck[idx] = updated;
+
+    renderDeckModal();
+    await saveToCloud();
+  }
+
+  async function duplicateLessonInDeck() {
+    const c = getActiveDeckCard();
+    if (!c) return;
+    const idx = c.lessonDeck.findIndex(x => x.id === activeLessonId);
+    if (idx === -1) return;
+
+    const updated = readDeckFormValues(c.lessonDeck[idx]);
+    if (!updated) return;
+    c.lessonDeck[idx] = updated;
+
+    const copyItem = {
+      ...JSON.parse(JSON.stringify(updated)),
+      id: 'ls_' + Date.now(),
+      title: updated.title + '（修正版）',
+      status: '預備中',
+      archivedAt: ''
+    };
+    c.lessonDeck.unshift(copyItem);
+    activeLessonId = copyItem.id;
+    renderDeckModal();
+    await saveToCloud();
+  }
+
+  async function deleteCurrentLessonInDeck() {
+    const c = getActiveDeckCard();
+    if (!c || !activeLessonId) return;
+    if (!confirm('確定要刪除這張課堂教案嗎？（已歸納進總《教案資料庫》的資料不會被刪除）')) return;
+
+    c.lessonDeck = c.lessonDeck.filter(x => x.id !== activeLessonId);
+    activeLessonId = c.lessonDeck.length > 0 ? c.lessonDeck[0].id : null;
+    renderDeckModal();
+    await saveToCloud();
+  }
+
+  // 試用修正完成後，正式歸納進全據點《教案資料庫》（lesson_plans 資料表）
+  async function archiveLessonToMainDb() {
+    const c = getActiveDeckCard();
+    if (!c) return;
+    const idx = c.lessonDeck.findIndex(x => x.id === activeLessonId);
+    if (idx === -1) return;
+
+    const updated = readDeckFormValues(c.lessonDeck[idx]);
+    if (!updated) return;
+
+    const inspList = [
+      `【來源課程】${currentQuarter} ${DAY_NAMES[c.day]}（${c.slot}）${c.title}`,
+      updated.trialDate ? `【試用日期／週次】${updated.trialDate}` : '',
+      updated.trialNotes ? `【課堂試用觀察與修正記錄】\n${updated.trialNotes}` : ''
+    ].filter(Boolean);
+
+    const dbPayload = {
+      title: updated.title,
+      status: '已執行',
+      category: updated.dbCategory || null,
+      theme: updated.theme || null,
+      target_group: updated.target || null,
+      duration_min: updated.duration || 120,
+      objectives: updated.objectives || null,
+      materials: updated.materials || null,
+      safety_notes: updated.safety || null,
+      procedure: updated.procedure || null,
+      adaptations: updated.adaptations || null,
+      inspiration: inspList.join('\n\n'),
+      tags: (c.tags || []).join('、') || null
+    };
+
+    try {
+      setCloudBadge('歸納至教案資料庫中…', 'is-saving');
+      const { error } = await getClient().from('lesson_plans').insert(dbPayload);
+      if (error) throw error;
+
+      const today = new Date().toLocaleDateString('zh-TW');
+      updated.status = '已歸納教案庫';
+      updated.archivedAt = today;
+      c.lessonDeck[idx] = updated;
+
+      renderDeckModal();
+      await saveToCloud();
+      alert(`已成功將「${updated.title}」歸納至《教案資料庫》（狀態：已執行，並完整保留您的試用修正記錄）！`);
+    } catch (e) {
+      setCloudBadge('歸納失敗', 'is-err');
+      alert('歸納至《教案資料庫》失敗：' + (e.message || e));
+    }
+  }
+
+  /* ================= 季度複製與還原 ================= */
   async function copyCurrentQuarterToNext() {
     const order = ['Q1', 'Q2', 'Q3', 'Q4'];
     const idx = order.indexOf(currentQuarter);
     const nextQ = order[(idx + 1) % 4];
-    if (!confirm(`確定將 ${currentQuarter} 的所有課程卡片與備課想法複製覆蓋到 ${nextQ} 嗎？`)) return;
+    if (!confirm(`確定將 ${currentQuarter} 的課程卡片與課前規畫複製到 ${nextQ} 嗎？`)) return;
 
     allQuarterData[nextQ] = JSON.parse(JSON.stringify(allQuarterData[currentQuarter])).map((c, i) => ({
       ...c,
-      id: `${nextQ}_${Date.now()}_${i}`,
-      movedToDbAt: ''
+      id: `${nextQ}_${Date.now()}_${i}`
     }));
     switchQuarter(nextQ);
     await saveToCloud();
   }
 
   async function resetCurrentQuarterDefaults() {
-    if (!confirm(`確定要將 ${currentQuarter} 還原為系統預設的週課表卡片嗎？（您在此季寫的課前筆記將會清除）`)) return;
+    if (!confirm(`確定要將 ${currentQuarter} 還原為系統預設的週課表卡片嗎？`)) return;
     allQuarterData[currentQuarter] = JSON.parse(JSON.stringify(DEFAULT_CARDS)).map((c, i) => ({
       ...c,
       id: `${currentQuarter}_def_${i}`
@@ -1211,6 +1482,9 @@
 
   document.getElementById('cardModal').addEventListener('click', function (e) {
     if (e.target === this) closeCardModal();
+  });
+  document.getElementById('deckModal').addEventListener('click', function (e) {
+    if (e.target === this) closeDeckModal();
   });
 </script>
 </body>
