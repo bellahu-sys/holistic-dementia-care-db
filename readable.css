@@ -11,12 +11,12 @@
    以 rem 設定大小的頁面，字級會跟著下方 html 字級一起放大
    ===================================================================== */
 html{font-size:18px;-webkit-text-size-adjust:100%}
-body{line-height:1.58;color:#1c1917}
+body{line-height:1.58;color:#2b2a28}
 /* 按鈕、輸入框沒有另外指定字級時，跟內文一樣大（:where 不會蓋掉各頁自己的設定） */
 :where(button,input,select,textarea){font-size:inherit;font-family:inherit}
-input,select,textarea{color:#1c1917}
-input::placeholder,textarea::placeholder{color:#64748b}
-:where(input,select,textarea):focus{outline:2px solid #ea580c;outline-offset:1px;border-color:#ea580c}
-:where(button,a):focus-visible{outline:2px solid #ea580c;outline-offset:2px}
+input,select,textarea{color:#2b2a28}
+input::placeholder,textarea::placeholder{color:#6f6b63}
+:where(input,select,textarea):focus{outline:2px solid #5b6aa8;outline-offset:1px;border-color:#5b6aa8}
+:where(button,a):focus-visible{outline:2px solid #5b6aa8;outline-offset:2px}
 @media (max-width:760px){html{font-size:17px}}
 @media print{html{font-size:16px}}
