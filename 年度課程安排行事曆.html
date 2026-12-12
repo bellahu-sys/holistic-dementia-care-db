@@ -2886,7 +2886,7 @@
     loadRecurringForMonth();
   }
 
-  // ===== 定期提醒（在「每日工作檢核表 → 三、定期提醒」設定）：本月到期事項 =====
+  // ===== 定期提醒（點選前往「備忘錄」查看）：本月到期事項 =====
   let recurringItems = [];        // 目前月份的到期事項 [{date, label, note, status}]
   let recurringLoadSeq = 0;
   function waitRemindModule() {
@@ -2940,7 +2940,7 @@
   }
   function recurringTitle(it) {
     const st = it.status === 'done' ? '已完成' : it.status === 'over' ? `已過期 ${-it.left} 天，尚未完成` : it.left === 0 ? '今天到期' : `還有 ${it.left} 天`;
-    return `${it.label}｜${it.date}｜${st}${it.note ? '｜' + it.note : ''}｜點一下到「每日工作檢核表」按已完成`;
+    return `${it.label}｜${it.date}｜${st}${it.note ? '｜' + it.note : ''}｜點一下前往「備忘錄」查看`;
   }
   function renderRecurringStrip() {
     const el = document.getElementById('recurringStrip');
@@ -2950,12 +2950,12 @@
       const p = it.date.split('-');
       const md = `${parseInt(p[1], 10)}/${parseInt(p[2], 10)}`;
       const mark = it.status === 'done' ? '✓' : it.status === 'over' ? '逾期' : '';
-      return `<a class="rc-chip rc-${it.status}" href="每日工作檢核表.html#recurring" title="${escapeHtml(recurringTitle(it))}">${md} <span class="rc-txt">${escapeHtml(it.label)}</span>${mark ? ' ' + mark : ''}</a>`;
+      return `<a class="rc-chip rc-${it.status}" href="備忘錄.html" title="${escapeHtml(recurringTitle(it))}">${md} <span class="rc-txt">${escapeHtml(it.label)}</span>${mark ? ' ' + mark : ''}</a>`;
     }).join('');
   }
   function recurringDayTags(isoDate) {
     return recurringItems.filter(it => it.date === isoDate).map(it =>
-      `<span class="rc-day-tag rc-${it.status}" title="${escapeHtml(recurringTitle(it))}" onclick="event.stopPropagation(); location.href='每日工作檢核表.html#recurring';">定期｜${escapeHtml(it.label)}</span>`
+      `<span class="rc-day-tag rc-${it.status}" title="${escapeHtml(recurringTitle(it))}" onclick="event.stopPropagation(); location.href='備忘錄.html';">定期｜${escapeHtml(it.label)}</span>`
     ).join('');
   }
 

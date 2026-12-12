@@ -73,7 +73,7 @@ window.LZ_REGISTRY = {
       tabs: [ { key: 'main', title: '', items: [] } ]
     },
     {
-      key: 'admin', title: '二、行政與記錄', short: '行政與記錄', tag: '橄欖綠專區',
+      key: 'admin', title: '三、行政與記錄', short: '行政與記錄', tag: '橄欖綠專區',
       plan: '據點規則、行政事項與各類記錄。',
       tabs: [ { key: 'main', title: '', items: [
         'memo',
@@ -81,7 +81,7 @@ window.LZ_REGISTRY = {
       ] } ]
     },
     {
-      key: 'course', title: '三、課程與活動', short: '課程與活動', tag: '靛紫藍專區',
+      key: 'course', title: '四、課程與活動', short: '課程與活動', tag: '靛紫藍專區',
       tabs: [ { key: 'main', title: '', items: [
         'goals',
         'lessonPlan',
@@ -96,12 +96,12 @@ window.LZ_REGISTRY = {
       ] } ]
     },
     {
-      key: 'staff', title: '四、人員與志工', short: '人員與志工', tag: '天青藍專區',
+      key: 'staff', title: '五、人員與志工', short: '人員與志工', tag: '天青藍專區',
       plan: '工作人員、志工、講師資料與出勤時數。',
       tabs: [ { key: 'main', title: '', items: [] } ]
     },
     {
-      key: 'fund', title: '五、經費與核銷', short: '經費與核銷', tag: '玫瑰酒紅專區',
+      key: 'fund', title: '六、經費與核銷', short: '經費與核銷', tag: '玫瑰酒紅專區',
       tabs: [ { key: 'main', title: '', items: [
         'budget',
         'actual',
@@ -112,14 +112,14 @@ window.LZ_REGISTRY = {
       ] } ]
     },
     {
-      key: 'share', title: '六、分享連結', short: '分享連結', tag: '葡萄紫專區',
+      key: 'share', title: '七、分享連結', short: '分享連結', tag: '葡萄紫專區',
       plan: '唯讀分享連結的建立與管理。',
       tabs: [ { key: 'main', title: '', items: [
         'shares',
       ] } ]
     },
     {
-      key: 'system', title: '七、報表與系統', short: '報表與系統', tag: '石板灰專區',
+      key: 'system', title: '八、報表與系統', short: '報表與系統', tag: '石板灰專區',
       plan: '政府報表、統計分析、資料修改紀錄與系統設定。',
       tabs: [ { key: 'main', title: '', items: [
         'audit',
