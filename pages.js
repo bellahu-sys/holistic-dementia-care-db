@@ -1,44 +1,20 @@
 /*
  * 全人關懷失智社區服務據點 雲端系統：頁面清單（全站唯一的名稱／說明／顏色／分區來源）
- * （與老庄社區據點系統同一套寫法）
- *
- * 要改標籤、說明、顏色、頁面歸屬或新增頁面，只要改這個檔案：
- *   首頁卡片、上方導覽列下拉選單、第二列快速切換列，都會自動跟著變。
- *
- * 零、site    ：系統名稱、瀏覽器暫存前綴（與老庄分開，避免同網域互相干擾）
- * 一、colors  ：各區塊的顏色（首頁區塊與快速切換列共用）
- * 二、pages   ：每一頁的檔名與說明
- *                file  = 真實檔名
- *                name  = 頁面名稱，一律等於檔名（不含 .html）；首頁卡片、導覽列、
- *                        頁面大標題、瀏覽器分頁都用這個名稱，請勿另取別名
- *                desc／badge = 首頁卡片說明與標籤
- *                share = true 表示此頁可產生「唯讀分享連結」（會出現在分享連結管理的頁面選單）
- *                        頁面本身也要支援唯讀檢視（載入 share.js），資料庫也要有對應的分享讀取函式
- * 三、sections：首頁區塊與分頁，決定首頁卡片排列，也決定導覽列下拉選單內容
- *                項目可寫頁面代號，或 { page: '代號', desc/badge: '此處專用文字' } 覆寫說明（名稱不可覆寫）
- *                navHide: true 的分頁不會出現在導覽列（只是首頁的篩選檢視）
- *                plan：此區還沒有頁面時，首頁顯示的規劃說明
- * 四、quick   ：第二列快速切換列的分組（from 指定來源區塊或分頁，名稱自動帶入）
- *
- * 新增頁面的步驟：
- *   1. 在 pages 加一行（代號: { file, desc, badge }）
- *   2. 把代號放進 sections 對應區塊的 items
- *   3. 新頁面 </head> 前加入：<script src="pages.js"></script> 與 <script src="nav.js" defer></script>
  */
 window.LZ_REGISTRY = {
 
   /* ===== 零、系統設定 ===== */
   site: {
     brand: '全人關懷失智社區服務據點 ｜ 雲端系統',
-    storePrefix: 'hd',        // 瀏覽器暫存名稱前綴
-    reminders: false,         // 共用提醒中心（reminders.js）尚未建立，先不顯示「提醒」按鈕
-    logout: true,             // 導覽列顯示「登出」（本系統使用帳號密碼登入）
-    memo: true,               // 導覽列顯示「備忘錄」按鈕（memo.js）：到期閃爍、快速新增、手機通知
-    goalTips: true,           // 課程與活動區的頁面顯示「據點目標提醒」（goal-tips.js）
-    zoom: 0.8                 // 電腦版畫面預設縮放比例（1 = 100%、0.8 = 80%）；手機與列印不受影響
+    storePrefix: 'hd',
+    reminders: false,
+    logout: true,
+    memo: true,
+    goalTips: true,
+    zoom: 0.8
   },
 
-  /* ===== 一、各區塊的顏色（低彩度同色系；main 用於色點、上緣細線與按鈕） ===== */
+  /* ===== 一、各區塊的顏色 ===== */
   colors: {
     case:    { main: '#3f7d6e', dark: '#2f5f54', bg: '#eef5f2', border: '#d3e4dd', badgeBg: '#e3efea', badgeText: '#2f5f54', hotBg: '#f4f9f7', hotBorder: '#a9cbbf', tint: '#ffffff' },
     service: { main: '#b7793a', dark: '#8a5a2a', bg: '#f8f1e7', border: '#ead9c2', badgeBg: '#f3e6d4', badgeText: '#8a5a2a', hotBg: '#fbf6ef', hotBorder: '#d9b88f', tint: '#ffffff' },
@@ -52,6 +28,7 @@ window.LZ_REGISTRY = {
 
   /* ===== 二、每一頁的名稱與說明 ===== */
   pages: {
+    lessonPlan: { file: '課程教案規畫.html', desc: '依每日作息時段與週課表卡片呈現各堂課程方向，點擊任一堂課卡面即可記錄開課前的課程規畫、流程構想、材料清單與靈感筆記，即時存入雲端。', badge: '課前規畫・卡片筆記', hot: true },
     weekly:   { file: '四季週課表總覽.html', desc: '依 08:30–16:30 作息規劃 Q1–Q4 每季主題與週課表，可存多個版本切換、指定正式版、存為預設值，並列印申請書／核銷格式或海報版課表。', badge: '版本切換・列印海報', hot: true },
     calendar: { file: '年度課程安排行事曆.html', desc: '1–12 月跨月拖曳排課、上午／下午認知促進常態課一鍵鋪設、調課停課、右鍵貼上，以及各計畫排定日期總覽與一鍵複製。', badge: '課程安排・可分享唯讀', share: true },
     budget:   { file: '經費預算表.html', desc: '依辦公日曆計算服務天數，填寫申請書的經費需求表與經費概算表，自動核對兩表與認知促進上限，即時存入雲端。', badge: '申請用・雲端即時儲存' },
@@ -78,7 +55,7 @@ window.LZ_REGISTRY = {
     handover: { file: '交接打包.html', desc: '一鍵把目前所有頁面與資料打包成「本機版」壓縮檔，交給接手的人在自己電腦使用，不需要 Supabase、GitHub 帳號。', badge: '交接用・本機版' },
   },
 
-  /* ===== 三、首頁區塊與分頁（也是導覽列下拉選單的來源） ===== */
+  /* ===== 三、首頁區塊與分頁 ===== */
   sections: [
     {
       key: 'case', title: '一、個案與照顧者', short: '個案與照顧者', tag: '翡翠綠專區',
@@ -106,6 +83,7 @@ window.LZ_REGISTRY = {
       key: 'course', title: '三、課程與活動', short: '課程與活動', tag: '靛紫藍專區',
       tabs: [ { key: 'main', title: '', items: [
         'goals',
+        'lessonPlan',
         'calendar',
         'weekly',
         'lessons',
@@ -150,7 +128,7 @@ window.LZ_REGISTRY = {
     },
   ],
 
-  /* ===== 四、第二列「快速切換」分組（還沒有頁面的區塊不必列） ===== */
+  /* ===== 四、第二列「快速切換」分組 ===== */
   quick: [
     { key: 'case', title: '個案與照顧者', from: ['case'] },
     { key: 'admin', title: '行政與記錄', from: ['admin'] },
@@ -161,11 +139,10 @@ window.LZ_REGISTRY = {
   ]
 };
 
-/* ===== 以下是讀取上面清單的小工具（一般不用改；與老庄版相同，另加：空區塊不進導覽列） ===== */
+/* ===== 讀取清單的小工具 ===== */
 (function (R) {
   'use strict';
 
-  // 全站畫面縮放：依 site.zoom 設定，只套用在電腦螢幕（寬度大於 760px），手機與列印維持原尺寸
   (function () {
     var z = Number(R.site && R.site.zoom);
     if (!z || z === 1 || document.getElementById('lz-zoom-style')) return;
@@ -175,12 +152,11 @@ window.LZ_REGISTRY = {
     (document.head || document.documentElement).appendChild(s);
   })();
 
-  // 把清單裡的一個項目（頁面代號或覆寫物件）整理成完整資料
   R.resolve = function (item) {
     var o = (typeof item === 'string') ? { page: item } : item;
     var p = R.pages[o.page];
     if (!p) return null;
-    var name = String(p.file).replace(/\.html$/i, '');   // 名稱一律等於檔名
+    var name = String(p.file).replace(/\.html$/i, '');
     return {
       key: o.page, file: p.file, name: name,
       short: name,
@@ -192,7 +168,6 @@ window.LZ_REGISTRY = {
     };
   };
 
-  // 檔名對照表：每一頁在首頁哪個區塊／分頁
   R.fileIndex = function () {
     var out = [], seen = {};
     R.sections.forEach(function (s) {
@@ -213,7 +188,6 @@ window.LZ_REGISTRY = {
     return out;
   };
 
-  // 可產生唯讀分享連結的頁面（pages 裡標 share: true 的）
   R.sharePages = function () {
     return Object.keys(R.pages).filter(function (k) { return R.pages[k].share; }).map(function (k) { return R.resolve(k); });
   };
@@ -223,7 +197,6 @@ window.LZ_REGISTRY = {
     return null;
   };
 
-  // 上方導覽列下拉選單：每個區塊一個選單，每個（未隱藏的）分頁一欄；沒有頁面的區塊不顯示
   R.navZones = function () {
     return R.sections.map(function (s) {
       return {
@@ -235,7 +208,6 @@ window.LZ_REGISTRY = {
     }).filter(function (z) { return z.cols.length; });
   };
 
-  // 第二列快速切換：依 quick 設定組成；每個項目帶著來源區塊（顏色用）
   R.quickGroups = function () {
     return R.quick.map(function (g) {
       var items = [], seen = {}, secs = [];
