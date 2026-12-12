@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="樂齡競賽與活動.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>樂齡競賽與活動 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="cloud-store.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="readable.css">
+  <script src="pages.js"></script>
+  <script src="nav.js" defer></script>
+  <style>
+    :root {
+      --primary: #2f5d52;
+      --course: #5b6aa8;
+      --course-dark: #444f82;
+      --course-bg: #eff0f7;
+      --course-bd: #d6d9ea;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --border: #e4e0d8;
+      --line: #efece6;
+      --text: #2b2a28;
+      --muted: #6f6b63;
+    }
+
+    * { box-sizing: border-box; font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.55; }
+
+    .container { max-width: 1360px; margin: 16px auto 50px auto; padding: 0 16px; }
+
+    .main-panel {
+      background: var(--card);
+      border: 1px solid #d9d2c5;
+      border-radius: 12px;
+      padding: 18px 20px 24px 20px;
+      box-shadow: inset 0 3px 0 var(--course), 0 2px 8px rgba(60, 50, 30, 0.05);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title-wrap h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.25rem;
+      color: #2c2823;
+    }
+
+    .panel-subtitle {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .save-pill {
+      font-size: 0.82rem;
+      font-weight: bold;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #eef5f2;
+      color: #2f5d52;
+      border: 1px solid #c5ddd5;
+    }
+    .save-pill.is-saving { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .save-pill.is-err { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+
+    .btn {
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 0.86rem;
+      font-weight: bold;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .btn:hover { background: #f3f1ec; }
+    .btn-pri { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-pri:hover { background: #23473e; }
+    .btn-course { background: var(--course); color: #fff; border-color: var(--course); }
+    .btn-course:hover { background: var(--course-dark); }
+    .btn-del { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .btn-del:hover { background: #fee2e2; }
+
+    /* 篩選與搜尋列 */
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .status-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .st-tab {
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--course-bd);
+      background: #fff;
+      color: var(--course-dark);
+      font-size: 0.86rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .st-tab:hover { background: var(--course-bg); }
+    .st-tab.active { background: var(--course); color: #fff; border-color: var(--course); }
+
+    .search-input {
+      padding: 6px 12px;
+      border: 1px solid #cfc9bc;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      width: 240px;
+      background: #faf9f6;
+    }
+
+    /* 競賽卡片列表 */
+    .contest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .contest-card {
+      border: 1.5px solid #dcd6ca;
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      box-shadow: 0 2px 8px rgba(45, 40, 30, 0.04);
+      transition: border-color 0.15s;
+    }
+    .contest-card:hover { border-color: var(--course); }
+    @media (max-width: 880px) {
+      .contest-card { grid-template-columns: 1fr; }
+    }
+
+    /* 左側海報展示區 */
+    .poster-col {
+      background: #f5f2eb;
+      border-right: 1px solid #e6e0d4;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+    }
+    @media (max-width: 880px) {
+      .poster-col { border-right: none; border-bottom: 1px solid #e6e0d4; }
+    }
+
+    .poster-frame {
+      width: 100%;
+      max-height: 410px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #d5cfc2;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+    }
+    .poster-frame img {
+      width: 100%;
+      height: auto;
+      max-height: 410px;
+      object-fit: contain;
+      display: block;
+    }
+    .poster-placeholder {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .poster-placeholder strong {
+      display: block;
+      font-size: 1rem;
+      color: var(--course-dark);
+      margin-bottom: 6px;
+    }
+
+    .poster-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* 右側競賽資訊區 */
+    .info-col {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badges-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .badge {
+      font-size: 0.78rem;
+      font-weight: bold;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .st-recruiting { background: #e8f3ee; color: #235946; border-color: #b8decb; }
+    .st-preparing  { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .st-submitted  { background: #eef2fa; color: #3b558c; border-color: #cfd9ed; }
+    .st-awarded    { background: #f9ebef; color: #9d445d; border-color: #ecd0d8; }
+    .st-closed     { background: #f1f0ec; color: #6f6b63; border-color: #dcd8ce; }
+
+    .cat-badge {
+      background: #f2eef9;
+      color: #5c4687;
+      border-color: #dcd3ed;
+    }
+
+    .contest-title {
+      margin: 6px 0 4px 0;
+      font-size: 1.18rem;
+      font-weight: bold;
+      color: #264982;
+    }
+    .contest-sub {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* 關鍵時程與條件摘要格 */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      background: #faf9f6;
+      border: 1px solid #ebe6dc;
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .meta-item label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: bold;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .meta-item span {
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #2b2a28;
+    }
+    .meta-item span.highlight-date {
+      color: #b91c1c;
+    }
+
+    .detail-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 680px) { .detail-box { grid-template-columns: 1fr; } }
+
+    .sub-block {
+      background: #fcfbf9;
+      border: 1px solid #eae5db;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .sub-block h4 {
+      margin: 0 0 6px 0;
+      font-size: 0.9rem;
+      color: var(--primary);
+    }
+    .sub-block p {
+      margin: 0;
+      font-size: 0.87rem;
+      white-space: pre-line;
+      color: #36332e;
+      line-height: 1.55;
+    }
+
+    .station-plan-box {
+      background: #f3f8f6;
+      border: 1px dashed #9fc5b6;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .station-plan-box h4 {
+      margin: 0 0 4px 0;
+      font-size: 0.9rem;
+      color: #235946;
+    }
+    .station-plan-box p {
+      margin: 0;
+      font-size: 0.87rem;
+      white-space: pre-line;
+      color: #24493f;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* 彈窗樣式 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 28, 36, 0.56);
+      z-index: 950;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+    .modal-head {
+      background: var(--course);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-head h3 { margin: 0; font-size: 1.1rem; }
+    .modal-close {
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .fg label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: #3a3732;
+      margin-bottom: 4px;
+    }
+    .fg input[type="text"], .fg input[type="url"], .fg select, .fg textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cfc9bc;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .fg textarea { min-height: 82px; resize: vertical; line-height: 1.5; }
+    .modal-foot {
+      padding: 12px 20px;
+      background: #f7f6f2;
+      border-top: 1px solid #e2dfd7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 全螢幕海報燈箱 */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 18, 24, 0.88);
+      z-index: 1050;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 95vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5);
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .main-panel { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .contest-card { break-inside: avoid; border: 1px solid #999 !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="app" hidden>
+  <div class="container">
+    <div class="main-panel">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <h1>三、課程與活動｜樂齡競賽與活動海報專區</h1>
+          <p class="panel-subtitle">整合適合據點長輩參加的外部比賽、展覽徵件與活動海報。可上傳海報圖檔或貼上雲端圖片連結，搭配日常課程帶長輩一起創作參賽！</p>
+        </div>
+        <div class="header-actions no-print">
+          <span id="cloudStatusPill" class="save-pill">讀取雲端中…</span>
+          <button type="button" class="btn btn-course" onclick="openAddContestModal()">＋ 新增競賽／活動海報</button>
+          <button type="button" class="btn btn-pri" onclick="window.print()">列印清單</button>
+        </div>
+      </div>
+
+      <!-- 狀態篩選與搜尋 -->
+      <div class="filter-bar no-print">
+        <div class="status-tabs" id="statusTabs">
+          <button type="button" class="st-tab active" data-st="ALL" onclick="setStatusFilter('ALL')">全部活動</button>
+          <button type="button" class="st-tab" data-st="recruiting" onclick="setStatusFilter('recruiting')">開放報名中</button>
+          <button type="button" class="st-tab" data-st="preparing" onclick="setStatusFilter('preparing')">據點備賽中</button>
+          <button type="button" class="st-tab" data-st="submitted" onclick="setStatusFilter('submitted')">已報名／交件</button>
+          <button type="button" class="st-tab" data-st="awarded" onclick="setStatusFilter('awarded')">入圍／獲獎</button>
+          <button type="button" class="st-tab" data-st="closed" onclick="setStatusFilter('closed')">已結束</button>
+        </div>
+        <input type="text" id="searchInput" class="search-input" placeholder="搜尋比賽名稱、主辦單位或組別…" oninput="renderList()">
+      </div>
+
+      <!-- 競賽與海報卡片區 -->
+      <div class="contest-list" id="contestList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增／編輯競賽彈窗 -->
+<div class="modal-backdrop" id="contestModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">新增／編輯樂齡競賽與海報</h3>
+      <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+
+      <div class="grid-2">
+        <div class="fg">
+          <label>競賽／活動完整名稱 *</label>
+          <input type="text" id="editName" placeholder="例：2026 第4屆 樂齡盃 數位國民資訊生活大挑戰">
+        </div>
+        <div class="fg">
+          <label>副標題／活動主軸</label>
+          <input type="text" id="editSubtitle" placeholder="例：貼近生活 × 擁抱數位（年齡無限制 × 數位無隔閡）">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="fg">
+          <label>活動類型標籤</label>
+          <input type="text" id="editCategory" placeholder="例：數位AI創作、才藝展演、繪畫手作、體適能競賽">
+        </div>
+        <div class="fg">
+          <label>據點參與進度狀態</label>
+          <select id="editStatus">
+            <option value="recruiting">開放報名中（評估參與）</option>
+            <option value="preparing">據點備賽中（結合課程製作作品）</option>
+            <option value="submitted">已完成報名與交件</option>
+            <option value="awarded">入圍／獲獎公告</option>
+            <option value="closed">活動已結束</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="fg">
+          <label>參賽資格與對象限制</label>
+          <input type="text" id="editEligibility" placeholder="例：需為 55 歲以上（含）壯世代族群">
+        </div>
+        <div class="fg">
+          <label>報名與交件截止日期（重要時程）</label>
+          <input type="text" id="editDeadline" placeholder="例：115年9月16日前報名／9月18日前上傳作品">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="fg">
+          <label>主辦／協辦單位</label>
+          <input type="text" id="editOrganizer" placeholder="例：財團法人資訊工業策進會（資策會）">
+        </div>
+        <div class="fg">
+          <label>聯繫窗口與報名網址</label>
+          <input type="text" id="editContact" placeholder="例：蔡小姐 (02)6631-6662、范小姐 (02)6631-6664">
+        </div>
+      </div>
+
+      <!-- 海報上傳或網址設定 -->
+      <div class="fg" style="background:#f8f7f3;padding:10px 12px;border-radius:8px;border:1px solid #e2ddd2">
+        <label>🖼️ 活動海報圖片（可直接上傳海報圖檔，或貼上雲端圖片網址）</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+          <input type="file" id="posterFileInput" accept="image/*" onchange="handlePosterFileUpload(event)" style="font-size:0.85rem">
+          <button type="button" class="btn" style="padding:4px 9px;font-size:0.8rem" onclick="clearPosterImg()">清除海報圖片</button>
+        </div>
+        <input type="text" id="editPosterUrl" placeholder="或貼上海報圖片網址（如 Dropbox 分享連結，系統會自動轉直連）">
+        <input type="hidden" id="editPosterBase64">
+      </div>
+
+      <div class="grid-2">
+        <div class="fg">
+          <label>組別與作品規格說明</label>
+          <textarea id="editRules" placeholder="列出各組別人數限制、檔案格式、長度或大小規定…"></textarea>
+        </div>
+        <div class="fg">
+          <label>完整競賽時程表（報名／交件／入圍／頒獎）</label>
+          <textarea id="editTimeline" placeholder="列出所有重要時間點…"></textarea>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label>💡 據點參賽規畫與結合課程備註（給工作人員看）</label>
+        <textarea id="editStationNote" placeholder="例：可結合週一上午「AI 生命故事」與週一下午「AI 銀髮好物設計」課程，由老師協助長輩生成圖片並撰寫作品簡介，預計推派 3 位長輩參加個人組！"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-del" id="btnDelete" onclick="deleteCurrentContest()">刪除此競賽</button>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn" onclick="closeModal()">取消</button>
+        <button type="button" class="btn btn-pri" onclick="saveContestModal()">儲存至雲端</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 海報全螢幕放大燈箱 -->
+<div class="lightbox" id="posterLightbox" onclick="closeLightbox()">
+  <img id="lightboxImg" src="" alt="活動海報放大檢視">
+</div>
+
+<script>
+  const CLOUD_KEY = 'hd_elder_contests_v1';
+  const STATUS_MAP = {
+    recruiting: { label: '開放報名中', cls: 'st-recruiting' },
+    preparing:  { label: '據點備賽中', cls: 'st-preparing' },
+    submitted:  { label: '已報名／交件', cls: 'st-submitted' },
+    awarded:    { label: '入圍／獲獎', cls: 'st-awarded' },
+    closed:     { label: '已結束', cls: 'st-closed' }
+  };
+
+  // 預設內建您上傳的《2026 第4屆 樂齡盃》完整資訊
+  const DEFAULT_CONTESTS = [
+    {
+      id: 'contest_2026_elder_cup',
+      name: '2026 第4屆 樂齡盃 數位國民資訊生活大挑戰',
+      subtitle: '貼近生活 × 擁抱數位（年齡無限制 × 數位無隔閡）',
+      category: '數位AI創作・影音與製圖',
+      status: 'recruiting',
+      eligibility: '需為 55 歲以上（含）壯世代族群（影音組每隊至少一位 55 歲以上）',
+      deadline: '115年9月16日前報名 ／ 115年9月18日前完成作品繳交',
+      organizer: '主辦：財團法人資訊工業策進會（資策會）／ 協辦：臺北市政府資訊局、臺師大、TCA台北市電腦公會等',
+      contact: '蔡小姐 (02)6631-6662、范小姐 (02)6631-6664',
+      posterUrl: '',
+      posterBase64: '',
+      rules: '【組別一：樂齡智繪生活秀 - AI製圖】\n・個人報名，限投一件\n・需為 55 歲以上（含）壯世代族群\n・需提供圖片原始檔及作品簡介（圖片比例 1:1 正方形、檔案至多 5 MB）\n\n【組別二：樂齡AI記憶原聲帶 - AI影音】\n・每組 1～6 人為限，限投一件（每隊需至少一位 55 歲以上壯世代）\n・需提供影片原始檔及作品簡介（長度 1～3 分鐘、比例 16:9 橫式、檔案至多 300 MB）',
+      timeline: '・填寫報名資料：115年9月16日前（於網頁完成報名資訊）\n・上傳作品：115年9月18日前完成作品繳交\n・入圍公告：115年10月21日\n・獲獎公告／頒獎典禮：115年11月15日',
+      stationNote: '生活可以用很多方式紀錄，可以是跟著數位留聲機學會留住聲音記憶，也可以是用四格漫畫提醒生活日常防範數位陷阱。\n★ 據點結合建議：可搭配週一上午「AI 生命故事」及週三上午「手機防詐騙情境演練」課程，引導長輩用 AI 生成四格防詐漫畫或生活插畫，由工作人員協助上傳報名！',
+      updatedAt: '2026-08-05'
+    }
+  ];
+
+  let contests = JSON.parse(JSON.stringify(DEFAULT_CONTESTS));
+  let currentFilter = 'ALL';
+
+  const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function setCloudBadge(text, cls) {
+    const el = document.getElementById('cloudStatusPill');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'save-pill' + (cls ? ' ' + cls : '');
+  }
+
+  // 自動將 Dropbox 分享連結轉為圖片直連
+  function normalizeImgUrl(url) {
+    const u = String(url || '').trim();
+    if (!u) return '';
+    if (u.includes('dropbox.com')) {
+      return u.replace('www.dropbox.com', 'dl.dropboxusercontent.com').replace(/[?&]dl=[01]/g, '');
+    }
+    return u;
+  }
+
+  (async function init() {
+    try {
+      if (typeof requireLogin === 'function') {
+        await requireLogin();
+      }
+      document.getElementById('app').hidden = false;
+      await loadFromCloud();
+      renderList();
+    } catch (e) {
+      document.getElementById('app').hidden = false;
+      setCloudBadge('離線模式（暫存本機）', 'is-err');
+      renderList();
+    }
+  })();
+
+  async function loadFromCloud() {
+    setCloudBadge('讀取雲端中…');
+    try {
+      const cached = localStorage.getItem(CLOUD_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length) contests = parsed;
+      }
+
+      const client = getClient();
+      const { data, error } = await client
+        .from('app_settings')
+        .select('value')
+        .eq('key', CLOUD_KEY)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data && data.value) {
+        const cloudList = JSON.parse(data.value);
+        if (Array.isArray(cloudList)) {
+          contests = cloudList;
+          localStorage.setItem(CLOUD_KEY, data.value);
+        }
+      }
+      setCloudBadge('已與雲端同步');
+    } catch (e) {
+      console.warn('讀取雲端失敗', e);
+      setCloudBadge('雲端離線（暫存本機）', 'is-err');
+    }
+  }
+
+  async function saveToCloud() {
+    const jsonStr = JSON.stringify(contests);
+    localStorage.setItem(CLOUD_KEY, jsonStr);
+    setCloudBadge('儲存至雲端中…', 'is-saving');
+    try {
+      const client = getClient();
+      const { error } = await client.from('app_settings').upsert([{
+        key: CLOUD_KEY,
+        value: jsonStr,
+        updated_at: new Date().toISOString()
+      }], { onConflict: 'key' });
+      if (error) throw error;
+      const now = new Date();
+      setCloudBadge(`已存到雲端 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+    } catch (e) {
+      console.warn('雲端儲存失敗', e);
+      setCloudBadge('雲端儲存失敗，已暫存本機', 'is-err');
+    }
+  }
+
+  function setStatusFilter(st) {
+    currentFilter = st;
+    document.querySelectorAll('.st-tab').forEach(b => {
+      b.classList.toggle('active', b.dataset.st === st);
+    });
+    renderList();
+  }
+
+  function renderList() {
+    const wrap = document.getElementById('contestList');
+    const kw = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+    const filtered = contests.filter(c => {
+      if (currentFilter !== 'ALL' && c.status !== currentFilter) return false;
+      if (!kw) return true;
+      const hay = `${c.name} ${c.subtitle} ${c.category} ${c.organizer} ${c.rules} ${c.stationNote}`.toLowerCase();
+      return hay.includes(kw);
+    });
+
+    if (!filtered.length) {
+      wrap.innerHTML = `<div style="text-align:center;padding:40px 16px;color:var(--muted);background:#faf9f6;border-radius:10px;border:1px dashed #d6d0c4">目前沒有符合條件的競賽或活動海報，請點擊右上角「＋ 新增競賽／活動海報」。</div>`;
+      return;
+    }
+
+    wrap.innerHTML = filtered.map(c => {
+      const stInfo = STATUS_MAP[c.status] || STATUS_MAP.recruiting;
+      const imgSrc = c.posterBase64 || normalizeImgUrl(c.posterUrl);
+
+      const posterHtml = imgSrc
+        ? `<div class="poster-frame" onclick="openLightbox('${esc(imgSrc)}')" title="點擊放大檢視海報">
+             <img src="${esc(imgSrc)}" alt="${esc(c.name)} 海報">
+           </div>`
+        : `<div class="poster-placeholder" onclick="openEditModal('${esc(c.id)}')">
+             <strong>🖼️ 尚未上傳海報圖檔</strong>
+             <span>點擊此處可上傳《${esc(c.name)}》海報圖片，方便投影或給長輩瀏覽</span>
+           </div>`;
+
+      return `
+        <article class="contest-card">
+          <div class="poster-col">
+            ${posterHtml}
+            <div class="poster-actions no-print">
+              ${imgSrc ? `<button type="button" class="btn" style="padding:4px 10px;font-size:0.8rem" onclick="openLightbox('${esc(imgSrc)}')">🔍 放大海報</button>` : ''}
+              <button type="button" class="btn" style="padding:4px 10px;font-size:0.8rem" onclick="openEditModal('${esc(c.id)}')">🖼️ 更換／上傳海報</button>
+            </div>
+          </div>
+
+          <div class="info-col">
+            <div>
+              <div class="card-top-row">
+                <div class="badges-wrap">
+                  <span class="badge ${stInfo.cls}">${esc(stInfo.label)}</span>
+                  ${c.category ? `<span class="badge cat-badge">${esc(c.category)}</span>` : ''}
+                </div>
+                <button type="button" class="btn no-print" style="padding:4px 11px;font-size:0.82rem" onclick="openEditModal('${esc(c.id)}')">✎ 編輯內容與備賽筆記</button>
+              </div>
+
+              <h2 class="contest-title">${esc(c.name)}</h2>
+              ${c.subtitle ? `<p class="contest-sub">${esc(c.subtitle)}</p>` : ''}
+            </div>
+
+            <div class="meta-grid">
+              <div class="meta-item">
+                <label>👥 參賽資格與年齡限制</label>
+                <span>${esc(c.eligibility || '未限制')}</span>
+              </div>
+              <div class="meta-item">
+                <label>⏰ 報名與作品繳交期限</label>
+                <span class="highlight-date">${esc(c.deadline || '詳見時程表')}</span>
+              </div>
+              <div class="meta-item">
+                <label>📞 活動聯繫窗口／報名資訊</label>
+                <span>${esc(c.contact || '詳見海報')}</span>
+              </div>
+            </div>
+
+            <div class="detail-box">
+              <div class="sub-block">
+                <h4>📋 參賽組別與作品規格</h4>
+                <p>${esc(c.rules || '尚未填寫組別規格')}</p>
+              </div>
+              <div class="sub-block">
+                <h4>🗓️ 重要競賽時程表</h4>
+                <p>${esc(c.timeline || '尚未填寫競賽時程')}</p>
+              </div>
+            </div>
+
+            ${c.stationNote ? `
+              <div class="station-plan-box">
+                <h4>💡 據點參賽規畫與結合課程備註</h4>
+                <p>${esc(c.stationNote)}</p>
+              </div>
+            ` : ''}
+
+            <div class="card-footer">
+              <span>${esc(c.organizer || '')}</span>
+              <span>最後更新：${esc(c.updatedAt || '')}</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  // ==================== 彈窗操作與圖片壓縮上傳 ====================
+  function openAddContestModal() {
+    document.getElementById('modalTitle').textContent = '新增樂齡競賽與活動海報';
+    document.getElementById('editId').value = '';
+    document.getElementById('editName').value = '';
+    document.getElementById('editSubtitle').value = '';
+    document.getElementById('editCategory').value = '數位AI創作・才藝展演';
+    document.getElementById('editStatus').value = 'recruiting';
+    document.getElementById('editEligibility').value = '';
+    document.getElementById('editDeadline').value = '';
+    document.getElementById('editOrganizer').value = '';
+    document.getElementById('editContact').value = '';
+    document.getElementById('editPosterUrl').value = '';
+    document.getElementById('editPosterBase64').value = '';
+    document.getElementById('posterFileInput').value = '';
+    document.getElementById('editRules').value = '';
+    document.getElementById('editTimeline').value = '';
+    document.getElementById('editStationNote').value = '';
+    document.getElementById('btnDelete').style.display = 'none';
+    document.getElementById('contestModal').classList.add('open');
+  }
+
+  function openEditModal(id) {
+    const c = contests.find(x => x.id === id);
+    if (!c) return;
+    document.getElementById('modalTitle').textContent = '編輯競賽資訊與海報';
+    document.getElementById('editId').value = c.id;
+    document.getElementById('editName').value = c.name || '';
+    document.getElementById('editSubtitle').value = c.subtitle || '';
+    document.getElementById('editCategory').value = c.category || '';
+    document.getElementById('editStatus').value = c.status || 'recruiting';
+    document.getElementById('editEligibility').value = c.eligibility || '';
+    document.getElementById('editDeadline').value = c.deadline || '';
+    document.getElementById('editOrganizer').value = c.organizer || '';
+    document.getElementById('editContact').value = c.contact || '';
+    document.getElementById('editPosterUrl').value = c.posterUrl || '';
+    document.getElementById('editPosterBase64').value = c.posterBase64 || '';
+    document.getElementById('posterFileInput').value = '';
+    document.getElementById('editRules').value = c.rules || '';
+    document.getElementById('editTimeline').value = c.timeline || '';
+    document.getElementById('editStationNote').value = c.stationNote || '';
+    document.getElementById('btnDelete').style.display = 'inline-block';
+    document.getElementById('contestModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('contestModal').classList.remove('open');
+  }
+
+  // 將海報圖片自動等比例縮放壓縮，確保文字清晰且可順暢存入雲端
+  function handlePosterFileUpload(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const img = new Image();
+      img.onload = function () {
+        const maxW = 900;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxW) {
+          h = Math.round((h * maxW) / w);
+          w = maxW;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        document.getElementById('editPosterBase64').value = compressedDataUrl;
+        alert('海報圖片已載入並最佳化壓縮，請點擊下方「儲存至雲端」！');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearPosterImg() {
+    document.getElementById('editPosterBase64').value = '';
+    document.getElementById('editPosterUrl').value = '';
+    document.getElementById('posterFileInput').value = '';
+  }
+
+  async function saveContestModal() {
+    const id = document.getElementById('editId').value;
+    const name = document.getElementById('editName').value.trim();
+    if (!name) {
+      alert('請輸入競賽或活動名稱！');
+      return;
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const obj = {
+      id: id || ('contest_' + Date.now()),
+      name,
+      subtitle: document.getElementById('editSubtitle').value.trim(),
+      category: document.getElementById('editCategory').value.trim(),
+      status: document.getElementById('editStatus').value,
+      eligibility: document.getElementById('editEligibility').value.trim(),
+      deadline: document.getElementById('editDeadline').value.trim(),
+      organizer: document.getElementById('editOrganizer').value.trim(),
+      contact: document.getElementById('editContact').value.trim(),
+      posterUrl: document.getElementById('editPosterUrl').value.trim(),
+      posterBase64: document.getElementById('editPosterBase64').value,
+      rules: document.getElementById('editRules').value.trim(),
+      timeline: document.getElementById('editTimeline').value.trim(),
+      stationNote: document.getElementById('editStationNote').value.trim(),
+      updatedAt: today
+    };
+
+    if (id) {
+      const idx = contests.findIndex(x => x.id === id);
+      if (idx !== -1) contests[idx] = obj;
+    } else {
+      contests.unshift(obj);
+    }
+
+    closeModal();
+    renderList();
+    await saveToCloud();
+  }
+
+  async function deleteCurrentContest() {
+    const id = document.getElementById('editId').value;
+    if (!id) return;
+    if (!confirm('確定要刪除這筆競賽與海報資料嗎？')) return;
+    contests = contests.filter(x => x.id !== id);
+    closeModal();
+    renderList();
+    await saveToCloud();
+  }
+
+  function openLightbox(src) {
+    if (!src) return;
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('posterLightbox').classList.add('open');
+  }
+
+  function closeLightbox() {
+    document.getElementById('posterLightbox').classList.remove('open');
+  }
+
+  document.getElementById('contestModal').addEventListener('click', function (e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+</body>
+</html>
