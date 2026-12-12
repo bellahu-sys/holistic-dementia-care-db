@@ -38,11 +38,11 @@
 
     var css = document.createElement('style');
     css.textContent = [
-      '#lz-goal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 20px;background:#fffaf0;border-bottom:1px solid #ead9c2;font-family:"Microsoft JhengHei",sans-serif;font-size:15px;color:#2b2a28}',
-      '#lz-goal b{color:#8a5a2a;white-space:nowrap}',
-      '#lz-goal .lz-goal-text{flex:1 1 320px;line-height:1.5}',
-      '#lz-goal button,#lz-goal a{font-size:14px;font-weight:bold;border:1px solid #d9b88f;background:#fff;color:#8a5a2a;border-radius:6px;padding:3px 10px;cursor:pointer;text-decoration:none;white-space:nowrap}',
-      '#lz-goal button:hover,#lz-goal a:hover{background:#f8f1e7}',
+      '#lz-goal{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:7px 20px;background:#fff7ed;border-bottom:1.5px solid #fed7aa;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:15px;color:#431407}',
+      '#lz-goal b{background:#ea580c;color:#fff;padding:2px 10px;border-radius:999px;font-size:13px;letter-spacing:.03em;white-space:nowrap}',
+      '#lz-goal .lz-goal-text{flex:1 1 320px;line-height:1.5;font-weight:500}',
+      '#lz-goal button,#lz-goal a{font-size:14px;font-weight:bold;border:1.5px solid #fdba74;background:#fff;color:#9a3412;border-radius:7px;padding:3px 11px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s}',
+      '#lz-goal button:hover,#lz-goal a:hover{background:#ffedd5;border-color:#ea580c}',
       '@media print{#lz-goal{display:none!important}}'
     ].join('\n');
     document.head.appendChild(css);
