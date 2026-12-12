@@ -296,22 +296,33 @@
     .lc-block {
       font-size: 0.87rem;
       color: #36332e;
-      line-height: 1.55;
-      margin-bottom: 6px;
+      line-height: 1.6;
+      margin-bottom: 8px;
+      white-space: pre-line;
     }
     .lc-block strong { color: #22201d; }
 
+    .lc-sub-list {
+      margin: 4px 0 0 0;
+      padding-left: 18px;
+    }
+    .lc-sub-list li {
+      margin-bottom: 3px;
+      line-height: 1.5;
+    }
+
     .lc-prep-preview {
       margin-top: 8px;
-      padding: 6px 8px;
+      padding: 7px 9px;
       border-radius: 6px;
       background: #f1f7f4;
       border: 1px dashed #9fc5b6;
       font-size: 0.81rem;
       color: #23493f;
-      line-height: 1.45;
+      line-height: 1.55;
+      white-space: pre-line;
       display: -webkit-box;
-      -webkit-line-clamp: 3;
+      -webkit-line-clamp: 4;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -575,7 +586,6 @@
         </div>
       </div>
 
-      <!-- 五大趨勢標籤圖例 + 篩選 -->
       <div class="legend-bar">
         <div class="legend-pills">
           <span class="legend-pill tag-green">共生社區</span>
@@ -593,7 +603,6 @@
         </div>
       </div>
 
-      <!-- 週課表卡片主表 -->
       <div class="table-wrap">
         <table class="plan-grid-table">
           <thead>
@@ -669,7 +678,7 @@
             <textarea id="editThink" placeholder="這堂課想達成什麼？長輩會有什麼反應？"></textarea>
           </div>
           <div class="fg">
-            <label>可融入（具體點子／趨勢結合）</label>
+            <label>可融入（具體點子／趨勢結合，每行一個點子較好閱讀）</label>
             <textarea id="editIntegrate" placeholder="可結合的活動點子、AI 工具或社區連結…"></textarea>
           </div>
         </div>
@@ -713,7 +722,6 @@
       <input type="hidden" id="deckCardId">
 
       <div class="deck-layout">
-        <!-- 左側：這堂課底下的所有預備教案清單 -->
         <div class="deck-sidebar">
           <div class="deck-side-head">
             <span id="deckCountLabel">本課教案清單（0 張）</span>
@@ -722,7 +730,6 @@
           <div class="deck-list" id="deckLessonList"></div>
         </div>
 
-        <!-- 右側：單張課堂教案編輯 ＋ 課堂試用修正 ＋ 歸納至《教案資料庫》 -->
         <div class="deck-editor" id="deckEditorPane">
           <div id="deckEmptyHint" style="padding:50px 20px;text-align:center;color:var(--muted)">
             這堂課目前還沒有預備教案，請按左上角 <strong>「＋ 新增教案」</strong> 建立第一張要實際帶入課堂的教案！
@@ -793,7 +800,6 @@
               </div>
             </div>
 
-            <!-- 課堂試用後修改記錄與想法 -->
             <div class="trial-box">
               <div class="trial-box-title">✏️ 課堂試用後觀察、修改記錄與修正想法</div>
               <div class="fg">
@@ -801,7 +807,6 @@
               </div>
             </div>
 
-            <!-- 歸納至《教案資料庫》專屬操作區 -->
             <div class="archive-banner">
               <div style="flex:1;min-width:220px">
                 <strong style="color:#1f473d;font-size:0.92rem">試用並修正完成後，歸納進全據點《教案資料庫》</strong>
@@ -856,7 +861,7 @@
       title: '懷舊與現實導向',
       tags: ['AI 生命故事', '靈性', '長者為師'],
       think: '今天有沒有讓每位長輩說出一段自己的故事？',
-      integrate: '「AI 生命故事書」：長輩口述，工作人員用 AI 整理成短文並配插圖，累積成每人一本，成果展展出、送給家屬。',
+      integrate: '「AI 生命故事書」：長輩口述，工作人員用 AI 整理成短文並配插圖，累積成每人一本，成果展展出、送給家屬。\n節氣與生活：老照片與節氣認識（元旦、春節、元宵）、清明／母親節／端午節氣記憶分享、重陽敬老／冬至與聖誕節氣導向。\n身心與活動：坐姿暖身伸展與關節活動操、課末回顧分享與呼吸舒緩、彈力帶上下肢肌力循環訓練、團體心情溫度計分享與伸展、農村古早味生活器具辨識（蓑衣、風鼓）、站姿超慢跑與心肺耐力訓練、故事接龍回顧與放鬆伸展、綜合肌力與柔軟度循環訓練、生命故事樹繪製與分享。',
       prepIdeas: '', lessonDeck: []
     },
     {
@@ -941,18 +946,35 @@
     }
   ];
 
-  // 單一週課表卡片陣列（不分季）
   let weeklyCards = JSON.parse(JSON.stringify(DEFAULT_CARDS));
   let activeDeckCardId = null;
   let activeLessonId = null;
 
-  // 防呆計時器
   let cardDeleteArmed = false;
   let cardDeleteTimer = null;
   let lessonDeleteArmed = false;
   let lessonDeleteTimer = null;
 
   const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function renderRichText(rawText) {
+    const clean = String(rawText || '').trim();
+    if (!clean) return '';
+
+    const lines = clean.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    return lines.map(line => {
+      const colonIdx = line.indexOf('：');
+      if (colonIdx !== -1 && colonIdx < 16) {
+        const prefix = line.slice(0, colonIdx + 1);
+        const rest = line.slice(colonIdx + 1).trim();
+        const items = rest.split('、').map(s => s.trim()).filter(Boolean);
+        if (items.length >= 3) {
+          return `<div><strong>${esc(prefix)}</strong><ul class="lc-sub-list">${items.map(it => `<li>${esc(it)}</li>`).join('')}</ul></div>`;
+        }
+      }
+      return `<div>${esc(line)}</div>`;
+    }).join('');
+  }
 
   function setCloudBadge(text, cls) {
     const el = document.getElementById('cloudStatusPill');
@@ -974,12 +996,10 @@
     return Boolean(card.prepIdeas && card.prepIdeas.trim());
   }
 
-  // 解析雲端資料（相容舊版 { Q1, Q2, ... } 與新版 { cards }）
   function parseStoredData(rawObj) {
     if (!rawObj) return null;
     if (Array.isArray(rawObj.cards)) return rawObj.cards;
     if (Array.isArray(rawObj)) return rawObj;
-    // 若先前有在 Q1~Q4 存過資料，優先取有寫筆記的那一季，或預設 Q1
     const qs = ['Q1', 'Q2', 'Q3', 'Q4'];
     for (const q of qs) {
       if (Array.isArray(rawObj[q]) && rawObj[q].some(c => hasPrepContent(c) || (c.lessonDeck && c.lessonDeck.length))) {
@@ -1075,10 +1095,10 @@
           <div class="lc-tags">
             ${(c.tags || []).map(t => `<span class="lc-tag ${getTagColorClass(t)}">${esc(t)}</span>`).join('')}
           </div>
-          ${c.think ? `<div class="lc-block"><strong>想一想：</strong>${esc(c.think)}</div>` : ''}
-          ${c.integrate ? `<div class="lc-block"><strong>可融入：</strong>${esc(c.integrate)}</div>` : ''}
+          ${c.think ? `<div class="lc-block"><strong>想一想：</strong>${renderRichText(c.think)}</div>` : ''}
+          ${c.integrate ? `<div class="lc-block"><strong>可融入：</strong>${renderRichText(c.integrate)}</div>` : ''}
         </div>
-        ${prepped ? `<div class="lc-prep-preview"><strong>📝 課前想法：</strong>${esc(c.prepIdeas)}</div>` : ''}
+        ${prepped ? `<div class="lc-prep-preview"><strong>📝 課前想法：</strong>\n${esc(c.prepIdeas)}</div>` : ''}
       </div>
     `;
   }
@@ -1119,7 +1139,6 @@
     tbody.innerHTML = html;
   }
 
-  /* ================= 刪除防呆重置工具 ================= */
   function resetCardDeleteGuard() {
     cardDeleteArmed = false;
     clearTimeout(cardDeleteTimer);
@@ -1144,7 +1163,6 @@
     if (hint) hint.textContent = '';
   }
 
-  /* ================= 彈窗 1：開課前規畫與想法 ================= */
   function openEditCardModal(cardId) {
     const c = weeklyCards.find(item => item.id === cardId);
     if (!c) return;
@@ -1234,7 +1252,6 @@
     await saveToCloud();
   }
 
-  // 防呆兩段式刪除整張課表卡片
   async function handleDeleteCardWithGuard() {
     const id = document.getElementById('editCardId').value;
     if (!id) return;
@@ -1244,7 +1261,6 @@
     const btn = document.getElementById('btnDeleteCard');
     const hint = document.getElementById('cardDeleteGuardHint');
 
-    // 第一段：先亮起警示，防止手滑誤按
     if (!cardDeleteArmed) {
       cardDeleteArmed = true;
       btn.classList.add('armed');
@@ -1257,7 +1273,6 @@
       return;
     }
 
-    // 第二段：再次跳出系統確認視窗
     resetCardDeleteGuard();
     const deckN = (c.lessonDeck || []).length;
     const msg = deckN > 0
@@ -1278,7 +1293,6 @@
     openDeckModal(id);
   }
 
-  /* ================= 彈窗 2：專門儲存「這堂課的教案庫」 ================= */
   function openDeckModal(cardId) {
     const c = weeklyCards.find(item => item.id === cardId);
     if (!c) return;
@@ -1446,7 +1460,6 @@
     await saveToCloud();
   }
 
-  // 防呆兩段式刪除專屬教案庫內的單張教案
   async function handleDeleteLessonWithGuard() {
     const c = getActiveDeckCard();
     if (!c || !activeLessonId) return;
