@@ -103,8 +103,15 @@
     .btn-warn:hover { background: #fef3c7; }
     .btn-del { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
     .btn-del:hover { background: #fee2e2; }
+    .btn-del.armed {
+      background: #dc2626;
+      color: #fff;
+      border-color: #991b1b;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+    }
 
-    .toolbar-row {
+    /* 圖例與篩選列 */
+    .legend-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -114,27 +121,11 @@
       padding-bottom: 12px;
       border-bottom: 1px solid var(--line);
     }
-
-    .q-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .q-tab {
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--course-bd);
-      background: #fff;
-      color: var(--course-dark);
-      font-weight: bold;
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-    .q-tab:hover { background: var(--course-bg); }
-    .q-tab.active { background: var(--course); color: #fff; border-color: var(--course); }
-
-    .legend-bar {
+    .legend-pills {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 7px;
-      margin-bottom: 14px;
     }
     .legend-pill {
       display: inline-block;
@@ -151,7 +142,7 @@
     .tag-olive  { background: #eff2e6; color: #54632c; border-color: #d7dec3; }
     .tag-blue   { background: #eef2fa; color: #3b558c; border-color: #cfd9ed; }
 
-    /* 週課表卡片網格表格（還原您喜歡的清爽樣式） */
+    /* 週課表卡片網格表格 */
     .table-wrap { overflow-x: auto; }
     .plan-grid-table {
       width: 100%;
@@ -254,7 +245,6 @@
       color: #3a3630;
     }
 
-    /* 卡片上的「進入這堂課教案庫」專屬連結按鈕 */
     .deck-link-btn {
       display: inline-flex;
       align-items: center;
@@ -328,7 +318,7 @@
 
     .merged-row td.merged-cell { background: #faf9f6; padding: 9px 14px; }
 
-    /* ================= 彈窗 1：原來的「記錄開課前規畫與想法」 ================= */
+    /* ================= 彈窗 1：記錄開課前規畫與想法 ================= */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -441,7 +431,19 @@
       gap: 8px;
     }
 
-    /* ================= 彈窗 2：這堂課專屬的「課堂預備教案抽屜（多張教案＋試用修正＋歸納至教案資料庫）」 ================= */
+    .danger-zone-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .danger-hint {
+      font-size: 0.78rem;
+      color: #b91c1c;
+      font-weight: bold;
+    }
+
+    /* ================= 彈窗 2：專門儲存「這堂課的教案庫」 ================= */
     .deck-layout {
       display: grid;
       grid-template-columns: 310px 1fr;
@@ -569,35 +571,26 @@
           <span id="cloudStatusPill" class="save-pill">讀取雲端中…</span>
           <a class="btn" href="教案資料庫.html">前往總教案資料庫</a>
           <button type="button" class="btn btn-course" onclick="openAddCardModal()">＋ 新增課程卡片</button>
-          <button type="button" class="btn" onclick="copyCurrentQuarterToNext()">複製本季到下一季</button>
           <button type="button" class="btn btn-pri" onclick="window.print()">列印／存 PDF</button>
         </div>
       </div>
 
-      <!-- 季度切換 + 篩選 -->
-      <div class="toolbar-row no-print">
-        <div class="q-tabs" id="quarterTabs">
-          <button type="button" class="q-tab active" data-q="Q1" onclick="switchQuarter('Q1')">Q1 第一季（1–3月）</button>
-          <button type="button" class="q-tab" data-q="Q2" onclick="switchQuarter('Q2')">Q2 第二季（4–6月）</button>
-          <button type="button" class="q-tab" data-q="Q3" onclick="switchQuarter('Q3')">Q3 第三季（7–9月）</button>
-          <button type="button" class="q-tab" data-q="Q4" onclick="switchQuarter('Q4')">Q4 第四季（10–12月）</button>
+      <!-- 五大趨勢標籤圖例 + 篩選 -->
+      <div class="legend-bar">
+        <div class="legend-pills">
+          <span class="legend-pill tag-green">共生社區</span>
+          <span class="legend-pill tag-pink">精準預防／靈性</span>
+          <span class="legend-pill tag-amber">數位與 AI</span>
+          <span class="legend-pill tag-olive">多元資源</span>
+          <span class="legend-pill tag-blue">長者為師</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="no-print" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <label style="font-size:0.86rem;font-weight:bold;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer">
             <input type="checkbox" id="filterOnlyPrepped" onchange="renderGrid()">
             只看已寫「開課前規畫」的卡片
           </label>
-          <button type="button" class="btn btn-warn" onclick="resetCurrentQuarterDefaults()">還原本季預設課表</button>
+          <button type="button" class="btn btn-warn" onclick="resetDefaultCards()">還原預設週課表</button>
         </div>
-      </div>
-
-      <!-- 五大趨勢標籤圖例 -->
-      <div class="legend-bar">
-        <span class="legend-pill tag-green">共生社區</span>
-        <span class="legend-pill tag-pink">精準預防／靈性</span>
-        <span class="legend-pill tag-amber">數位與 AI</span>
-        <span class="legend-pill tag-olive">多元資源</span>
-        <span class="legend-pill tag-blue">長者為師</span>
       </div>
 
       <!-- 週課表卡片主表 -->
@@ -620,7 +613,7 @@
   </div>
 </div>
 
-<!-- 彈窗 1：原來的「記錄開課前規畫與想法」（乾淨版，不黏教案大表單） -->
+<!-- 彈窗 1：記錄開課前規畫與想法 -->
 <div class="modal-backdrop" id="cardModal">
   <div class="modal-box">
     <div class="modal-head">
@@ -696,7 +689,10 @@
     </div>
 
     <div class="modal-foot">
-      <button type="button" class="btn btn-del" id="btnDeleteCard" onclick="deleteCurrentCard()">刪除此卡片</button>
+      <div class="danger-zone-wrap">
+        <button type="button" class="btn btn-del" id="btnDeleteCard" onclick="handleDeleteCardWithGuard()">刪除整張課表卡片</button>
+        <span class="danger-hint" id="cardDeleteGuardHint"></span>
+      </div>
       <div style="display:flex;gap:8px">
         <button type="button" class="btn" onclick="closeCardModal()">取消</button>
         <button type="button" class="btn btn-pri" onclick="saveCardModal()">儲存規畫與想法</button>
@@ -705,7 +701,7 @@
   </div>
 </div>
 
-<!-- 彈窗 2：專門儲存「這堂課的教案庫」（可放多張預備教案、試用修正、最後歸納至《教案資料庫》） -->
+<!-- 彈窗 2：專門儲存「這堂課的教案庫」 -->
 <div class="modal-backdrop" id="deckModal">
   <div class="modal-box wide">
     <div class="modal-head green-head">
@@ -717,7 +713,7 @@
       <input type="hidden" id="deckCardId">
 
       <div class="deck-layout">
-        <!-- 左側：這堂課底下的所有預備教案清單（可存很多張） -->
+        <!-- 左側：這堂課底下的所有預備教案清單 -->
         <div class="deck-sidebar">
           <div class="deck-side-head">
             <span id="deckCountLabel">本課教案清單（0 張）</span>
@@ -820,7 +816,10 @@
             </div>
 
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:4px">
-              <button type="button" class="btn btn-del" onclick="deleteCurrentLessonInDeck()">刪除此張教案</button>
+              <div class="danger-zone-wrap">
+                <button type="button" class="btn btn-del" id="btnDeleteDeckLesson" onclick="handleDeleteLessonWithGuard()">刪除此張教案</button>
+                <span class="danger-hint" id="lessonDeleteGuardHint"></span>
+              </div>
               <div style="display:flex;gap:8px">
                 <button type="button" class="btn" onclick="duplicateLessonInDeck()">複製一份微調</button>
                 <button type="button" class="btn btn-course" onclick="saveCurrentLessonInDeck()">儲存這張課堂教案</button>
@@ -942,15 +941,16 @@
     }
   ];
 
-  let currentQuarter = 'Q1';
-  let allQuarterData = {
-    Q1: JSON.parse(JSON.stringify(DEFAULT_CARDS)),
-    Q2: JSON.parse(JSON.stringify(DEFAULT_CARDS)),
-    Q3: JSON.parse(JSON.stringify(DEFAULT_CARDS)),
-    Q4: JSON.parse(JSON.stringify(DEFAULT_CARDS))
-  };
+  // 單一週課表卡片陣列（不分季）
+  let weeklyCards = JSON.parse(JSON.stringify(DEFAULT_CARDS));
   let activeDeckCardId = null;
   let activeLessonId = null;
+
+  // 防呆計時器
+  let cardDeleteArmed = false;
+  let cardDeleteTimer = null;
+  let lessonDeleteArmed = false;
+  let lessonDeleteTimer = null;
 
   const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -974,14 +974,26 @@
     return Boolean(card.prepIdeas && card.prepIdeas.trim());
   }
 
+  // 解析雲端資料（相容舊版 { Q1, Q2, ... } 與新版 { cards }）
+  function parseStoredData(rawObj) {
+    if (!rawObj) return null;
+    if (Array.isArray(rawObj.cards)) return rawObj.cards;
+    if (Array.isArray(rawObj)) return rawObj;
+    // 若先前有在 Q1~Q4 存過資料，優先取有寫筆記的那一季，或預設 Q1
+    const qs = ['Q1', 'Q2', 'Q3', 'Q4'];
+    for (const q of qs) {
+      if (Array.isArray(rawObj[q]) && rawObj[q].some(c => hasPrepContent(c) || (c.lessonDeck && c.lessonDeck.length))) {
+        return rawObj[q];
+      }
+    }
+    if (Array.isArray(rawObj.Q1)) return rawObj.Q1;
+    return null;
+  }
+
   (async function init() {
     try {
       if (typeof requireLogin === 'function') await requireLogin();
       document.getElementById('app').hidden = false;
-
-      const m = new Date().getMonth() + 1;
-      currentQuarter = m <= 3 ? 'Q1' : m <= 6 ? 'Q2' : m <= 9 ? 'Q3' : 'Q4';
-      updateQuarterTabsUi();
 
       await Promise.all([loadFromCloud(), loadLessonDbCategories()]);
       renderGrid();
@@ -1008,23 +1020,20 @@
     try {
       const cached = localStorage.getItem(CLOUD_KEY);
       if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.Q1) allQuarterData = parsed;
+        const list = parseStoredData(JSON.parse(cached));
+        if (list) weeklyCards = list;
       }
       const { data, error } = await getClient().from('app_settings').select('value').eq('key', CLOUD_KEY).maybeSingle();
       if (error) throw error;
       if (data && data.value) {
-        const cloudParsed = JSON.parse(data.value);
-        if (cloudParsed && cloudParsed.Q1) {
-          allQuarterData = cloudParsed;
-          localStorage.setItem(CLOUD_KEY, data.value);
+        const list = parseStoredData(JSON.parse(data.value));
+        if (list) {
+          weeklyCards = list;
+          localStorage.setItem(CLOUD_KEY, JSON.stringify({ cards: weeklyCards }));
         }
       }
-      // 確保每張卡片都有 lessonDeck 陣列
-      ['Q1', 'Q2', 'Q3', 'Q4'].forEach(q => {
-        (allQuarterData[q] || []).forEach(c => {
-          if (!Array.isArray(c.lessonDeck)) c.lessonDeck = [];
-        });
+      weeklyCards.forEach(c => {
+        if (!Array.isArray(c.lessonDeck)) c.lessonDeck = [];
       });
       setCloudBadge('已與雲端同步');
     } catch (e) {
@@ -1033,7 +1042,7 @@
   }
 
   async function saveToCloud() {
-    const jsonStr = JSON.stringify(allQuarterData);
+    const jsonStr = JSON.stringify({ cards: weeklyCards });
     localStorage.setItem(CLOUD_KEY, jsonStr);
     setCloudBadge('儲存至雲端中…', 'is-saving');
     try {
@@ -1048,18 +1057,6 @@
     } catch (e) {
       setCloudBadge('雲端儲存失敗，已暫存本機', 'is-err');
     }
-  }
-
-  function updateQuarterTabsUi() {
-    document.querySelectorAll('.q-tab').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.q === currentQuarter);
-    });
-  }
-
-  function switchQuarter(q) {
-    currentQuarter = q;
-    updateQuarterTabsUi();
-    renderGrid();
   }
 
   function renderCardHtml(c) {
@@ -1088,12 +1085,11 @@
 
   function renderGrid() {
     const tbody = document.getElementById('gridBody');
-    const cards = allQuarterData[currentQuarter] || [];
     const onlyPrepped = document.getElementById('filterOnlyPrepped').checked;
 
     let html = '';
     SLOT_LIST.forEach(slotObj => {
-      const slotCards = cards.filter(c => c.slot === slotObj.key);
+      const slotCards = weeklyCards.filter(c => c.slot === slotObj.key);
       const isSingleFullRow = (slotCards.length === 1 && Number(slotCards[0].day) === 1 && (slotObj.key === '08:30–09:30' || slotObj.key === '11:30–11:45'));
 
       if (isSingleFullRow) {
@@ -1123,13 +1119,39 @@
     tbody.innerHTML = html;
   }
 
-  /* ================= 彈窗 1：開課前規畫與想法（乾淨獨立） ================= */
+  /* ================= 刪除防呆重置工具 ================= */
+  function resetCardDeleteGuard() {
+    cardDeleteArmed = false;
+    clearTimeout(cardDeleteTimer);
+    const btn = document.getElementById('btnDeleteCard');
+    const hint = document.getElementById('cardDeleteGuardHint');
+    if (btn) {
+      btn.classList.remove('armed');
+      btn.textContent = '刪除整張課表卡片';
+    }
+    if (hint) hint.textContent = '';
+  }
+
+  function resetLessonDeleteGuard() {
+    lessonDeleteArmed = false;
+    clearTimeout(lessonDeleteTimer);
+    const btn = document.getElementById('btnDeleteDeckLesson');
+    const hint = document.getElementById('lessonDeleteGuardHint');
+    if (btn) {
+      btn.classList.remove('armed');
+      btn.textContent = '刪除此張教案';
+    }
+    if (hint) hint.textContent = '';
+  }
+
+  /* ================= 彈窗 1：開課前規畫與想法 ================= */
   function openEditCardModal(cardId) {
-    const c = (allQuarterData[currentQuarter] || []).find(item => item.id === cardId);
+    const c = weeklyCards.find(item => item.id === cardId);
     if (!c) return;
 
+    resetCardDeleteGuard();
     const deckCount = Array.isArray(c.lessonDeck) ? c.lessonDeck.length : 0;
-    document.getElementById('modalHeaderTitle').textContent = `${currentQuarter} ${DAY_NAMES[c.day]}（${c.slot}）— 開課前課程規畫與想法`;
+    document.getElementById('modalHeaderTitle').textContent = `${DAY_NAMES[c.day]}（${c.slot}）— 開課前課程規畫與想法`;
     document.getElementById('editCardId').value = c.id;
     document.getElementById('editSlot').value = c.slot;
     document.getElementById('editDay').value = String(c.day);
@@ -1142,12 +1164,13 @@
 
     document.getElementById('btnSwitchToDeck').textContent = `📂 打開這堂課的專屬教案庫（目前 ${deckCount} 張）→`;
     document.getElementById('btnSwitchToDeck').style.display = 'inline-flex';
-    document.getElementById('btnDeleteCard').style.display = 'inline-block';
+    document.getElementById('btnDeleteCard').style.display = 'inline-flex';
     document.getElementById('cardModal').classList.add('open');
   }
 
   function openAddCardModal(defaultSlot = '09:30–11:30', defaultDay = 1) {
-    document.getElementById('modalHeaderTitle').textContent = `${currentQuarter} — 新增課程卡片`;
+    resetCardDeleteGuard();
+    document.getElementById('modalHeaderTitle').textContent = '新增課程卡片';
     document.getElementById('editCardId').value = '';
     document.getElementById('editSlot').value = defaultSlot;
     document.getElementById('editDay').value = String(defaultDay);
@@ -1164,6 +1187,7 @@
   }
 
   function closeCardModal() {
+    resetCardDeleteGuard();
     document.getElementById('cardModal').classList.remove('open');
   }
 
@@ -1174,13 +1198,12 @@
 
     const rawTags = document.getElementById('editTags').value.trim();
     const tags = rawTags ? rawTags.split(/[、,，]/).map(s => s.trim()).filter(Boolean) : [];
-    const list = allQuarterData[currentQuarter];
 
     if (id) {
-      const idx = list.findIndex(x => x.id === id);
+      const idx = weeklyCards.findIndex(x => x.id === id);
       if (idx !== -1) {
-        list[idx] = {
-          ...list[idx],
+        weeklyCards[idx] = {
+          ...weeklyCards[idx],
           slot: document.getElementById('editSlot').value,
           day: parseInt(document.getElementById('editDay').value, 10),
           isAiFeatured: document.getElementById('editIsAiFeatured').checked,
@@ -1192,7 +1215,7 @@
         };
       }
     } else {
-      list.push({
+      weeklyCards.push({
         id: 'card_' + Date.now(),
         slot: document.getElementById('editSlot').value,
         day: parseInt(document.getElementById('editDay').value, 10),
@@ -1211,11 +1234,38 @@
     await saveToCloud();
   }
 
-  async function deleteCurrentCard() {
+  // 防呆兩段式刪除整張課表卡片
+  async function handleDeleteCardWithGuard() {
     const id = document.getElementById('editCardId').value;
     if (!id) return;
-    if (!confirm('確定要刪除這張課程卡片嗎？（此卡片專屬教案庫內的教案也會一併刪除）')) return;
-    allQuarterData[currentQuarter] = (allQuarterData[currentQuarter] || []).filter(x => x.id !== id);
+    const c = weeklyCards.find(x => x.id === id);
+    if (!c) return;
+
+    const btn = document.getElementById('btnDeleteCard');
+    const hint = document.getElementById('cardDeleteGuardHint');
+
+    // 第一段：先亮起警示，防止手滑誤按
+    if (!cardDeleteArmed) {
+      cardDeleteArmed = true;
+      btn.classList.add('armed');
+      btn.textContent = '⚠️ 確定要整張卡片刪除？（再按一次確認）';
+      const deckN = (c.lessonDeck || []).length;
+      hint.textContent = deckN > 0
+        ? `警告：這張卡片內含 ${deckN} 張專屬教案，刪除後無法復原！`
+        : '警告：此動作會把整格課表卡片移除！';
+      cardDeleteTimer = setTimeout(resetCardDeleteGuard, 4500);
+      return;
+    }
+
+    // 第二段：再次跳出系統確認視窗
+    resetCardDeleteGuard();
+    const deckN = (c.lessonDeck || []).length;
+    const msg = deckN > 0
+      ? `【最後確認】確定要刪除「${c.title}」整張卡片嗎？\n\n注意：這張卡片專屬教案庫裡的 ${deckN} 張教案也會一併永久刪除！`
+      : `【最後確認】確定要刪除「${c.title}」整張課表卡片嗎？`;
+    if (!confirm(msg)) return;
+
+    weeklyCards = weeklyCards.filter(x => x.id !== id);
     closeCardModal();
     renderGrid();
     await saveToCloud();
@@ -1230,13 +1280,14 @@
 
   /* ================= 彈窗 2：專門儲存「這堂課的教案庫」 ================= */
   function openDeckModal(cardId) {
-    const c = (allQuarterData[currentQuarter] || []).find(item => item.id === cardId);
+    const c = weeklyCards.find(item => item.id === cardId);
     if (!c) return;
     if (!Array.isArray(c.lessonDeck)) c.lessonDeck = [];
 
+    resetLessonDeleteGuard();
     activeDeckCardId = cardId;
     document.getElementById('deckCardId').value = cardId;
-    document.getElementById('deckModalTitle').textContent = `📂 【${c.title}】專屬課堂教案庫（${currentQuarter} ${DAY_NAMES[c.day]}）`;
+    document.getElementById('deckModalTitle').textContent = `📂 【${c.title}】專屬課堂教案庫（${DAY_NAMES[c.day]} ${c.slot}）`;
 
     activeLessonId = c.lessonDeck.length > 0 ? c.lessonDeck[0].id : null;
     renderDeckModal();
@@ -1244,6 +1295,7 @@
   }
 
   function closeDeckModal() {
+    resetLessonDeleteGuard();
     document.getElementById('deckModal').classList.remove('open');
     activeDeckCardId = null;
     activeLessonId = null;
@@ -1251,10 +1303,11 @@
   }
 
   function getActiveDeckCard() {
-    return (allQuarterData[currentQuarter] || []).find(item => item.id === activeDeckCardId) || null;
+    return weeklyCards.find(item => item.id === activeDeckCardId) || null;
   }
 
   function renderDeckModal() {
+    resetLessonDeleteGuard();
     const c = getActiveDeckCard();
     if (!c) return;
     const deck = c.lessonDeck || [];
@@ -1393,10 +1446,27 @@
     await saveToCloud();
   }
 
-  async function deleteCurrentLessonInDeck() {
+  // 防呆兩段式刪除專屬教案庫內的單張教案
+  async function handleDeleteLessonWithGuard() {
     const c = getActiveDeckCard();
     if (!c || !activeLessonId) return;
-    if (!confirm('確定要刪除這張課堂教案嗎？（已歸納進總《教案資料庫》的資料不會被刪除）')) return;
+    const ls = c.lessonDeck.find(x => x.id === activeLessonId);
+    if (!ls) return;
+
+    const btn = document.getElementById('btnDeleteDeckLesson');
+    const hint = document.getElementById('lessonDeleteGuardHint');
+
+    if (!lessonDeleteArmed) {
+      lessonDeleteArmed = true;
+      btn.classList.add('armed');
+      btn.textContent = '⚠️ 確定刪除此教案？（再按一次）';
+      hint.textContent = '再點一次確認刪除';
+      lessonDeleteTimer = setTimeout(resetLessonDeleteGuard, 4500);
+      return;
+    }
+
+    resetLessonDeleteGuard();
+    if (!confirm(`確定要刪除這張課堂教案「${ls.title}」嗎？（已歸納進總《教案資料庫》的資料不會被刪除）`)) return;
 
     c.lessonDeck = c.lessonDeck.filter(x => x.id !== activeLessonId);
     activeLessonId = c.lessonDeck.length > 0 ? c.lessonDeck[0].id : null;
@@ -1404,7 +1474,6 @@
     await saveToCloud();
   }
 
-  // 試用修正完成後，正式歸納進全據點《教案資料庫》（lesson_plans 資料表）
   async function archiveLessonToMainDb() {
     const c = getActiveDeckCard();
     if (!c) return;
@@ -1415,7 +1484,7 @@
     if (!updated) return;
 
     const inspList = [
-      `【來源課程】${currentQuarter} ${DAY_NAMES[c.day]}（${c.slot}）${c.title}`,
+      `【來源課程】${DAY_NAMES[c.day]}（${c.slot}）${c.title}`,
       updated.trialDate ? `【試用日期／週次】${updated.trialDate}` : '',
       updated.trialNotes ? `【課堂試用觀察與修正記錄】\n${updated.trialNotes}` : ''
     ].filter(Boolean);
@@ -1455,27 +1524,10 @@
     }
   }
 
-  /* ================= 季度複製與還原 ================= */
-  async function copyCurrentQuarterToNext() {
-    const order = ['Q1', 'Q2', 'Q3', 'Q4'];
-    const idx = order.indexOf(currentQuarter);
-    const nextQ = order[(idx + 1) % 4];
-    if (!confirm(`確定將 ${currentQuarter} 的課程卡片與課前規畫複製到 ${nextQ} 嗎？`)) return;
-
-    allQuarterData[nextQ] = JSON.parse(JSON.stringify(allQuarterData[currentQuarter])).map((c, i) => ({
-      ...c,
-      id: `${nextQ}_${Date.now()}_${i}`
-    }));
-    switchQuarter(nextQ);
-    await saveToCloud();
-  }
-
-  async function resetCurrentQuarterDefaults() {
-    if (!confirm(`確定要將 ${currentQuarter} 還原為系統預設的週課表卡片嗎？`)) return;
-    allQuarterData[currentQuarter] = JSON.parse(JSON.stringify(DEFAULT_CARDS)).map((c, i) => ({
-      ...c,
-      id: `${currentQuarter}_def_${i}`
-    }));
+  async function resetDefaultCards() {
+    if (!confirm('【防呆確認】確定要將整張週課表還原為系統預設值嗎？\n\n警告：這會清除您目前在各卡片寫的課前筆記與專屬教案庫！')) return;
+    if (!confirm('請再次確認：真的要還原並覆蓋目前的週課表嗎？')) return;
+    weeklyCards = JSON.parse(JSON.stringify(DEFAULT_CARDS));
     renderGrid();
     await saveToCloud();
   }
