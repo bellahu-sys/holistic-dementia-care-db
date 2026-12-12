@@ -52,7 +52,7 @@
       document.body.innerHTML = '<div style="font-family:\'Microsoft JhengHei\',sans-serif;max-width:520px;margin:12vh auto;' +
         'padding:28px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;line-height:1.8">' +
         '<h2 style="margin:0 0 10px;font-size:1.2rem;color:#334155">無法開啟分享頁面</h2>' +
-        '<p style="margin:0">' + msg + '</p>' +
+        '<p style="margin:0">' + esc(msg) + '</p>' +
         '<p style="margin:10px 0 0;color:#64748b;font-size:.9rem">如需查看，請向分享給您的人索取新的連結。</p></div>';
     });
   };

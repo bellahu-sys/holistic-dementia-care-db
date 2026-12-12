@@ -66,13 +66,15 @@
 /* 打包時不放進本機版的頁面 */
 const EXCLUDE = new Set(['交接打包.html', '分享連結管理.html', 'sw.js', 'manifest.json', 'local-config.js']);
 /* 一定要放的共用檔（另外也會自動掃描各頁引用的檔案） */
-const BASE_FILES = ['index.html', 'config.js', 'cloud-store.js', 'nav.js', 'pages.js', 'readable.css', 'options.js', 'case-fields.js', 'office-calendar.js', 'share.js', 'text-mode.js'];
+const BASE_FILES = ['index.html', 'config.js', 'cloud-store.js', 'nav.js', 'pages.js', 'readable.css', 'options.js', 'case-fields.js', 'office-calendar.js', 'share.js', 'text-mode.js', 'memo.js', 'goal-tips.js'];
 /* 要匯出的資料表（與「資料匯出匯入」相同；不存在的會自動略過） */
 const TABLES = ['app_settings', 'system_options', 'case_fields', 'cases', 'office_calendar_years', 'office_calendar',
   'budget_need_plans', 'budget_need_items', 'budget_plans', 'budget_items', 'equipment_materials', 'sc_kv',
   'expense_ledger_settings', 'expense_ledger_entries', 'instructors', 'course_idea_bank', 'course_schedules',
   'daily_work_checklists', 'annual_schedule_themes', 'schedule_templates', 'schedule_versions', 'schedule_version_cells',
-  'quarterly_weekly_schedules', 'audit_log'];
+  'quarterly_weekly_schedules', 'lesson_categories', 'lesson_courses', 'lesson_plans', 'lesson_plan_records',
+  'lesson_memos', 'lesson_sources', 'group_designs', 'station_rules', 'memos', 'activity_photo_records',
+  'activity_photos', 'audit_log'];
 /* share_links（唯讀分享連結）不放進交接包：連結碼可以打開您雲端版的分享頁，本機版也用不到 */
 const FOLDER = '全人關懷據點_本機版';
 
