@@ -29,75 +29,80 @@
   button.small{padding:4px 11px;font-size:14px}
   button:disabled{opacity:.45;cursor:default}
 
-  /* ---------- 備忘區（單張備忘，預設收合） ---------- */
-  .memo{max-width:1320px;width:calc(100% - 40px);margin:14px auto 0;background:#fff;border:1px solid #ead9c2;border-radius:10px;box-shadow:inset 4px 0 0 var(--memo)}
-  .memo-head{display:flex;gap:10px;align-items:center;padding:9px 14px 9px 18px;cursor:pointer}
-  .memo-head b{font-size:16px;color:#8a5a2a;white-space:nowrap}
-  .memo-head .pv{flex:1;min-width:0;font-size:15px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .memo-head .st{font-size:14px;color:#8a5a2a;white-space:nowrap;font-weight:700}
-  .memo-body{border-top:1px solid #f0e4d2;padding:10px 14px 12px 18px}
+  /* ---------- 備忘區（單張備忘，預設收合，精簡無雜訊） ---------- */
+  .memo{max-width:1320px;width:calc(100% - 40px);margin:10px auto 0;background:#fff;border:1px solid var(--line);border-radius:8px}
+  .memo-head{display:flex;gap:10px;align-items:center;padding:7px 14px;cursor:pointer}
+  .memo-head b{font-size:15px;color:var(--sub);white-space:nowrap}
+  .memo-head .pv{flex:1;min-width:0;font-size:14px;color:#8a857c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .memo-head .st{font-size:13px;color:var(--sub);white-space:nowrap;font-weight:700}
+  .memo-body{border-top:1px solid var(--line);padding:10px 14px 12px}
   .memo-body.hide{display:none}
-  .memo-body textarea{min-height:120px;max-height:55vh;overflow:auto;resize:vertical;background:var(--memo-soft);border-color:#ead9c2;line-height:1.8;font-size:16px}
-  .wrap{max-width:1360px;margin:0 auto;padding:14px 20px 44px}
-  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 4px rgba(43,42,40,.04)}
+  .memo-body textarea{min-height:110px;max-height:55vh;overflow:auto;resize:vertical;background:#fcfbf8;border-color:var(--line);line-height:1.8;font-size:15px}
+  .wrap{max-width:1360px;margin:0 auto;padding:10px 20px 44px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px}
   header button.active-nav{background:var(--main-dark);color:#fff;border-color:var(--main-dark)}
 
-  /* ---------- 分類目錄主畫面（據點目標同款・柔霧莫蘭迪低飽和分色） ---------- */
-  .dir-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
-  .dir-head h2{margin:0;font-size:21px;font-weight:700;color:var(--main-dark)}
-  .dir-meta{font-size:14px;color:var(--main-dark);background:var(--main-soft);border:1px solid #d6d9ea;padding:3px 12px;border-radius:999px;font-weight:700}
-  .dir-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-  .dir-filters{display:grid;grid-template-columns:minmax(220px,1.5fr) 150px minmax(200px,1fr) 165px auto;gap:8px;align-items:center;padding:11px 12px;background:#faf9f6;border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+  /* ---------- 分類目錄主畫面（極簡 Word 表格風格・柔和顏色區隔） ---------- */
+  .dir-head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+  .dir-head h2{margin:0;font-size:20px;font-weight:700;color:var(--ink)}
+  .dir-meta{font-size:14px;color:var(--sub);font-weight:600}
+  .dir-actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  .dir-filters{display:grid;grid-template-columns:minmax(220px,1.5fr) 136px minmax(190px,1fr) 155px auto;gap:8px;align-items:center;margin-bottom:10px}
   .dir-search-wrap{position:relative}
-  .dir-search-wrap input{padding-right:34px}
-  .dir-search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:#78716c;padding:2px 6px;font-size:15px;font-weight:700;cursor:pointer}
+  .dir-search-wrap input{padding-right:32px}
+  .dir-search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:#78716c;padding:2px 6px;font-size:14px;font-weight:700;cursor:pointer}
   .dir-search-clear:hover{color:var(--ink);background:transparent}
-  .dir-jump{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:11px 14px;background:#faf9f6;border:1px solid var(--line);border-radius:10px;margin-bottom:18px}
-  .dir-jump-lbl{font-size:14px;font-weight:700;color:var(--sub);margin-right:4px;white-space:nowrap}
-  .jump-pill{font-size:14px;padding:4px 11px;border-radius:999px;border:1px solid var(--cb,#d6d9ea);background:var(--cs,#eff0f7);color:var(--cd,#444f82);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .14s,color .14s,border-color .14s}
-  .jump-pill .jdot{width:8px;height:8px;border-radius:50%;background:var(--cm,#5b6aa8);flex:none}
-  .jump-pill .jn{font-size:12px;padding:0 6px;border-radius:999px;background:#fff;color:var(--cd,#444f82);font-weight:700;border:1px solid var(--cb,#d6d9ea)}
-  .jump-pill:hover{background:var(--cm,#5b6aa8);color:#fff;border-color:var(--cm,#5b6aa8)}
-  .jump-pill:hover .jdot{background:#fff}
-  .jump-pill:hover .jn{background:rgba(255,255,255,.22);color:#fff;border-color:transparent}
+  .dir-jump{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:8px 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+  .dir-jump-lbl{font-size:13.5px;font-weight:700;color:var(--sub);margin-right:4px;white-space:nowrap}
+  .jump-pill{font-size:13.5px;padding:3px 10px;border-radius:4px;border:none;border-left:3px solid var(--cm,#5b6aa8);background:var(--cs,#eff0f7);color:var(--cd,#444f82);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:filter .12s}
+  .jump-pill .jn{font-size:12px;font-weight:600;opacity:.78}
+  .jump-pill:hover{filter:brightness(.94);background:var(--cs,#eff0f7);color:var(--cd,#444f82);border-color:var(--cm,#5b6aa8)}
 
-  .dir-tree{display:grid;gap:16px}
-  .dir-course{border:1px solid var(--cb,#d6d9ea);border-top:4px solid var(--cm,#5b6aa8);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(43,42,40,.04);scroll-margin-top:calc(var(--lz-nav-h,90px) + 16px)}
-  .dir-chead{padding:11px 16px;background:var(--cs,#eff0f7);color:var(--cd,#444f82);border-bottom:1px solid var(--cb,#d6d9ea);display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;flex-wrap:wrap;transition:filter .14s}
-  .dir-chead:hover{filter:brightness(.97)}
-  .dir-chead-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-  .dir-chead h3{margin:0;font-size:18px;font-weight:700;color:var(--cd,#444f82)}
-  .dir-chead .arrow,.dir-shead .arrow{display:inline-block;width:1.1em;font-weight:700;color:var(--cm,#5b6aa8)}
-  .dir-chead .cslot{font-size:13px;padding:1px 9px;border-radius:999px;background:#fff;color:var(--cd,#444f82);border:1px solid var(--cb,#d6d9ea);font-weight:700}
-  .dir-chead .cmeta{font-size:14px;color:var(--cd,#444f82);opacity:.86;font-weight:600}
-  .dir-chead .mini{background:#fff;color:var(--cd,#444f82);border-color:var(--cb,#d6d9ea)}
-  .dir-chead .mini:hover{background:var(--cm,#5b6aa8);color:#fff;border-color:var(--cm,#5b6aa8)}
+  /* Word 文件式表格 */
+  .doc-table-wrap{overflow-x:auto}
+  .doc-table{width:100%;border-collapse:collapse;background:#fff;font-size:15px;border:1px solid #d5d0c5}
+  .doc-table th,.doc-table td{border:1px solid #dfdacf;padding:8px 12px;vertical-align:top;line-height:1.5}
+  .doc-table thead th{background:#f5f3ee;color:var(--sub);font-size:14px;font-weight:700;text-align:left;padding:8px 12px;border-bottom:1.5px solid #cbc5b8}
+  .doc-table thead th.c-st{width:84px;text-align:center}
+  .doc-table thead th.c-sub{width:215px}
+  .doc-table thead th.c-info{width:230px}
 
-  .dir-cbody{padding:13px 15px 15px;display:grid;gap:12px;background:var(--ct,#fcfbf8)}
-  .dir-sub{border:1px solid #e7e3db;border-left:3px solid var(--cm,#5b6aa8);border-radius:9px;background:#fff;overflow:hidden;scroll-margin-top:calc(var(--lz-nav-h,90px) + 16px)}
-  .dir-shead{padding:8px 13px;background:#faf9f6;border-bottom:1px solid #efece6;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;flex-wrap:wrap;transition:background .12s}
-  .dir-shead:hover{background:var(--cs,#eff0f7)}
-  .dir-shead-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-  .dir-shead .sname{font-size:16px;font-weight:700;color:var(--cd,#444f82)}
-  .dir-shead .sn{font-size:13px;padding:0 8px;border-radius:999px;background:var(--cs,#eff0f7);color:var(--cd,#444f82);border:1px solid var(--cb,#d6d9ea);font-weight:700}
-  .gops{display:flex;gap:5px;align-items:center;flex:none;flex-wrap:wrap}
-  .mini{padding:2px 9px;font-size:13px;background:#fff;color:var(--cd,#444f82);border:1px solid var(--cb,#d6d9ea);border-radius:6px;font-weight:700}
-  .mini:hover{background:var(--cm,#5b6aa8);color:#fff;border-color:var(--cm,#5b6aa8)}
-  .mini.add-in-cat{border-style:dashed;border-color:var(--cm,#5b6aa8);color:var(--cd,#444f82);background:#fff}
-  .mini.add-in-cat:hover{border-style:solid;background:var(--cm,#5b6aa8);color:#fff}
+  /* 主分類柔和分色列 */
+  .doc-cat-row{cursor:pointer;scroll-margin-top:calc(var(--lz-nav-h,90px) + 12px)}
+  .doc-cat-row td{background:var(--cs,#eff0f7);color:var(--cd,#444f82);border-top:2px solid var(--cb,#d6d9ea);border-bottom:1px solid var(--cb,#d6d9ea);border-left:4px solid var(--cm,#5b6aa8);padding:9px 12px}
+  .doc-cat-row:hover td{filter:brightness(.975)}
+  .doc-cat-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .doc-cat-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .doc-cat-l .arrow{display:inline-block;width:1em;font-weight:700;color:var(--cm,#5b6aa8)}
+  .doc-cat-l .cname-txt{font-size:16.5px;font-weight:700;color:var(--cd,#444f82)}
+  .doc-cat-l .cmeta{font-size:13.5px;color:var(--cd,#444f82);opacity:.82;font-weight:500}
+  .doc-cat-ops{display:flex;align-items:center;gap:10px;font-size:13px}
+  .doc-txt-btn{background:transparent;border:none;padding:1px 4px;font-size:13px;font-weight:600;color:var(--cd,#444f82);opacity:.78;cursor:pointer;border-radius:4px}
+  .doc-txt-btn:hover{opacity:1;background:rgba(255,255,255,.65);color:var(--cd,#444f82);border-color:transparent;text-decoration:underline}
 
-  .dir-links{padding:10px 12px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:8px;background:#fff}
-  .dir-empty-sub{padding:11px 14px;font-size:14px;color:var(--sub);background:#fff}
-  .dir-item{display:flex;align-items:center;gap:4px;border:1px solid #e4e0d8;border-left:3px solid var(--cm,#5b6aa8);border-radius:8px;background:#fff;transition:background .12s,border-color .12s,box-shadow .12s}
-  .dir-item:hover{background:var(--cs,#eff0f7);border-color:var(--cb,#d6d9ea);box-shadow:0 2px 6px rgba(43,42,40,.06)}
-  .dir-item.recent{background:var(--cs,#eff0f7);border-color:var(--cm,#5b6aa8)}
-  .dir-link{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:8px 10px;text-decoration:none;color:var(--ink)}
-  .dir-title-row{display:flex;align-items:center;gap:7px;min-width:0}
-  .dir-title{font-weight:700;color:var(--ink);font-size:15px;line-height:1.4;word-break:break-word}
-  .dir-link:hover .dir-title{color:var(--cd,#444f82);text-decoration:underline}
-  .dir-subinfo{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .copy-link{flex:none;margin-right:6px;padding:4px 7px;font-size:14px;border:1px solid transparent;background:transparent;color:#78716c;border-radius:6px;cursor:pointer}
-  .copy-link:hover{background:#fff;border-color:var(--cb,#d6d9ea);color:var(--cd,#444f82)}
+  /* 子分類儲存格（合併列，左側細色條） */
+  .doc-sub-cell{background:var(--ct,#fcfbf8);border-left:4px solid var(--cm,#5b6aa8)!important;color:var(--cd,#444f82);scroll-margin-top:calc(var(--lz-nav-h,90px) + 12px)}
+  .doc-sub-name{font-weight:700;font-size:14.5px;color:var(--cd,#444f82);line-height:1.45}
+  .doc-sub-cnt{font-size:12.5px;color:var(--sub);font-weight:500;margin-left:4px}
+  .doc-sub-tools{margin-top:5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .doc-sub-add{background:transparent;border:none;padding:0;font-size:12.5px;font-weight:600;color:var(--cm,#5b6aa8);cursor:pointer}
+  .doc-sub-add:hover{background:transparent;color:var(--cd,#444f82);text-decoration:underline}
+  .doc-sub-exp{opacity:0;transition:opacity .12s;display:inline-flex;gap:6px}
+  .doc-sub-cell:hover .doc-sub-exp,.doc-sub-cell:focus-within .doc-sub-exp{opacity:1}
+
+  /* 教案資料列（乾淨文字連結，無多餘框線） */
+  .doc-row td.doc-title-cell,.doc-row td.doc-status-cell,.doc-row td.doc-info-cell{background:#fff;transition:background .1s}
+  .doc-row:hover td.doc-title-cell,.doc-row:hover td.doc-status-cell,.doc-row:hover td.doc-info-cell{background:#faf8f3}
+  .doc-row.recent td.doc-title-cell,.doc-row.recent td.doc-status-cell,.doc-row.recent td.doc-info-cell{background:var(--cs,#eff0f7)}
+  .doc-title-wrap{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .dir-link{color:var(--ink);text-decoration:none;font-weight:600;line-height:1.45;word-break:break-word}
+  .dir-link:hover{color:var(--cd,#444f82);text-decoration:underline}
+  .copy-link{flex:none;padding:1px 5px;font-size:13px;border:none;background:transparent;color:#8a857c;border-radius:4px;cursor:pointer;opacity:0;transition:opacity .12s}
+  .doc-row:hover .copy-link,.copy-link:focus{opacity:1}
+  .copy-link:hover{background:#efece6;color:var(--cd,#444f82);border-color:transparent}
+  .doc-status-cell{text-align:center;white-space:nowrap}
+  .doc-info-cell{font-size:13.5px;color:var(--sub)}
+  .doc-empty-cell{color:#8a857c;font-size:14px;background:#fff}
 
   .crumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:14px;color:var(--cd,#444f82);margin:-6px 0 14px;padding:7px 12px;background:var(--cs,#eff0f7);border:1px solid var(--cb,#d6d9ea);border-radius:8px;font-weight:700}
   .crumb .cdot{width:8px;height:8px;border-radius:50%;background:var(--cm,#5b6aa8);flex:none}
@@ -106,13 +111,13 @@
   .to-top{position:fixed;right:22px;bottom:68px;z-index:850;padding:8px 15px;border-radius:999px;background:var(--main-dark);color:#fff;border:1px solid rgba(255,255,255,.5);box-shadow:0 3px 10px rgba(43,42,40,.2);font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
   .to-top.show{opacity:.94;pointer-events:auto}
 
-  /* 據點目標同款柔和狀態標籤 */
-  .badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;border:1px solid #d6d9ea;color:#444f82;flex:none;font-weight:700}
-  .badge.s-靈感{border-color:#e8c77a;color:#7a4b00;background:#fff3d6}
-  .badge.s-草稿{border-color:#d6d9ea;color:#444f82;background:#eff0f7}
-  .badge.s-定稿{border-color:#d3e4dd;color:#2f5f54;background:#eef5f2}
-  .badge.s-已執行{background:#3f7d6e;color:#fff;border-color:#3f7d6e}
-  .badge.s-參考資料{border-color:#ead4da;color:#824052;background:#f8eef1}
+  /* 柔和狀態文字標籤（無刺眼粗框） */
+  .badge{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:4px;border:none;color:#444f82;flex:none;font-weight:700}
+  .badge.s-靈感{color:#8a5a2a;background:#f8f1e7}
+  .badge.s-草稿{color:#444f82;background:#eff0f7}
+  .badge.s-定稿{color:#2f5f54;background:#eef5f2}
+  .badge.s-已執行{background:#3f7d6e;color:#fff}
+  .badge.s-參考資料{color:#824052;background:#f8eef1}
 
   .editor{padding:18px 20px}
   .editor h2{margin:0 0 14px;font-size:19px}
@@ -221,21 +226,25 @@
     .grid{grid-template-columns:1fr 1fr}.span4{grid-column:span 2}
     .memo{width:calc(100% - 20px);margin:10px auto 0}
   }
+  @media (max-width:720px){
+    .doc-table thead th.c-info,.doc-info-cell{display:none}
+    .doc-table thead th.c-sub{width:130px}
+    .doc-sub-exp{opacity:1}
+  }
   @media (max-width:560px){
     .dir-filters{grid-template-columns:1fr}
     .dir-search-wrap{grid-column:span 1}
-    .dir-links{grid-template-columns:1fr}
   }
-  /* ---------- 三步驟流程導引列與帶去備課彈窗 ---------- */
-  .flow-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;margin-bottom:14px;background:#faf9f6;border:1px solid var(--line);border-radius:10px}
-  .flow-lbl{font-size:14px;font-weight:700;color:var(--sub);margin-right:2px;white-space:nowrap}
-  .flow-step{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-size:14px;transition:all .14s}
-  .flow-step:hover{background:var(--main-soft);border-color:#d6d9ea;color:var(--main-dark)}
-  .flow-step.cur{background:var(--main-soft);border-color:var(--main);color:var(--main-dark);box-shadow:inset 3px 0 0 var(--main)}
+  /* ---------- 三步驟流程導引列與帶去備課彈窗（精簡清爽版） ---------- */
+  .flow-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 12px;margin-bottom:10px;background:#faf9f6;border:1px solid var(--line);border-radius:8px}
+  .flow-lbl{font-size:13.5px;font-weight:700;color:var(--sub);margin-right:2px;white-space:nowrap}
+  .flow-step{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--ink);text-decoration:none;font-size:13.5px;transition:all .14s}
+  .flow-step:hover{background:var(--main-soft);color:var(--main-dark)}
+  .flow-step.cur{background:var(--main-soft);border-color:#d6d9ea;color:var(--main-dark)}
   .flow-step b{font-weight:700}
-  .flow-step small{font-size:12.5px;color:var(--sub);font-weight:normal}
+  .flow-step small{font-size:12px;color:var(--sub);font-weight:normal}
   .flow-step.cur small{color:var(--main-dark)}
-  .flow-arr{color:#9a948a;font-weight:700;font-size:14px;user-select:none}
+  .flow-arr{color:#a8a298;font-weight:700;font-size:13px;user-select:none}
 
   .prep-modal-bg{display:none;position:fixed;inset:0;background:rgba(43,42,40,.46);z-index:960;justify-content:center;align-items:center;padding:16px}
   .prep-modal-bg.open{display:flex}
@@ -1035,7 +1044,7 @@ function renderDirectoryBody(){
     jumpBox.className = 'dir-jump';
     jumpBox.innerHTML = `<span class="dir-jump-lbl">快速跳轉：</span>` + tree.map((g, idx) => {
       const n = g.types.reduce((s, x) => s + x.items.length, 0);
-      return `<button type="button" class="jump-pill" style="${courseStyle(g.course)}" data-idx="${idx}" data-course="${esc(g.course)}"><span class="jdot"></span>${esc(g.course)} <span class="jn">${n}</span></button>`;
+      return `<button type="button" class="jump-pill" style="${courseStyle(g.course)}" data-idx="${idx}" data-course="${esc(g.course)}">${esc(g.course)}<span class="jn">(${n})</span></button>`;
     }).join('');
     jumpBox.querySelectorAll('.jump-pill').forEach(btn => {
       btn.onclick = () => {
@@ -1050,61 +1059,111 @@ function renderDirectoryBody(){
     jumpBox.innerHTML = '';
   }
 
-  treeBox.innerHTML = tree.map((g, idx) => {
+  if (!tree.length){
+    treeBox.innerHTML = '<div class="empty">沒有符合條件的教案，試試清除篩選或按上方「新增完整教案」。</div>';
+    return;
+  }
+
+  const tbodyHtml = tree.map((g, idx) => {
     const n = g.types.reduce((s, x) => s + x.items.length, 0);
     const openC = filtering || !collapsedGroups.has('c:' + g.course);
     const slot = (courses.find(c => c.name === g.course) || {}).slot || '';
-    const subHtml = g.types.length ? g.types.map(x => {
-      const openT = filtering || !collapsedGroups.has('t:' + x.t);
-      const addVal = x.t === '（未分類）' ? '' : x.t;
-      const linksHtml = x.items.length
-        ? `<div class="dir-links">${x.items.map(p => `
-            <div class="dir-item ${lastPlanId === p.id ? 'recent' : ''}">
-              <a class="dir-link" href="#plan=${p.id}" data-id="${p.id}">
-                <span class="dir-title-row"><span class="badge s-${esc(p.status)}">${esc(p.status)}</span><span class="dir-title">${esc(p.title)}</span></span>
-                ${(p.theme || p.duration_min) ? `<span class="dir-subinfo">${p.theme ? esc(p.theme) : ''}${p.theme && p.duration_min ? '・' : ''}${p.duration_min ? p.duration_min + ' 分鐘' : ''}</span>` : ''}
-              </a>
-              <button type="button" class="copy-link" data-copy-id="${p.id}" title="複製這份教案的連結">🔗</button>
-            </div>`).join('')}</div>`
-        : `<div class="dir-empty-sub">目前尚無教案，點右上方「＋ 新增教案」即可加入此子分類。</div>`;
-      return `<div class="dir-sub" data-type-name="${esc(x.t)}">
-        <div class="dir-shead" data-key="t:${esc(x.t)}">
-          <span class="dir-shead-l">
-            <span class="arrow">${openT ? '▾' : '▸'}</span>
-            <span class="sname">${esc(x.t)}</span>
-            <span class="sn">${x.items.length} 筆</span>
+    const st = courseStyle(g.course);
+
+    const catOps = n
+      ? `<span class="doc-cat-ops"><button type="button" class="doc-txt-btn" data-act="word" data-kind="c" data-name="${esc(g.course)}" title="整類下載 Word">Word</button><button type="button" class="doc-txt-btn" data-act="print" data-kind="c" data-name="${esc(g.course)}" title="整類列印">列印</button></span>`
+      : '';
+
+    let html = `<tr class="dir-course doc-cat-row" id="dir-course-${idx}" style="${st}" data-course-name="${esc(g.course)}" data-key="c:${esc(g.course)}">
+      <td colspan="4">
+        <div class="doc-cat-bar">
+          <span class="doc-cat-l">
+            <span class="arrow">${openC ? '▾' : '▸'}</span>
+            <span class="cname-txt">${esc(g.course)}</span>
+            <span class="cmeta">${slot ? esc(slot) + '・' : ''}${g.types.length} 個子分類・共 ${n} 筆</span>
           </span>
-          <span class="gops">
-            <button type="button" class="mini add-in-cat" data-add-cat="${esc(addVal)}" title="直接在此子分類下新增教案">＋ 新增教案</button>
-            ${x.items.length ? gBtns('t', x.t) : ''}
-          </span>
+          ${catOps}
         </div>
-        ${openT ? linksHtml : ''}
-      </div>`;
-    }).join('') : `<div class="dir-empty-sub">此主分類尚未建立子分類，可到上方「管理分類」新增。</div>`;
+      </td>
+    </tr>`;
 
-    return `<section class="dir-course" id="dir-course-${idx}" style="${courseStyle(g.course)}" data-course-name="${esc(g.course)}">
-      <div class="dir-chead" data-key="c:${esc(g.course)}">
-        <span class="dir-chead-l">
-          <span class="arrow">${openC ? '▾' : '▸'}</span>
-          <h3>${esc(g.course)}</h3>
-          ${slot ? `<span class="cslot">${esc(slot)}</span>` : ''}
-          <span class="cmeta">${g.types.length} 個子分類・共 ${n} 筆</span>
-        </span>
-        <span class="gops">${n ? gBtns('c', g.course) : ''}</span>
-      </div>
-      ${openC ? `<div class="dir-cbody">${subHtml}</div>` : ''}
-    </section>`;
-  }).join('') || '<div class="empty">沒有符合條件的教案，試試清除篩選或按上方「新增完整教案」。</div>';
+    if (!openC) return html;
 
-  treeBox.querySelectorAll('.dir-chead, .dir-shead').forEach(el => el.onclick = e => {
+    if (!g.types.length){
+      html += `<tr style="${st}"><td colspan="4" class="doc-empty-cell">此主分類尚未建立子分類，可到上方「管理分類」新增。</td></tr>`;
+      return html;
+    }
+
+    g.types.forEach(x => {
+      const addVal = x.t === '（未分類）' ? '' : x.t;
+      const subExp = x.items.length
+        ? `<span class="doc-sub-exp"><button type="button" class="doc-txt-btn" style="font-size:12px" data-act="word" data-kind="t" data-name="${esc(x.t)}" title="此子分類下載 Word">Word</button><button type="button" class="doc-txt-btn" style="font-size:12px" data-act="print" data-kind="t" data-name="${esc(x.t)}" title="此子分類列印">列印</button></span>`
+        : '';
+      const subCellInner = `<div class="doc-sub-name">${esc(x.t)}<span class="doc-sub-cnt">(${x.items.length})</span></div>
+        <div class="doc-sub-tools">
+          <button type="button" class="doc-sub-add" data-add-cat="${esc(addVal)}" title="在此子分類下新增教案">＋ 新增</button>
+          ${subExp}
+        </div>`;
+
+      if (!x.items.length){
+        html += `<tr class="dir-sub doc-row" style="${st}" data-type-name="${esc(x.t)}">
+          <td class="doc-sub-cell">${subCellInner}</td>
+          <td colspan="3" class="doc-empty-cell">尚無教案（點左側「＋ 新增」加入）</td>
+        </tr>`;
+        return;
+      }
+
+      const span = x.items.length;
+      x.items.forEach((p, i) => {
+        const info = [p.theme ? esc(p.theme) : '', p.duration_min ? p.duration_min + ' 分鐘' : ''].filter(Boolean).join('・');
+        html += `<tr class="${i === 0 ? 'dir-sub ' : ''}doc-row${lastPlanId === p.id ? ' recent' : ''}" style="${st}"${i === 0 ? ` data-type-name="${esc(x.t)}"` : ''}>
+          ${i === 0 ? `<td class="doc-sub-cell" rowspan="${span}">${subCellInner}</td>` : ''}
+          <td class="doc-title-cell">
+            <div class="doc-title-wrap">
+              <a class="dir-link" href="#plan=${p.id}" data-id="${p.id}">${esc(p.title)}</a>
+              <button type="button" class="copy-link" data-copy-id="${p.id}" title="複製這份教案的連結">🔗</button>
+            </div>
+          </td>
+          <td class="doc-status-cell"><span class="badge s-${esc(p.status)}">${esc(p.status)}</span></td>
+          <td class="doc-info-cell">${info}</td>
+        </tr>`;
+      });
+    });
+
+    return html;
+  }).join('');
+
+  treeBox.innerHTML = `<div class="doc-table-wrap">
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th class="c-sub">子分類（活動類型）</th>
+          <th>教案名稱（點擊開啟）</th>
+          <th class="c-st">狀態</th>
+          <th class="c-info">單元主題／時間</th>
+        </tr>
+      </thead>
+      <tbody>${tbodyHtml}</tbody>
+    </table>
+  </div>`;
+
+  treeBox.querySelectorAll('.doc-cat-row').forEach(tr => tr.onclick = e => {
     const actBtn = e.target.closest('button[data-act]');
     if (actBtn){ e.stopPropagation(); return groupExport(actBtn.dataset.kind, actBtn.dataset.name, actBtn.dataset.act); }
-    const addBtn = e.target.closest('button[data-add-cat]');
-    if (addBtn){ e.stopPropagation(); return newPlan(addBtn.dataset.addCat); }
-    const k = el.dataset.key;
+    const k = tr.dataset.key;
     if (collapsedGroups.has(k)) collapsedGroups.delete(k); else collapsedGroups.add(k);
     renderDirectoryBody();
+  });
+  treeBox.querySelectorAll('button[data-act]').forEach(btn => {
+    if (btn.closest('.doc-cat-row')) return;
+    btn.onclick = e => {
+      e.stopPropagation();
+      groupExport(btn.dataset.kind, btn.dataset.name, btn.dataset.act);
+    };
+  });
+  treeBox.querySelectorAll('button[data-add-cat]').forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    newPlan(btn.dataset.addCat);
   });
   treeBox.querySelectorAll('.dir-link').forEach(a => a.onclick = async e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
