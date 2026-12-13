@@ -257,9 +257,70 @@
   .prep-modal .pm-msg.show{display:flex}
   .prep-modal .pm-act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
 
+  /* ---------- 整理模式、批次刪除、改名與確認視窗 ---------- */
+  button.org-toggle{background:#fdfaf5;color:#8a5a2a;border-color:#d9b88f}
+  button.org-toggle:hover:not(:disabled){background:#f8f1e7;border-color:#b7793a;color:#6f451c}
+  button.org-toggle.on{background:#b7793a;color:#fff;border-color:#8a5a2a}
+  button.org-toggle.on:hover:not(:disabled){background:#8a5a2a;border-color:#6f451c;color:#fff}
+  button.danger-solid{background:#a8556a;color:#fff;border-color:#824052}
+  button.danger-solid:hover:not(:disabled){background:#824052;border-color:#67303f;color:#fff}
+  button.mini-btn{padding:2px 7px;font-size:12.5px;border-radius:5px;line-height:1.35;font-weight:700}
+
+  .org-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 14px;margin-bottom:10px;background:#fdfaf5;border:1px solid #ead9c2;border-left:4px solid #b7793a;border-radius:8px;position:sticky;top:calc(var(--lz-nav-h,56px) + 6px);z-index:20;box-shadow:0 2px 8px rgba(43,42,40,.06)}
+  .org-bar-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:#6f451c}
+  .org-bar-l .org-pill{background:#b7793a;color:#fff;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700}
+  .org-bar-r{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .org-sel-cnt{font-size:14px;font-weight:700;color:#824052;background:#f8eef1;border:1px solid #ead4da;padding:3px 10px;border-radius:999px}
+  .org-sel-cnt.zero{color:var(--sub);background:#f3f1ec;border-color:var(--line)}
+
+  .doc-table.org-on thead th.c-sub{width:255px}
+  .doc-table thead th.c-org{width:152px;text-align:center}
+  .doc-cat-ops.org-ops{gap:5px;flex-wrap:wrap}
+  .org-cat-btn{padding:2px 8px;font-size:12.5px;border-radius:5px;border:1px solid var(--cb,#c7cce3);background:rgba(255,255,255,.85);color:var(--cd,#444f82);font-weight:700;cursor:pointer}
+  .org-cat-btn:hover:not(:disabled){background:#fff;border-color:var(--cm,#5b6aa8);color:var(--cd,#444f82)}
+  .org-cat-btn.org-del{color:#824052;border-color:#d4a5b2;background:#fff}
+  .org-cat-btn.org-del:hover:not(:disabled){background:#f8eef1;border-color:#a8556a;color:#824052}
+  .org-note{font-size:12.5px;color:var(--cd,#444f82);opacity:.78;font-weight:500}
+
+  .org-sub-panel{margin-top:6px;padding-top:6px;border-top:1px dashed var(--cb,#d6d9ea);display:flex;flex-direction:column;gap:5px}
+  .org-sub-btns{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+  .org-sub-course{font-size:12.5px;padding:3px 6px;border-radius:5px;border:1px solid var(--cb,#c7cce3);background:#fff;color:var(--ink);width:100%}
+  .orphan-tag{display:inline-block;font-size:11.5px;padding:0 6px;border-radius:4px;background:#f8f1e7;color:#8a5a2a;border:1px solid #ead9c2;font-weight:700;margin-left:5px;vertical-align:middle}
+  .org-sub-sel{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--sub);cursor:pointer;user-select:none;margin-top:2px;font-weight:600}
+  .org-sub-sel input{width:15px;height:15px;margin:0;cursor:pointer;accent-color:#a8556a}
+
+  .doc-title-l{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+  .plan-chk{width:17px;height:17px;flex:none;margin:0;cursor:pointer;accent-color:#a8556a}
+  .doc-row.selected td.doc-title-cell,.doc-row.selected td.doc-status-cell,.doc-row.selected td.doc-info-cell,.doc-row.selected td.doc-org-cell{background:#fdf3f5}
+  .doc-row.moved td.doc-title-cell,.doc-row.moved td.doc-status-cell,.doc-row.moved td.doc-info-cell,.doc-row.moved td.doc-org-cell{background:#fff6e3}
+  .doc-org-cell{text-align:center;white-space:nowrap;background:#fff;vertical-align:middle}
+  .doc-org-ops{display:inline-flex;align-items:center;gap:4px}
+
+  .name-edit-wrap{display:flex;gap:6px;align-items:center}
+  .name-edit-wrap input{flex:1;min-width:120px}
+  .name-edit-wrap input.dirty{border-color:#b7793a;background:#fffdf7}
+  .name-edit-wrap .save-name-btn{flex:none;padding:4px 10px;font-size:13.5px}
+  .name-edit-wrap .save-name-btn.dirty{background:#b7793a;color:#fff;border-color:#8a5a2a}
+  .name-edit-wrap .save-name-btn.dirty:hover:not(:disabled){background:#8a5a2a;border-color:#6f451c}
+  .catmgr tr.orphan-head td{background:#f8f1e7;color:#8a5a2a;border-left:4px solid #b7793a;font-weight:700}
+  .catmgr tr.orphan-head .oh-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+  .org-modal{border-top-color:#b7793a}
+  .org-modal.danger-mode{border-top-color:#a8556a}
+  .org-modal.danger-mode h3{color:#824052}
+  .org-del-list{max-height:220px;overflow:auto;margin:8px 0 12px;padding:8px 12px;background:#fcfbf8;border:1px solid var(--line);border-radius:8px;font-size:14.5px;line-height:1.65}
+  .org-del-list ul{margin:0;padding-left:20px}
+  .org-modal .om-err{color:#824052;font-size:14px;font-weight:700;margin:6px 0 0;min-height:1.2em}
+
+  @media (max-width:720px){
+    .doc-table.org-on thead th.c-sub{width:170px}
+    .doc-table thead th.c-org{width:122px}
+    .org-bar{position:static}
+  }
+
   @media print{
     body{background:#fff}
-    header,.wrap,.msg,.memo,.to-top,.prep-modal-bg{display:none!important}
+    header,.wrap,.msg,.memo,.to-top,.prep-modal-bg,.org-bar{display:none!important}
     #printArea{display:block}
     #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
@@ -330,6 +391,15 @@
   </div>
 </div>
 
+<div class="prep-modal-bg" id="orgModal">
+  <div class="prep-modal org-modal" id="orgModalBox">
+    <h3 id="omTitle"></h3>
+    <div id="omBody"></div>
+    <div class="om-err" id="omErr"></div>
+    <div class="pm-act" id="omAct"></div>
+  </div>
+</div>
+
 <button class="to-top" id="toTopBtn" type="button" title="回到最上方">↑ 回到頂部</button>
 <div id="printArea"></div>
 <div class="msg" id="msg"></div>
@@ -362,7 +432,12 @@ const collapsedGroups = new Set();// 目錄中已收合的主分類（c:）與�
 let memoOpen = false;             // 備忘預設收合
 let lastPlanId = null;            // 最後檢視或新增的教案，回目錄時標示位置
 let dirScrollY = 0;               // 進入教案前紀錄目錄捲動位置
-let dirSearch = '', dirStatus = '', dirCategory = '', dirSort = 'updated';
+let dirSearch = '', dirStatus = '', dirCategory = '', dirSort = 'custom';
+let organizeMode = false;         // 整理模式開關（平時關閉保持簡潔目錄）
+const selectedPlanIds = new Set();// 整理模式下已勾選待批次刪除的教案 ID
+let movedPlanId = null;           // 剛剛移動順序的教案 ID（短暫高亮）
+const PLAN_ORDER_KEY = 'hd_lesson_plan_order_v1';
+let planOrder = { byCat: {} };    // 各子分類底下的教案自訂順序（同步存雲端 app_settings）
 
 function updateNavButtons(){
   const map = { dirBtn: pageView === 'dir', boardBtn: pageView === 'board', catBtn: pageView === 'cat' };
@@ -381,7 +456,7 @@ async function connect(){
   try { if (typeof requireLogin === 'function') await requireLogin(); }
   catch (e) { return fail('登入功能發生錯誤：' + (e.message || e)); }
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  await loadCats();
+  await Promise.all([loadCats(), loadPlanOrder()]);
   loadPlans();
   loadMemo();
 }
@@ -485,6 +560,557 @@ function fillCategoryFilter(){
 }
 function filterType(){ return dirCategory.startsWith('t:') ? dirCategory.slice(2) : null; }
 
+/* ================= 教案自訂順序（雲端同步 app_settings） ================= */
+function catOrderKey(catName){
+  return (catName && catName !== '（未分類）') ? String(catName) : '__uncat__';
+}
+async function loadPlanOrder(){
+  try {
+    const cached = JSON.parse(localStorage.getItem(PLAN_ORDER_KEY) || 'null');
+    if (cached && cached.byCat && typeof cached.byCat === 'object') planOrder = { byCat: cached.byCat };
+  } catch (_) {}
+  if (!sb) return;
+  try {
+    const { data, error } = await sb.from('app_settings').select('value').eq('key', PLAN_ORDER_KEY).maybeSingle();
+    if (!error && data && data.value){
+      const parsed = JSON.parse(data.value);
+      if (parsed && parsed.byCat && typeof parsed.byCat === 'object'){
+        planOrder = { byCat: parsed.byCat };
+        try { localStorage.setItem(PLAN_ORDER_KEY, JSON.stringify(planOrder)); } catch (_) {}
+      }
+    }
+  } catch (_) {}
+}
+async function savePlanOrder(silent){
+  const jsonStr = JSON.stringify(planOrder);
+  try { localStorage.setItem(PLAN_ORDER_KEY, jsonStr); } catch (_) {}
+  if (!sb) return true;
+  const { error } = await sb.from('app_settings').upsert([{
+    key: PLAN_ORDER_KEY,
+    value: jsonStr,
+    updated_at: new Date().toISOString()
+  }], { onConflict: 'key' });
+  if (error){
+    if (!silent) toast('教案順序雲端同步失敗：' + error.message);
+    return false;
+  }
+  return true;
+}
+function cmpUpdatedDesc(a, b){
+  const ta = a.updated_at ? Date.parse(a.updated_at) : 0;
+  const tb = b.updated_at ? Date.parse(b.updated_at) : 0;
+  if (tb !== ta) return tb - ta;
+  return (Number(b.id) || 0) - (Number(a.id) || 0);
+}
+function sortPlansInCat(catName, items){
+  const list = items.slice();
+  if (dirSort === 'title'){
+    return list.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'zh-Hant'));
+  }
+  if (dirSort === 'updated'){
+    return list.sort(cmpUpdatedDesc);
+  }
+  const key = catOrderKey(catName);
+  const ids = (planOrder.byCat && Array.isArray(planOrder.byCat[key])) ? planOrder.byCat[key] : [];
+  if (!ids.length) return list.sort(cmpUpdatedDesc);
+  const pos = new Map(ids.map((id, idx) => [Number(id), idx]));
+  return list.sort((a, b) => {
+    const ia = pos.has(Number(a.id)) ? pos.get(Number(a.id)) : -1;
+    const ib = pos.has(Number(b.id)) ? pos.get(Number(b.id)) : -1;
+    if (ia >= 0 && ib >= 0) return ia - ib;
+    if (ia < 0 && ib >= 0) return -1;
+    if (ia >= 0 && ib < 0) return 1;
+    return cmpUpdatedDesc(a, b);
+  });
+}
+function renamePlanOrderCat(oldName, newName){
+  const ok = catOrderKey(oldName), nk = catOrderKey(newName);
+  if (!planOrder.byCat || !planOrder.byCat[ok] || ok === nk) return false;
+  planOrder.byCat[nk] = planOrder.byCat[ok];
+  delete planOrder.byCat[ok];
+  return true;
+}
+function cleanupPlanOrderIds(removedIds){
+  if (!planOrder.byCat || !removedIds.length) return false;
+  const rm = new Set(removedIds.map(Number));
+  let changed = false;
+  Object.keys(planOrder.byCat).forEach(k => {
+    const arr = planOrder.byCat[k];
+    if (!Array.isArray(arr)) return;
+    const next = arr.filter(id => !rm.has(Number(id)));
+    if (next.length !== arr.length){
+      changed = true;
+      if (next.length) planOrder.byCat[k] = next; else delete planOrder.byCat[k];
+    }
+  });
+  return changed;
+}
+async function movePlanInCat(planId, catName, delta){
+  if (isFiltering()) return toast('目前正在篩選中，請先按「清除篩選」再調整教案順序');
+  const isUncat = !catName || catName === '（未分類）';
+  const raw = plans.filter(p => isUncat ? !p.category : p.category === catName);
+  const list = sortPlansInCat(catName, raw);
+  const i = list.findIndex(p => Number(p.id) === Number(planId));
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  if (!planOrder.byCat) planOrder.byCat = {};
+  planOrder.byCat[catOrderKey(catName)] = list.map(p => Number(p.id));
+  const switched = dirSort !== 'custom';
+  if (switched){
+    dirSort = 'custom';
+    const fs = document.getElementById('fSort');
+    if (fs) fs.value = 'custom';
+  }
+  movedPlanId = Number(planId);
+  renderDirectoryBody();
+  setTimeout(() => {
+    if (movedPlanId === Number(planId)){
+      movedPlanId = null;
+      document.querySelectorAll('.doc-row.moved').forEach(el => el.classList.remove('moved'));
+    }
+  }, 900);
+  const ok = await savePlanOrder();
+  if (ok) toast(switched ? '已切換為「自訂順序」並同步存回雲端' : '已調整教案順序並同步存回雲端');
+}
+
+/* ================= 通用整理／確認彈窗 ================= */
+let orgModalKeyHandler = null;
+function openOrgModal({ title, bodyHtml, danger, confirmText, cancelText = '取消', onConfirm }){
+  const bg = document.getElementById('orgModal');
+  const box = document.getElementById('orgModalBox');
+  const errEl = document.getElementById('omErr');
+  const actEl = document.getElementById('omAct');
+  box.className = 'prep-modal org-modal' + (danger ? ' danger-mode' : '');
+  document.getElementById('omTitle').textContent = title;
+  document.getElementById('omBody').innerHTML = bodyHtml;
+  errEl.textContent = '';
+  actEl.innerHTML = `<button type="button" class="ghost" id="omCancelBtn">${esc(cancelText)}</button><button type="button" class="${danger ? 'danger-solid' : ''}" id="omOkBtn">${esc(confirmText || '確定')}</button>`;
+  bg.classList.add('open');
+
+  const okBtn = document.getElementById('omOkBtn');
+  const cancelBtn = document.getElementById('omCancelBtn');
+  cancelBtn.onclick = closeOrgModal;
+  const runConfirm = async () => {
+    if (okBtn.disabled) return;
+    errEl.textContent = '';
+    okBtn.disabled = true;
+    const origTxt = okBtn.textContent;
+    okBtn.textContent = '處理中…';
+    try {
+      const keepOpen = await onConfirm(msg => { errEl.textContent = msg || ''; });
+      if (!keepOpen) closeOrgModal();
+    } finally {
+      okBtn.disabled = false;
+      okBtn.textContent = origTxt;
+    }
+  };
+  okBtn.onclick = runConfirm;
+
+  const firstInput = box.querySelector('input[type="text"], input:not([type]), select');
+  if (firstInput){
+    firstInput.focus();
+    if (firstInput.select) firstInput.select();
+  }
+  box.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter'){ e.preventDefault(); runConfirm(); }
+    });
+  });
+  if (orgModalKeyHandler) document.removeEventListener('keydown', orgModalKeyHandler);
+  orgModalKeyHandler = e => { if (e.key === 'Escape') closeOrgModal(); };
+  document.addEventListener('keydown', orgModalKeyHandler);
+}
+function closeOrgModal(){
+  const bg = document.getElementById('orgModal');
+  if (bg) bg.classList.remove('open');
+  if (orgModalKeyHandler){
+    document.removeEventListener('keydown', orgModalKeyHandler);
+    orgModalKeyHandler = null;
+  }
+}
+
+/* ================= 畫面同步與共用分類管理動作 ================= */
+function orphanCategories(){
+  return [...new Set(plans.map(p => p.category).filter(t => t && !cats.some(c => c.name === t)))];
+}
+async function refreshAfterCatChange(){
+  await loadCats();
+  if (pageView === 'cat') openCatManager();
+  else if (pageView === 'board') renderBoard();
+  else if (pageView === 'dir'){
+    fillCategoryFilter();
+    renderDirectoryBody();
+  }
+}
+async function refreshAll(){ await refreshAfterCatChange(); }
+
+async function doAddCourse(name, slot){
+  name = String(name || '').trim();
+  if (!name) return { error: '請輸入主分類名稱' };
+  if (name === NOCOURSE) return { error: '不可使用「未歸類」作為主分類名稱' };
+  if (courses.some(k => k.name === name)) return { error: '已有這個主分類名稱' };
+  const { error } = await sb.from('lesson_courses').insert({
+    name, slot: slot || SLOTS[0],
+    sort_order: Math.max(0, ...courses.map(k => k.sort_order || 0)) + 10
+  });
+  if (error) return { error: '新增失敗：' + error.message };
+  await refreshAfterCatChange();
+  toast(`已新增主分類「${name}」`);
+  return { ok: true };
+}
+async function doRenameCourse(id, newName){
+  const me = courses.find(k => k.id === id);
+  if (!me) return { error: '找不到這個主分類' };
+  const old = me.name, name = String(newName || '').trim();
+  if (!name) return { error: '主分類名稱不可空白' };
+  if (name === old) return { ok: true, unchanged: true };
+  if (name === NOCOURSE) return { error: '不可使用「未歸類」作為主分類名稱' };
+  if (courses.some(k => k.id !== id && k.name === name)) return { error: '已有這個主分類名稱' };
+  let r = await sb.from('lesson_courses').update({ name }).eq('id', id);
+  if (r.error) return { error: '改名失敗：' + r.error.message };
+  r = await sb.from('lesson_categories').update({ course: name }).eq('course', old);
+  if (r.error) return { error: '子分類歸屬更新失敗：' + r.error.message };
+  if (collapsedGroups.delete('c:' + old)) collapsedGroups.add('c:' + name);
+  if (dirCategory === 'c:' + old) dirCategory = 'c:' + name;
+  await refreshAfterCatChange();
+  toast(`主分類已改名為「${name}」`);
+  return { ok: true };
+}
+async function moveCourse(id, d){
+  const i = courses.findIndex(k => k.id === id), j = i + d;
+  if (i < 0 || j < 0 || j >= courses.length) return;
+  [courses[i], courses[j]] = [courses[j], courses[i]];
+  for (let k = 0; k < courses.length; k++){
+    const { error } = await sb.from('lesson_courses').update({ sort_order: (k + 1) * 10 }).eq('id', courses[k].id);
+    if (error) return toast('排序儲存失敗：' + error.message);
+  }
+  await refreshAfterCatChange();
+  toast('已更新主分類順序');
+}
+async function doDeleteCourse(id, moveToCourse){
+  const k = courses.find(x => x.id === id);
+  if (!k) return { error: '找不到這個主分類' };
+  const nt = cats.filter(c => c.course === k.name).length;
+  if (nt){
+    if (!moveToCourse) return { error: `請先選擇這 ${nt} 個子分類要移到哪個主分類` };
+    const r = await sb.from('lesson_categories').update({ course: moveToCourse }).eq('course', k.name);
+    if (r.error) return { error: '移動子分類失敗：' + r.error.message };
+  }
+  const { error } = await sb.from('lesson_courses').delete().eq('id', id);
+  if (error) return { error: '刪除失敗：' + error.message };
+  collapsedGroups.delete('c:' + k.name);
+  if (dirCategory === 'c:' + k.name) dirCategory = '';
+  await refreshAfterCatChange();
+  toast(`已刪除主分類「${k.name}」`);
+  return { ok: true };
+}
+
+async function doAddCat(name, course){
+  name = String(name || '').trim();
+  if (!name) return { error: '請輸入子分類名稱' };
+  if (name === '（未分類）') return { error: '不可使用「（未分類）」作為子分類名稱' };
+  if (allCategories().includes(name)) return { error: '已有這個子分類名稱' };
+  const targetCourse = course || (courses[0] ? courses[0].name : '');
+  const { error } = await sb.from('lesson_categories').insert({
+    name, course: targetCourse,
+    sort_order: Math.max(0, ...cats.map(c => c.sort_order || 0)) + 10
+  });
+  if (error) return { error: '新增失敗：' + error.message };
+  collapsedGroups.delete('c:' + targetCourse);
+  await refreshAfterCatChange();
+  toast(`已新增子分類「${name}」`);
+  return { ok: true };
+}
+async function doSetCatCourse(id, course){
+  if (!course) return;
+  const c = cats.find(x => x.id === id);
+  const { error } = await sb.from('lesson_categories').update({ course }).eq('id', id);
+  if (error) return toast('變更所屬主分類失敗：' + error.message);
+  collapsedGroups.delete('c:' + course);
+  await refreshAfterCatChange();
+  toast(`已將「${c ? c.name : '子分類'}」移到「${course}」`);
+}
+async function doAssignOrphanCourse(orphanName, course){
+  if (!orphanName || !course) return;
+  const existing = cats.find(c => c.name === orphanName);
+  if (existing) return doSetCatCourse(existing.id, course);
+  const { error } = await sb.from('lesson_categories').insert({
+    name: orphanName,
+    course,
+    sort_order: Math.max(0, ...cats.map(c => c.sort_order || 0)) + 10
+  });
+  if (error) return toast('登錄並歸位失敗：' + error.message);
+  collapsedGroups.delete('c:' + course);
+  await refreshAfterCatChange();
+  toast(`已將未登錄分類「${orphanName}」登錄並歸入「${course}」`);
+}
+async function doRenameCat(id, newName){
+  const me = cats.find(c => c.id === id);
+  if (!me) return { error: '找不到這個子分類' };
+  const old = me.name, name = String(newName || '').trim();
+  if (!name) return { error: '子分類名稱不可空白' };
+  if (name === old) return { ok: true, unchanged: true };
+  if (name === '（未分類）') return { error: '不可使用「（未分類）」作為子分類名稱' };
+  if (allCategories().includes(name)) return { error: '已有這個子分類名稱' };
+  let r = await sb.from('lesson_categories').update({ name }).eq('id', id);
+  if (r.error) return { error: '改名失敗：' + r.error.message };
+  r = await sb.from('lesson_plans').update({ category: name }).eq('category', old);
+  if (r.error) return { error: '教案分類更新失敗：' + r.error.message };
+  plans.forEach(p => { if (p.category === old) p.category = name; });
+  if (collapsedGroups.delete('t:' + old)) collapsedGroups.add('t:' + name);
+  if (dirCategory === 't:' + old) dirCategory = 't:' + name;
+  if (renamePlanOrderCat(old, name)) await savePlanOrder(true);
+  await refreshAfterCatChange();
+  toast(`子分類已改名為「${name}」，所屬教案已同步更新`);
+  return { ok: true };
+}
+async function doRenameOrphan(oldName, newName, courseForRegister){
+  const old = String(oldName || ''), name = String(newName || '').trim();
+  if (!name) return { error: '子分類名稱不可空白' };
+  if (name === old) return { ok: true, unchanged: true };
+  if (name === '（未分類）') return { error: '不可使用「（未分類）」作為子分類名稱' };
+  if (allCategories().includes(name)) return { error: '已有這個子分類名稱' };
+  const targetCourse = courseForRegister != null ? courseForRegister : '';
+  const r1 = await sb.from('lesson_categories').insert({
+    name, course: targetCourse,
+    sort_order: Math.max(0, ...cats.map(c => c.sort_order || 0)) + 10
+  });
+  if (r1.error) return { error: '登錄改名失敗：' + r1.error.message };
+  const r2 = await sb.from('lesson_plans').update({ category: name }).eq('category', old);
+  if (r2.error) return { error: '教案分類更新失敗：' + r2.error.message };
+  plans.forEach(p => { if (p.category === old) p.category = name; });
+  if (collapsedGroups.delete('t:' + old)) collapsedGroups.add('t:' + name);
+  if (dirCategory === 't:' + old) dirCategory = 't:' + name;
+  if (renamePlanOrderCat(old, name)) await savePlanOrder(true);
+  await refreshAfterCatChange();
+  toast(`已改名為「${name}」並登錄至分類清單`);
+  return { ok: true };
+}
+async function moveCat(id, d){
+  const me = cats.find(c => c.id === id);
+  if (!me) return;
+  const course = courseOf(me.name);
+  const list = cats.filter(c => courseOf(c.name) === course);
+  const i = list.indexOf(me), j = i + d;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  for (let k = 0; k < list.length; k++){
+    const { error } = await sb.from('lesson_categories').update({ sort_order: (k + 1) * 10 }).eq('id', list[k].id);
+    if (error) return toast('排序儲存失敗：' + error.message);
+  }
+  await refreshAfterCatChange();
+  toast('已更新子分類順序');
+}
+async function doDeleteCat(id, moveToCat){
+  const c = cats.find(x => x.id === id);
+  if (!c) return { error: '找不到這個子分類' };
+  const n = plans.filter(p => p.category === c.name).length;
+  if (n){
+    const targetVal = moveToCat === '__uncat__' ? null : moveToCat;
+    if (moveToCat === '') return { error: `請先選擇這 ${n} 份教案要移到哪裡` };
+    const r = await sb.from('lesson_plans').update({ category: targetVal }).eq('category', c.name);
+    if (r.error) return { error: '移動教案失敗：' + r.error.message };
+    plans.forEach(p => { if (p.category === c.name) p.category = targetVal; });
+  }
+  const { error } = await sb.from('lesson_categories').delete().eq('id', id);
+  if (error) return { error: '刪除失敗：' + error.message };
+  collapsedGroups.delete('t:' + c.name);
+  if (dirCategory === 't:' + c.name) dirCategory = '';
+  if (planOrder.byCat && planOrder.byCat[catOrderKey(c.name)]){
+    delete planOrder.byCat[catOrderKey(c.name)];
+    await savePlanOrder(true);
+  }
+  await refreshAfterCatChange();
+  toast(`已刪除子分類「${c.name}」`);
+  return { ok: true };
+}
+async function doDeleteOrphan(orphanName, moveToCat){
+  const n = plans.filter(p => p.category === orphanName).length;
+  if (n){
+    if (moveToCat === '') return { error: `請先選擇這 ${n} 份教案要移到哪裡` };
+    const targetVal = moveToCat === '__uncat__' ? null : moveToCat;
+    const r = await sb.from('lesson_plans').update({ category: targetVal }).eq('category', orphanName);
+    if (r.error) return { error: '移動教案失敗：' + r.error.message };
+    plans.forEach(p => { if (p.category === orphanName) p.category = targetVal; });
+  }
+  collapsedGroups.delete('t:' + orphanName);
+  if (dirCategory === 't:' + orphanName) dirCategory = '';
+  if (planOrder.byCat && planOrder.byCat[catOrderKey(orphanName)]){
+    delete planOrder.byCat[catOrderKey(orphanName)];
+    await savePlanOrder(true);
+  }
+  await refreshAfterCatChange();
+  toast(`已移除未登錄分類「${orphanName}」`);
+  return { ok: true };
+}
+async function registerOrphans(){
+  const orphan = orphanCategories();
+  if (!orphan.length) return;
+  const fallbackCourse = courses.some(k => k.name === '課表外') ? '課表外' : (courses[0] ? courses[0].name : '');
+  let sort = Math.max(0, ...cats.map(c => c.sort_order || 0));
+  const { error } = await sb.from('lesson_categories').insert(orphan.map(name => ({ name, course: fallbackCourse, sort_order: sort += 10 })));
+  if (error) return toast('加入失敗：' + error.message);
+  await refreshAfterCatChange();
+  toast(`已將 ${orphan.length} 個未登錄分類加入「${fallbackCourse || '分類清單'}」`);
+}
+
+/* ================= 整理模式／管理分類專用操作彈窗 ================= */
+function openAddCourseModal(){
+  openOrgModal({
+    title: '＋ 新增主分類（課表課程）',
+    bodyHtml: `
+      <div class="pm-fg"><label for="omCourseName">主分類名稱</label><input id="omCourseName" type="text" placeholder="例：社區參與、懷舊與現實導向"></div>
+      <div class="pm-fg"><label for="omCourseSlot">時段</label><select id="omCourseSlot">${SLOTS.map(s => `<option>${s}</option>`).join('')}</select></div>`,
+    confirmText: '新增主分類',
+    onConfirm: async setErr => {
+      const r = await doAddCourse(document.getElementById('omCourseName').value, document.getElementById('omCourseSlot').value);
+      if (r.error){ setErr(r.error); return true; }
+    }
+  });
+}
+function openRenameCourseModal(id){
+  const k = courses.find(x => x.id === id);
+  if (!k) return;
+  openOrgModal({
+    title: '✏️ 重新命名主分類',
+    bodyHtml: `<p class="pm-sub">修改後，底下所有子分類也會自動跟著更新為新名稱。</p>
+      <div class="pm-fg"><label for="omRenameInp">新的主分類名稱</label><input id="omRenameInp" type="text" value="${esc(k.name)}"></div>`,
+    confirmText: '儲存新名稱',
+    onConfirm: async setErr => {
+      const r = await doRenameCourse(id, document.getElementById('omRenameInp').value);
+      if (r.error){ setErr(r.error); return true; }
+    }
+  });
+}
+function openDeleteCourseModal(id){
+  const k = courses.find(x => x.id === id);
+  if (!k) return;
+  const subList = cats.filter(c => c.course === k.name);
+  const others = courses.filter(o => o.id !== id);
+  if (subList.length && !others.length){
+    return toast('至少需要保留一個其他主分類，才能先移走底下的子分類');
+  }
+  const bodyHtml = subList.length
+    ? `<p class="pm-sub">主分類「<b>${esc(k.name)}</b>」底下還有 <b>${subList.length}</b> 個子分類（${subList.slice(0, 5).map(c => esc(c.name)).join('、')}${subList.length > 5 ? '…' : ''}）。請先選擇要把它們移到哪個主分類，再刪除：</p>
+       <div class="pm-fg"><label for="omMoveCourse">將這 ${subList.length} 個子分類移到：</label>
+         <select id="omMoveCourse"><option value="">請選擇目標主分類…</option>${others.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('')}</select>
+       </div>`
+    : `<p class="pm-sub">確定要刪除主分類「<b>${esc(k.name)}</b>」嗎？（目前底下沒有子分類）</p>`;
+  openOrgModal({
+    title: '🗑️ 刪除主分類',
+    danger: true,
+    bodyHtml,
+    confirmText: subList.length ? '移動子分類並刪除' : '確定刪除',
+    onConfirm: async setErr => {
+      const to = subList.length ? document.getElementById('omMoveCourse').value : '';
+      const r = await doDeleteCourse(id, to);
+      if (r.error){ setErr(r.error); return true; }
+    }
+  });
+}
+function openAddCatModal(presetCourse){
+  const defCourse = presetCourse || (courses[0] ? courses[0].name : '');
+  openOrgModal({
+    title: '＋ 新增子分類（活動類型）',
+    bodyHtml: `
+      <div class="pm-fg"><label for="omCatName">子分類名稱</label><input id="omCatName" type="text" placeholder="例：懷舊老歌賞析、手指健康操"></div>
+      <div class="pm-fg"><label for="omCatCourse">所屬主分類</label><select id="omCatCourse">${courses.map(o => `<option value="${esc(o.name)}" ${o.name === defCourse ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>`,
+    confirmText: '新增子分類',
+    onConfirm: async setErr => {
+      const r = await doAddCat(document.getElementById('omCatName').value, document.getElementById('omCatCourse').value);
+      if (r.error){ setErr(r.error); return true; }
+    }
+  });
+}
+function openRenameCatModal(catId, oldName){
+  const isOrphan = !catId;
+  const targetName = catId ? ((cats.find(c => c.id === catId) || {}).name || oldName) : oldName;
+  const n = plans.filter(p => p.category === targetName).length;
+  const courseField = isOrphan
+    ? `<div class="pm-fg"><label for="omOrphanCourse">同時歸類到哪個主分類（可稍後再選）</label><select id="omOrphanCourse"><option value="">暫時留在「未歸類」</option>${courses.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('')}</select></div>`
+    : '';
+  openOrgModal({
+    title: isOrphan ? '✏️ 重新命名並登錄子分類' : '✏️ 重新命名子分類',
+    bodyHtml: `<p class="pm-sub">修改後，底下共 <b>${n}</b> 份教案也會自動更新為新的子分類名稱。</p>
+      <div class="pm-fg"><label for="omRenameCatInp">新的子分類名稱</label><input id="omRenameCatInp" type="text" value="${esc(targetName)}"></div>
+      ${courseField}`,
+    confirmText: '儲存新名稱',
+    onConfirm: async setErr => {
+      const val = document.getElementById('omRenameCatInp').value;
+      const r = isOrphan
+        ? await doRenameOrphan(targetName, val, document.getElementById('omOrphanCourse').value)
+        : await doRenameCat(catId, val);
+      if (r.error){ setErr(r.error); return true; }
+    }
+  });
+}
+function openDeleteCatModal(catId, catName){
+  const isOrphan = !catId;
+  const targetName = catId ? ((cats.find(c => c.id === catId) || {}).name || catName) : catName;
+  const n = plans.filter(p => p.category === targetName).length;
+  const otherCats = allCategories().filter(o => o !== targetName);
+  const bodyHtml = n
+    ? `<p class="pm-sub">子分類「<b>${esc(targetName)}</b>」底下還有 <b>${n}</b> 份教案。為避免誤刪教案，請先選擇這 ${n} 份教案要移到哪裡，再刪除這個子分類：</p>
+       <div class="pm-fg"><label for="omMoveCat">將這 ${n} 份教案移到：</label>
+         <select id="omMoveCat">
+           <option value="">請選擇目標子分類…</option>
+           ${otherCats.map(o => `<option value="${esc(o)}">${esc(o)}（${esc(courseOf(o))}）</option>`).join('')}
+           <option value="__uncat__">（不指定分類，改為「未分類」）</option>
+         </select>
+       </div>`
+    : `<p class="pm-sub">確定要刪除子分類「<b>${esc(targetName)}</b>」嗎？（目前底下沒有教案）</p>`;
+  openOrgModal({
+    title: isOrphan ? '🗑️ 移除未登錄子分類' : '🗑️ 刪除子分類',
+    danger: true,
+    bodyHtml,
+    confirmText: n ? '移動教案並刪除' : '確定刪除',
+    onConfirm: async setErr => {
+      const to = n ? document.getElementById('omMoveCat').value : '';
+      const r = isOrphan ? await doDeleteOrphan(targetName, to) : await doDeleteCat(catId, to);
+      if (r.error){ setErr(r.error); return true; }
+    }
+  });
+}
+
+async function doDeletePlans(planIds){
+  const ids = [...new Set(planIds.map(Number).filter(Boolean))];
+  if (!ids.length) return { error: '沒有選擇要刪除的教案' };
+  for (let i = 0; i < ids.length; i += 50){
+    const chunk = ids.slice(i, i + 50);
+    await sb.from('lesson_plan_records').delete().in('plan_id', chunk);
+    const { error } = await sb.from('lesson_plans').delete().in('id', chunk);
+    if (error) return { error: '刪除失敗：' + error.message };
+  }
+  const rm = new Set(ids);
+  plans = plans.filter(p => !rm.has(Number(p.id)));
+  ids.forEach(id => selectedPlanIds.delete(id));
+  if (lastPlanId && rm.has(Number(lastPlanId))) lastPlanId = null;
+  if (cleanupPlanOrderIds(ids)) await savePlanOrder(true);
+  return { ok: true, count: ids.length };
+}
+function openDeletePlansModal(planIds, onDone){
+  const targets = planIds.map(id => plans.find(p => Number(p.id) === Number(id))).filter(Boolean);
+  if (!targets.length) return toast('請先勾選要刪除的教案');
+  const single = targets.length === 1;
+  const listHtml = single
+    ? `<p class="pm-sub">確定要刪除教案「<b>${esc(targets[0].title)}</b>」嗎？<br>這份教案的內容與執行紀錄都會一併刪除，刪除後無法復原。</p>`
+    : `<p class="pm-sub">確定要一次刪除以下 <b>${targets.length}</b> 份教案嗎？<br>刪除後，這些教案的內容與執行紀錄都會一併清除且無法復原。</p>
+       <div class="org-del-list"><ul>${targets.map(p => `<li><b>${esc(p.title)}</b>${p.category ? ` <span style="color:#6f6b63">（${esc(p.category)}）</span>` : ''}</li>`).join('')}</ul></div>`;
+  openOrgModal({
+    title: single ? '🗑️ 確認刪除教案' : `🗑️ 確認批次刪除 ${targets.length} 份教案`,
+    danger: true,
+    bodyHtml: listHtml,
+    confirmText: single ? '確定刪除教案' : `確定刪除這 ${targets.length} 份教案`,
+    onConfirm: async setErr => {
+      const r = await doDeletePlans(targets.map(p => p.id));
+      if (r.error){ setErr(r.error); return true; }
+      toast(single ? `已刪除「${targets[0].title}」` : `已一次刪除 ${r.count} 份教案`);
+      if (typeof onDone === 'function') onDone();
+    }
+  });
+}
+
 /* ---------- 管理分類 ---------- */
 async function openCatManager(){
   await flushPlan();
@@ -497,166 +1123,126 @@ async function openCatManager(){
   const crs = courses.map((k, i) => {
     const nt = cats.filter(c => c.course === k.name).length;
     return `<tr data-id="${k.id}">
-      <td><input class="kname" value="${esc(k.name)}" data-old="${esc(k.name)}"></td>
+      <td>
+        <div class="name-edit-wrap">
+          <input class="kname" value="${esc(k.name)}" data-old="${esc(k.name)}" placeholder="主分類名稱">
+          <button type="button" class="ghost small save-name-btn save-kname" disabled>儲存</button>
+        </div>
+      </td>
       <td><select class="kslot">${SLOTS.map(s => `<option ${s === k.slot ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
       <td class="n">${nt} 類</td>
       <td class="opscell"><div class="ops">
-        <button class="ghost small" onclick="moveCourse(${k.id},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
-        <button class="ghost small" onclick="moveCourse(${k.id},1)" ${i === courses.length - 1 ? 'disabled' : ''}>↓</button>
-        ${nt ? `<select class="moveTo"><option value="">刪除前，類型移到…</option>${courses.filter(o => o.id !== k.id).map(o => `<option>${esc(o.name)}</option>`).join('')}</select>` : ''}
-        <button class="danger small" onclick="delCourse(${k.id})">刪除</button>
+        <button type="button" class="ghost small" onclick="moveCourse(${k.id},-1)" ${i === 0 ? 'disabled' : ''} title="往上移">↑</button>
+        <button type="button" class="ghost small" onclick="moveCourse(${k.id},1)" ${i === courses.length - 1 ? 'disabled' : ''} title="往下移">↓</button>
+        <button type="button" class="danger small" onclick="openDeleteCourseModal(${k.id})">刪除</button>
       </div></td></tr>`;
   }).join('');
   const typeRows = courseNames().map(k => {
     const list = cats.filter(c => courseOf(c.name) === k);
     if (!list.length) return '';
     return `<tr class="ghead" style="${courseStyle(k)}"><td colspan="4">${esc(k)}</td></tr>` + list.map((c, i) => `<tr data-id="${c.id}">
-      <td><input class="cname" value="${esc(c.name)}" data-old="${esc(c.name)}"></td>
-      <td><select class="ccourse">${courses.map(o => `<option ${o.name === c.course ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}${courseOf(c.name) === NOCOURSE ? `<option selected value="">（未歸類）</option>` : ''}</select></td>
+      <td>
+        <div class="name-edit-wrap">
+          <input class="cname" value="${esc(c.name)}" data-old="${esc(c.name)}" placeholder="子分類名稱">
+          <button type="button" class="ghost small save-name-btn save-cname" disabled>儲存</button>
+        </div>
+      </td>
+      <td><select class="ccourse">${courses.map(o => `<option value="${esc(o.name)}" ${o.name === c.course ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}${courseOf(c.name) === NOCOURSE ? `<option selected value="">（未歸類）</option>` : ''}</select></td>
       <td class="n">${nPlans(c.name)} 筆</td>
       <td class="opscell"><div class="ops">
-        <button class="ghost small" onclick="moveCat(${c.id},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
-        <button class="ghost small" onclick="moveCat(${c.id},1)" ${i === list.length - 1 ? 'disabled' : ''}>↓</button>
-        ${nPlans(c.name) ? `<select class="moveTo"><option value="">刪除前，教案移到…</option>${allCategories().filter(o => o !== c.name).map(o => `<option>${esc(o)}</option>`).join('')}</select>` : ''}
-        <button class="danger small" onclick="delCat(${c.id})">刪除</button>
+        <button type="button" class="ghost small" onclick="moveCat(${c.id},-1)" ${i === 0 ? 'disabled' : ''} title="往上移">↑</button>
+        <button type="button" class="ghost small" onclick="moveCat(${c.id},1)" ${i === list.length - 1 ? 'disabled' : ''} title="往下移">↓</button>
+        <button type="button" class="danger small" onclick="openDeleteCatModal(${c.id})">刪除</button>
       </div></td></tr>`).join('');
   }).join('');
-  const orphan = [...new Set(plans.map(p => p.category).filter(t => t && !cats.some(c => c.name === t)))];
+  const orphan = orphanCategories();
+  const orphanRows = orphan.length ? `<tr class="orphan-head"><td colspan="4"><div class="oh-bar">
+      <span>⚠️ 尚未登錄的分類（目前出現在教案中，可直接改名、指定主分類歸位或移除）</span>
+      <button type="button" class="ghost small" onclick="registerOrphans()">全部一鍵加入分類清單</button>
+    </div></td></tr>` + orphan.map(name => `<tr data-orphan="${esc(name)}">
+      <td>
+        <div class="name-edit-wrap">
+          <input class="oname" value="${esc(name)}" data-old="${esc(name)}" placeholder="未登錄分類名稱">
+          <button type="button" class="ghost small save-name-btn save-oname" disabled>儲存</button>
+        </div>
+      </td>
+      <td><select class="ocourse"><option value="">（未登錄・請選主分類歸位）</option>${courses.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('')}</select></td>
+      <td class="n">${nPlans(name)} 筆</td>
+      <td class="opscell"><div class="ops">
+        <button type="button" class="danger small del-orphan-btn">刪除</button>
+      </div></td></tr>`).join('') : '';
+
   document.getElementById('editor').innerHTML = `
     <div class="catmgr">
       <div class="catmgr-head">
         <button class="ghost small" onclick="openDirectory()">← 返回分類目錄</button>
         <h2>管理分類</h2>
       </div>
-      <p class="tip">分兩層：<b>課表課程（主分類）</b>（第一層，對應週課表的時段）→ <b>活動類型（子分類）</b>（第二層）。改名稱後離開欄位就會存檔；有內容的項目要先選好移到哪裡才能刪除。</p>
+      <p class="tip">分兩層：<b>課表課程（主分類）</b>→ <b>活動類型（子分類）</b>。修改名稱後按 <b>Enter</b> 或點右側「<b>儲存</b>」就會立刻存檔並同步所有教案；刪除有內容的項目時，會跳出視窗讓您挑選移轉去處。</p>
       <h3>一、課表課程（主分類）</h3>
-      <table><tr><th>課程名稱</th><th style="width:110px">時段</th><th style="text-align:center">類型數</th><th>排序／刪除</th></tr>${crs}</table>
-      <div class="addrow"><input id="newCourse" placeholder="新課程名稱（例：社區參與）"><select id="newCourseSlot" style="width:110px">${SLOTS.map(s => `<option>${s}</option>`).join('')}</select><button id="addCourseBtn">新增課程</button></div>
+      <table><tr><th>課程名稱</th><th style="width:110px">時段</th><th style="text-align:center">類型數</th><th style="width:180px">排序／刪除</th></tr>${crs}</table>
+      <div class="addrow"><input id="newCourse" placeholder="新主分類名稱（例：社區參與）"><select id="newCourseSlot" style="width:110px">${SLOTS.map(s => `<option>${s}</option>`).join('')}</select><button id="addCourseBtn">新增主分類</button></div>
       <h3>二、活動類型（子分類）</h3>
-      <table><tr><th>類型名稱</th><th style="width:210px">屬於哪堂課</th><th style="text-align:center">教案數</th><th>排序／刪除</th></tr>${typeRows}</table>
-      ${orphan.length ? `<p class="tip">另有教案使用未登錄的類型：${orphan.map(esc).join('、')}。<button class="ghost small" onclick="registerOrphans()">加入類型清單</button></p>` : ''}
-      <div class="addrow"><input id="newCat" placeholder="新活動類型名稱"><select id="newCatCourse" style="width:210px">${courses.map(o => `<option>${esc(o.name)}</option>`).join('')}</select><button id="addCatBtn">新增類型</button></div>
+      <table><tr><th>類型名稱</th><th style="width:230px">屬於哪堂課（主分類）</th><th style="text-align:center">教案數</th><th style="width:180px">排序／刪除</th></tr>${typeRows}${orphanRows}</table>
+      <div class="addrow"><input id="newCat" placeholder="新子分類名稱"><select id="newCatCourse" style="width:230px">${courses.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('')}</select><button id="addCatBtn">新增子分類</button></div>
     </div>`;
-  document.querySelectorAll('.cname').forEach(el => el.addEventListener('change', () => renameCat(+el.closest('tr').dataset.id, el)));
-  document.querySelectorAll('.ccourse').forEach(el => el.addEventListener('change', () => setCatCourse(+el.closest('tr').dataset.id, el.value)));
-  document.querySelectorAll('.kname').forEach(el => el.addEventListener('change', () => renameCourse(+el.closest('tr').dataset.id, el)));
+
+  const bindInlineRename = (inpSel, btnSel, saveFn) => {
+    document.querySelectorAll(inpSel).forEach(inp => {
+      const tr = inp.closest('tr');
+      const btn = tr.querySelector(btnSel);
+      const syncDirty = () => {
+        const dirty = inp.value.trim() !== '' && inp.value.trim() !== inp.dataset.old;
+        inp.classList.toggle('dirty', dirty);
+        btn.classList.toggle('dirty', dirty);
+        btn.disabled = !dirty;
+      };
+      const commit = async () => {
+        const val = inp.value.trim();
+        if (!val || val === inp.dataset.old){ inp.value = inp.dataset.old; syncDirty(); return; }
+        btn.disabled = true;
+        const r = await saveFn(tr, val);
+        if (r && r.error){ toast(r.error); inp.value = inp.dataset.old; syncDirty(); }
+      };
+      inp.addEventListener('input', syncDirty);
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter'){ e.preventDefault(); commit(); }
+        else if (e.key === 'Escape'){ inp.value = inp.dataset.old; syncDirty(); inp.blur(); }
+      });
+      btn.addEventListener('click', commit);
+    });
+  };
+  bindInlineRename('.kname', '.save-kname', (tr, val) => doRenameCourse(+tr.dataset.id, val));
+  bindInlineRename('.cname', '.save-cname', (tr, val) => doRenameCat(+tr.dataset.id, val));
+  bindInlineRename('.oname', '.save-oname', (tr, val) => doRenameOrphan(tr.dataset.orphan, val, ''));
+
+  document.querySelectorAll('.ccourse').forEach(el => el.addEventListener('change', () => doSetCatCourse(+el.closest('tr').dataset.id, el.value)));
+  document.querySelectorAll('.ocourse').forEach(el => el.addEventListener('change', () => {
+    if (!el.value) return;
+    doAssignOrphanCourse(el.closest('tr').dataset.orphan, el.value);
+  }));
+  document.querySelectorAll('.del-orphan-btn').forEach(btn => btn.addEventListener('click', () => {
+    openDeleteCatModal(null, btn.closest('tr').dataset.orphan);
+  }));
   document.querySelectorAll('.kslot').forEach(el => el.addEventListener('change', async () => {
     const { error } = await sb.from('lesson_courses').update({ slot: el.value }).eq('id', +el.closest('tr').dataset.id);
     if (error) return toast('儲存失敗：' + error.message);
-    await loadCats(); toast('已儲存');
+    await loadCats(); toast('已儲存時段');
   }));
   document.getElementById('addCatBtn').onclick = addCat;
   document.getElementById('newCat').onkeydown = e => { if (e.key === 'Enter') addCat(); };
   document.getElementById('addCourseBtn').onclick = addCourse;
   document.getElementById('newCourse').onkeydown = e => { if (e.key === 'Enter') addCourse(); };
 }
-async function refreshAll(){ await loadCats(); openCatManager(); }
-
 async function addCourse(){
-  const name = document.getElementById('newCourse').value.trim();
-  if (!name) return;
-  if (courses.some(k => k.name === name)) return toast('已有這堂課');
-  const { error } = await sb.from('lesson_courses').insert({ name, slot: document.getElementById('newCourseSlot').value, sort_order: Math.max(0, ...courses.map(k => k.sort_order || 0)) + 10 });
-  if (error) return toast('新增失敗：' + error.message);
-  await refreshAll(); toast('已新增課程');
-}
-async function renameCourse(id, el){
-  const old = el.dataset.old, name = el.value.trim();
-  if (!name || name === old){ el.value = old; return; }
-  const me = courses.find(k => k.id === id); if (me && me.name === name) return;
-  if (courses.some(k => k.name === name)){ el.value = old; return toast('已有這個課程名稱'); }
-  let r = await sb.from('lesson_courses').update({ name }).eq('id', id);
-  if (r.error){ el.value = old; return toast('改名失敗：' + r.error.message); }
-  r = await sb.from('lesson_categories').update({ course: name }).eq('course', old);
-  if (r.error) return toast('類型更新失敗：' + r.error.message);
-  if (collapsedGroups.delete('c:' + old)) collapsedGroups.add('c:' + name);
-  await refreshAll(); toast('已改名');
-}
-async function moveCourse(id, d){
-  const i = courses.findIndex(k => k.id === id), j = i + d;
-  if (j < 0 || j >= courses.length) return;
-  [courses[i], courses[j]] = [courses[j], courses[i]];
-  for (let k = 0; k < courses.length; k++){
-    const { error } = await sb.from('lesson_courses').update({ sort_order: (k + 1) * 10 }).eq('id', courses[k].id);
-    if (error) return toast('排序儲存失敗：' + error.message);
-  }
-  await refreshAll();
-}
-async function delCourse(id){
-  const k = courses.find(x => x.id === id);
-  const nt = cats.filter(c => c.course === k.name).length;
-  if (nt){
-    const to = document.querySelector(`.catmgr tr[data-id="${id}"] .moveTo`).value;
-    if (!to) return toast('請先選擇這 ' + nt + ' 個類型要移到哪堂課');
-    if (!confirm(`把「${k.name}」底下的 ${nt} 個類型移到「${to}」，再刪除這堂課？`)) return;
-    const r = await sb.from('lesson_categories').update({ course: to }).eq('course', k.name);
-    if (r.error) return toast('移動失敗：' + r.error.message);
-  } else if (!confirm(`刪除課程「${k.name}」？`)) return;
-  const { error } = await sb.from('lesson_courses').delete().eq('id', id);
-  if (error) return toast('刪除失敗：' + error.message);
-  await refreshAll(); toast('已刪除課程');
+  const inp = document.getElementById('newCourse');
+  const r = await doAddCourse(inp.value, document.getElementById('newCourseSlot').value);
+  if (r.error) toast(r.error);
 }
 async function addCat(){
-  const name = document.getElementById('newCat').value.trim(), course = document.getElementById('newCatCourse').value;
-  if (!name) return;
-  if (allCategories().includes(name)) return toast('已有這個類型');
-  const { error } = await sb.from('lesson_categories').insert({ name, course, sort_order: Math.max(0, ...cats.map(c => c.sort_order || 0)) + 10 });
-  if (error) return toast('新增失敗：' + error.message);
-  await refreshAll(); toast('已新增類型');
-}
-async function registerOrphans(){
-  const orphan = [...new Set(plans.map(p => p.category).filter(t => t && !cats.some(c => c.name === t)))];
-  let sort = Math.max(0, ...cats.map(c => c.sort_order || 0));
-  const { error } = await sb.from('lesson_categories').insert(orphan.map(name => ({ name, course: '課表外', sort_order: sort += 10 })));
-  if (error) return toast('加入失敗：' + error.message);
-  await refreshAll();
-}
-async function setCatCourse(id, course){
-  if (!course) return;
-  const { error } = await sb.from('lesson_categories').update({ course }).eq('id', id);
-  if (error) return toast('儲存失敗：' + error.message);
-  await refreshAll(); toast('已移到「' + course + '」');
-}
-async function renameCat(id, el){
-  const old = el.dataset.old, name = el.value.trim();
-  if (!name || name === old){ el.value = old; return; }
-  const me = cats.find(c => c.id === id); if (me && me.name === name) return;
-  if (allCategories().includes(name)){ el.value = old; return toast('已有這個類型名稱'); }
-  let r = await sb.from('lesson_categories').update({ name }).eq('id', id);
-  if (r.error){ el.value = old; return toast('改名失敗：' + r.error.message); }
-  r = await sb.from('lesson_plans').update({ category: name }).eq('category', old);
-  if (r.error) return toast('教案類型更新失敗：' + r.error.message);
-  plans.forEach(p => { if (p.category === old) p.category = name; });
-  if (collapsedGroups.delete('t:' + old)) collapsedGroups.add('t:' + name);
-  await refreshAll(); toast('已改名，並更新該類型的教案');
-}
-async function moveCat(id, d){
-  const me = cats.find(c => c.id === id), course = courseOf(me.name);
-  const list = cats.filter(c => courseOf(c.name) === course);
-  const i = list.indexOf(me), j = i + d;
-  if (j < 0 || j >= list.length) return;
-  [list[i], list[j]] = [list[j], list[i]];
-  const base = Math.min(...list.map(c => c.sort_order || 0));
-  for (let k = 0; k < list.length; k++){
-    const { error } = await sb.from('lesson_categories').update({ sort_order: base + k }).eq('id', list[k].id);
-    if (error) return toast('排序儲存失敗：' + error.message);
-  }
-  await refreshAll();
-}
-async function delCat(id){
-  const c = cats.find(x => x.id === id);
-  const n = plans.filter(p => p.category === c.name).length;
-  if (n){
-    const to = document.querySelector(`.catmgr tr[data-id="${id}"] .moveTo`).value;
-    if (!to) return toast('請先選擇這 ' + n + ' 筆教案要移到哪個類型');
-    if (!confirm(`把「${c.name}」的 ${n} 筆教案移到「${to}」，再刪除這個類型？`)) return;
-    const r = await sb.from('lesson_plans').update({ category: to }).eq('category', c.name);
-    if (r.error) return toast('移動教案失敗：' + r.error.message);
-    plans.forEach(p => { if (p.category === c.name) p.category = to; });
-  } else if (!confirm(`刪除類型「${c.name}」？`)) return;
-  const { error } = await sb.from('lesson_categories').delete().eq('id', id);
-  if (error) return toast('刪除失敗：' + error.message);
-  await refreshAll(); toast('已刪除類型');
+  const inp = document.getElementById('newCat');
+  const r = await doAddCat(inp.value, document.getElementById('newCatCourse').value);
+  if (r.error) toast(r.error);
 }
 
 /* ================= 教案讀取與新增 ================= */
@@ -719,16 +1305,12 @@ async function newPlan(presetCategory){
 
 async function deletePlan(){
   if (!current || !current.id) return;
-  if (!confirm('確定刪除「' + current.title + '」？執行紀錄也會一起刪除。')) return;
-  clearTimeout(saveTimer); saveTimer = null;
-  const deletedId = current.id;
-  const { error } = await sb.from('lesson_plans').delete().eq('id', deletedId);
-  if (error) return toast('刪除失敗：' + error.message);
-  plans = plans.filter(p => p.id !== deletedId);
-  if (lastPlanId === deletedId) lastPlanId = null;
-  current = null;
-  toast('已刪除');
-  openDirectory({ restoreScroll: true });
+  const targetId = current.id;
+  openDeletePlansModal([targetId], () => {
+    clearTimeout(saveTimer); saveTimer = null;
+    current = null;
+    openDirectory({ restoreScroll: true });
+  });
 }
 
 async function duplicatePlan(){
@@ -885,24 +1467,20 @@ function filteredRows(){
   const q  = dirSearch.trim().toLowerCase();
   const fs = dirStatus;
   const fc = dirCategory;
-  const list = plans.filter(p => {
+  return plans.filter(p => {
     if (fs && p.status !== fs) return false;
     if (fc.startsWith('t:') && p.category !== fc.slice(2)) return false;
     if (fc.startsWith('c:') && courseOf(p.category) !== fc.slice(2)) return false;
     if (!q) return true;
     return FIELDS.some(([k]) => String(p[k] ?? '').toLowerCase().includes(q));
   });
-  if (dirSort === 'title'){
-    return list.slice().sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'zh-Hant'));
-  }
-  return list;
 }
 // 依主分類（課表課程）、子分類（活動類型）分組：[{ course, types:[{ t, items }] }]
 function treeOf(rows, includeEmpty){
   return courseNames().map(k => {
-    const ts = typesOf(k).map(t => ({ t, items: rows.filter(p => p.category === t) }));
+    const ts = typesOf(k).map(t => ({ t, items: sortPlansInCat(t, rows.filter(p => p.category === t)) }));
     if (k === NOCOURSE){
-      const none = rows.filter(p => !p.category);
+      const none = sortPlansInCat('', rows.filter(p => !p.category));
       if (none.length) ts.push({ t: '（未分類）', items: none });
     }
     const kept = includeEmpty ? ts : ts.filter(x => x.items.length);
@@ -910,6 +1488,18 @@ function treeOf(rows, includeEmpty){
   }).filter(g => includeEmpty ? (g.course !== NOCOURSE || g.types.length > 0) : g.types.length > 0);
 }
 const gBtns = (kind, name) => `<button class="mini" data-act="word" data-kind="${kind}" data-name="${esc(name)}" title="全部下載成一份 Word">Word</button><button class="mini" data-act="print" data-kind="${kind}" data-name="${esc(name)}" title="全部列印">列印</button>`;
+
+function toggleOrganizeMode(){
+  organizeMode = !organizeMode;
+  if (!organizeMode) selectedPlanIds.clear();
+  const btn = document.getElementById('dirOrgToggle');
+  if (btn){
+    btn.classList.toggle('on', organizeMode);
+    btn.textContent = organizeMode ? '✓ 結束整理模式' : '⚙️ 整理模式';
+  }
+  renderDirectoryBody();
+  toast(organizeMode ? '已開啟整理模式：可直接排序、改名、搬移分類或勾選批次刪除' : '已關閉整理模式，恢復簡潔目錄');
+}
 
 async function openDirectory(opts = {}){
   await flushPlan();
@@ -954,6 +1544,7 @@ function renderDirectory(){
       <h2>教案分類目錄</h2>
       <span class="dir-meta" id="dirMeta">載入中…</span>
       <div class="dir-actions">
+        <button type="button" class="org-toggle small${organizeMode ? ' on' : ''}" id="dirOrgToggle">${organizeMode ? '✓ 結束整理模式' : '⚙️ 整理模式'}</button>
         <button class="ghost small" id="dirExpAll">全部展開</button>
         <button class="ghost small" id="dirColAll">全部收合</button>
         <button class="ghost small" id="dirPrintBtn">列印目錄總表</button>
@@ -970,11 +1561,13 @@ function renderDirectory(){
       </select>
       <select id="fCategory"></select>
       <select id="fSort">
+        <option value="custom" ${dirSort === 'custom' ? 'selected' : ''}>排序：自訂順序</option>
         <option value="updated" ${dirSort === 'updated' ? 'selected' : ''}>排序：最新修改</option>
         <option value="title" ${dirSort === 'title' ? 'selected' : ''}>排序：教案名稱</option>
       </select>
       <button class="ghost small" id="dirClearFilter" style="display:none">清除篩選</button>
     </div>
+    <div id="dirOrgBar"></div>
     <div id="dirJump"></div>
     <div id="dirTree" class="dir-tree"></div>`;
 
@@ -1013,6 +1606,7 @@ function renderDirectory(){
     document.getElementById('fCategory').value = '';
     renderDirectoryBody();
   };
+  document.getElementById('dirOrgToggle').onclick = toggleOrganizeMode;
   document.getElementById('dirExpAll').onclick = () => {
     collapsedGroups.clear();
     renderDirectoryBody();
@@ -1026,6 +1620,34 @@ function renderDirectory(){
   renderDirectoryBody();
 }
 
+function updateOrgBarSelection(visibleIds){
+  if (!organizeMode) return;
+  const visSet = new Set(visibleIds);
+  const picked = visibleIds.filter(id => selectedPlanIds.has(id));
+  const cntEl = document.getElementById('orgSelCnt');
+  const batchBtn = document.getElementById('orgBatchDelBtn');
+  const selAllBtn = document.getElementById('orgSelAllBtn');
+  if (cntEl){
+    cntEl.textContent = `已勾選 ${picked.length} 筆`;
+    cntEl.classList.toggle('zero', picked.length === 0);
+  }
+  if (batchBtn){
+    batchBtn.disabled = picked.length === 0;
+    batchBtn.textContent = `🗑️ 批次刪除已勾選（${picked.length}）`;
+  }
+  if (selAllBtn){
+    const allChecked = visibleIds.length > 0 && picked.length === visibleIds.length;
+    selAllBtn.textContent = allChecked ? '取消全選' : `全選目前顯示（${visibleIds.length}）`;
+    selAllBtn.disabled = visibleIds.length === 0;
+  }
+  document.querySelectorAll('.org-sub-sel-chk').forEach(chk => {
+    const ids = (chk.dataset.planIds || '').split(',').filter(Boolean).map(Number).filter(id => visSet.has(id));
+    const n = ids.filter(id => selectedPlanIds.has(id)).length;
+    chk.checked = ids.length > 0 && n === ids.length;
+    chk.indeterminate = n > 0 && n < ids.length;
+  });
+}
+
 function renderDirectoryBody(){
   const treeBox = document.getElementById('dirTree');
   if (!treeBox) return;
@@ -1033,11 +1655,48 @@ function renderDirectoryBody(){
   const filtering = isFiltering();
   const tree = treeOf(rows, !filtering);
   const subCount = tree.reduce((s, g) => s + g.types.length, 0);
+  const visiblePlanIds = tree.flatMap(g => {
+    const openC = filtering || !collapsedGroups.has('c:' + g.course);
+    return openC ? g.types.flatMap(x => x.items.map(p => Number(p.id))) : [];
+  });
 
   document.getElementById('dirMeta').textContent = filtering
     ? `符合 ${rows.length} 筆（全部 ${plans.length} 筆）`
     : `共 ${plans.length} 筆教案・${tree.length} 個主分類・${subCount} 個子分類`;
   document.getElementById('dirClearFilter').style.display = filtering ? '' : 'none';
+
+  const orgBarBox = document.getElementById('dirOrgBar');
+  if (orgBarBox){
+    if (organizeMode){
+      orgBarBox.innerHTML = `<div class="org-bar">
+        <div class="org-bar-l">
+          <span class="org-pill">⚙️ 整理模式中</span>
+          <span>可直接改名、↑↓ 調整順序、變更所屬主分類，或勾選多筆教案批次刪除</span>
+        </div>
+        <div class="org-bar-r">
+          <button type="button" class="ghost small" id="orgAddCourseBtn">＋ 新增主分類</button>
+          <span class="org-sel-cnt zero" id="orgSelCnt">已勾選 0 筆</span>
+          <button type="button" class="ghost small" id="orgSelAllBtn">全選目前顯示</button>
+          <button type="button" class="danger-solid small" id="orgBatchDelBtn" disabled>🗑️ 批次刪除已勾選（0）</button>
+        </div>
+      </div>`;
+      document.getElementById('orgAddCourseBtn').onclick = openAddCourseModal;
+      document.getElementById('orgSelAllBtn').onclick = () => {
+        const allChecked = visiblePlanIds.length > 0 && visiblePlanIds.every(id => selectedPlanIds.has(id));
+        visiblePlanIds.forEach(id => { if (allChecked) selectedPlanIds.delete(id); else selectedPlanIds.add(id); });
+        renderDirectoryBody();
+      };
+      document.getElementById('orgBatchDelBtn').onclick = () => {
+        const picked = visiblePlanIds.filter(id => selectedPlanIds.has(id));
+        openDeletePlansModal(picked, () => {
+          fillCategoryFilter();
+          renderDirectoryBody();
+        });
+      };
+    } else {
+      orgBarBox.innerHTML = '';
+    }
+  }
 
   const jumpBox = document.getElementById('dirJump');
   if (tree.length >= 2){
@@ -1061,21 +1720,40 @@ function renderDirectoryBody(){
 
   if (!tree.length){
     treeBox.innerHTML = '<div class="empty">沒有符合條件的教案，試試清除篩選或按上方「新增完整教案」。</div>';
+    updateOrgBarSelection([]);
     return;
   }
+
+  const colSpanAll = organizeMode ? 5 : 4;
+  const colSpanEmptySub = organizeMode ? 4 : 3;
 
   const tbodyHtml = tree.map((g, idx) => {
     const n = g.types.reduce((s, x) => s + x.items.length, 0);
     const openC = filtering || !collapsedGroups.has('c:' + g.course);
-    const slot = (courses.find(c => c.name === g.course) || {}).slot || '';
+    const courseObj = courses.find(c => c.name === g.course) || null;
+    const courseIdx = courseObj ? courses.indexOf(courseObj) : -1;
+    const slot = courseObj ? (courseObj.slot || '') : '';
     const st = courseStyle(g.course);
 
-    const catOps = n
-      ? `<span class="doc-cat-ops"><button type="button" class="doc-txt-btn" data-act="word" data-kind="c" data-name="${esc(g.course)}" title="整類下載 Word">Word</button><button type="button" class="doc-txt-btn" data-act="print" data-kind="c" data-name="${esc(g.course)}" title="整類列印">列印</button></span>`
-      : '';
+    let catOps = '';
+    if (organizeMode){
+      if (courseObj){
+        catOps = `<span class="doc-cat-ops org-ops">
+          <button type="button" class="org-cat-btn" data-org-course="up" data-cid="${courseObj.id}" ${courseIdx <= 0 ? 'disabled' : ''} title="主分類往上移">↑</button>
+          <button type="button" class="org-cat-btn" data-org-course="down" data-cid="${courseObj.id}" ${courseIdx >= courses.length - 1 ? 'disabled' : ''} title="主分類往下移">↓</button>
+          <button type="button" class="org-cat-btn" data-org-course="rename" data-cid="${courseObj.id}" title="重新命名主分類">✏️ 改名</button>
+          <button type="button" class="org-cat-btn" data-org-course="addsub" data-cname="${esc(courseObj.name)}" title="在此主分類下新增子分類">＋ 子分類</button>
+          <button type="button" class="org-cat-btn org-del" data-org-course="del" data-cid="${courseObj.id}" title="刪除主分類">刪除</button>
+        </span>`;
+      } else {
+        catOps = `<span class="org-note">（系統分組，請將底下子分類移至主分類）</span>`;
+      }
+    } else if (n){
+      catOps = `<span class="doc-cat-ops"><button type="button" class="doc-txt-btn" data-act="word" data-kind="c" data-name="${esc(g.course)}" title="整類下載 Word">Word</button><button type="button" class="doc-txt-btn" data-act="print" data-kind="c" data-name="${esc(g.course)}" title="整類列印">列印</button></span>`;
+    }
 
     let html = `<tr class="dir-course doc-cat-row" id="dir-course-${idx}" style="${st}" data-course-name="${esc(g.course)}" data-key="c:${esc(g.course)}">
-      <td colspan="4">
+      <td colspan="${colSpanAll}">
         <div class="doc-cat-bar">
           <span class="doc-cat-l">
             <span class="arrow">${openC ? '▾' : '▸'}</span>
@@ -1090,42 +1768,94 @@ function renderDirectoryBody(){
     if (!openC) return html;
 
     if (!g.types.length){
-      html += `<tr style="${st}"><td colspan="4" class="doc-empty-cell">此主分類尚未建立子分類，可到上方「管理分類」新增。</td></tr>`;
+      const emptyTip = organizeMode && courseObj
+        ? `此主分類尚未建立子分類，可點右上方「＋ 子分類」直接新增。`
+        : `此主分類尚未建立子分類，可開啟「整理模式」或到上方「管理分類」新增。`;
+      html += `<tr style="${st}"><td colspan="${colSpanAll}" class="doc-empty-cell">${emptyTip}</td></tr>`;
       return html;
     }
 
+    const regCatsInCourse = cats.filter(c => courseOf(c.name) === g.course);
+
     g.types.forEach(x => {
-      const addVal = x.t === '（未分類）' ? '' : x.t;
-      const subExp = x.items.length
+      const isUncatRow = x.t === '（未分類）';
+      const addVal = isUncatRow ? '' : x.t;
+      const catObj = isUncatRow ? null : (cats.find(c => c.name === x.t) || null);
+      const isOrphan = !isUncatRow && !catObj;
+      const regIdx = catObj ? regCatsInCourse.indexOf(catObj) : -1;
+
+      const subExp = !organizeMode && x.items.length
         ? `<span class="doc-sub-exp"><button type="button" class="doc-txt-btn" style="font-size:12px" data-act="word" data-kind="t" data-name="${esc(x.t)}" title="此子分類下載 Word">Word</button><button type="button" class="doc-txt-btn" style="font-size:12px" data-act="print" data-kind="t" data-name="${esc(x.t)}" title="此子分類列印">列印</button></span>`
         : '';
-      const subCellInner = `<div class="doc-sub-name">${esc(x.t)}<span class="doc-sub-cnt">(${x.items.length})</span></div>
+
+      let orgSubHtml = '';
+      if (organizeMode){
+        const parts = [];
+        if (!isUncatRow){
+          const moveBtns = catObj
+            ? `<button type="button" class="ghost mini-btn" data-org-sub="up" data-cat-id="${catObj.id}" ${regIdx <= 0 ? 'disabled' : ''} title="子分類往上移">↑</button>
+               <button type="button" class="ghost mini-btn" data-org-sub="down" data-cat-id="${catObj.id}" ${regIdx >= regCatsInCourse.length - 1 ? 'disabled' : ''} title="子分類往下移">↓</button>`
+            : '';
+          parts.push(`<div class="org-sub-btns">
+            ${moveBtns}
+            <button type="button" class="ghost mini-btn" data-org-sub="rename" data-cat-id="${catObj ? catObj.id : ''}" data-cat-name="${esc(x.t)}" title="重新命名子分類">✏️ 改名</button>
+            <button type="button" class="danger mini-btn" data-org-sub="del" data-cat-id="${catObj ? catObj.id : ''}" data-cat-name="${esc(x.t)}" title="刪除子分類">刪除</button>
+          </div>`);
+          const curCourse = catObj ? (courses.some(k => k.name === catObj.course) ? catObj.course : '') : '';
+          const phOpt = !curCourse ? `<option value="" selected>${isOrphan ? '未登錄・選主分類歸位…' : '（未歸類・選主分類）'}</option>` : '';
+          parts.push(`<select class="org-sub-course" data-cat-id="${catObj ? catObj.id : ''}" data-cat-name="${esc(x.t)}" title="變更所屬主分類">${phOpt}${courses.map(o => `<option value="${esc(o.name)}" ${o.name === curCourse ? 'selected' : ''}>歸屬：${esc(o.name)}</option>`).join('')}</select>`);
+        }
+        if (x.items.length){
+          const subIds = x.items.map(p => Number(p.id));
+          const checkedN = subIds.filter(id => selectedPlanIds.has(id)).length;
+          parts.push(`<label class="org-sub-sel"><input type="checkbox" class="org-sub-sel-chk" data-plan-ids="${subIds.join(',')}" ${checkedN === subIds.length ? 'checked' : ''}><span>全選本類（${x.items.length}）</span></label>`);
+        }
+        if (parts.length) orgSubHtml = `<div class="org-sub-panel">${parts.join('')}</div>`;
+      }
+
+      const subCellInner = `<div class="doc-sub-name">${esc(x.t)}<span class="doc-sub-cnt">(${x.items.length})</span>${isOrphan ? '<span class="orphan-tag">未登錄</span>' : ''}</div>
         <div class="doc-sub-tools">
           <button type="button" class="doc-sub-add" data-add-cat="${esc(addVal)}" title="在此子分類下新增教案">＋ 新增</button>
           ${subExp}
-        </div>`;
+        </div>
+        ${orgSubHtml}`;
 
       if (!x.items.length){
         html += `<tr class="dir-sub doc-row" style="${st}" data-type-name="${esc(x.t)}">
           <td class="doc-sub-cell">${subCellInner}</td>
-          <td colspan="3" class="doc-empty-cell">尚無教案（點左側「＋ 新增」加入）</td>
+          <td colspan="${colSpanEmptySub}" class="doc-empty-cell">尚無教案（點左側「＋ 新增」加入）</td>
         </tr>`;
         return;
       }
 
       const span = x.items.length;
       x.items.forEach((p, i) => {
+        const pid = Number(p.id);
+        const isSel = organizeMode && selectedPlanIds.has(pid);
+        const isMoved = movedPlanId === pid;
         const info = [p.theme ? esc(p.theme) : '', p.duration_min ? p.duration_min + ' 分鐘' : ''].filter(Boolean).join('・');
-        html += `<tr class="${i === 0 ? 'dir-sub ' : ''}doc-row${lastPlanId === p.id ? ' recent' : ''}" style="${st}"${i === 0 ? ` data-type-name="${esc(x.t)}"` : ''}>
+        const moveTip = filtering ? '清除篩選後即可調整教案順序' : '';
+        const orgCellHtml = organizeMode
+          ? `<td class="doc-org-cell"><div class="doc-org-ops">
+              <button type="button" class="ghost mini-btn org-plan-move" data-pid="${pid}" data-cat="${esc(x.t)}" data-dir="-1" ${i === 0 || filtering ? 'disabled' : ''} title="${moveTip || '教案往前移'}">↑</button>
+              <button type="button" class="ghost mini-btn org-plan-move" data-pid="${pid}" data-cat="${esc(x.t)}" data-dir="1" ${i === span - 1 || filtering ? 'disabled' : ''} title="${moveTip || '教案往後移'}">↓</button>
+              <button type="button" class="danger mini-btn org-plan-del" data-pid="${pid}" title="刪除此教案">刪除</button>
+            </div></td>`
+          : '';
+        html += `<tr class="${i === 0 ? 'dir-sub ' : ''}doc-row${lastPlanId === p.id ? ' recent' : ''}${isSel ? ' selected' : ''}${isMoved ? ' moved' : ''}" style="${st}" data-plan-row="${pid}"${i === 0 ? ` data-type-name="${esc(x.t)}"` : ''}>
           ${i === 0 ? `<td class="doc-sub-cell" rowspan="${span}">${subCellInner}</td>` : ''}
           <td class="doc-title-cell">
             <div class="doc-title-wrap">
-              <a class="dir-link" href="#plan=${p.id}" data-id="${p.id}">${esc(p.title)}</a>
+              <div class="doc-title-l">
+                ${organizeMode ? `<input type="checkbox" class="plan-chk" data-pid="${pid}" ${isSel ? 'checked' : ''} aria-label="勾選 ${esc(p.title)}">` : ''}
+                <a class="dir-link" href="#plan=${p.id}" data-id="${p.id}">${esc(p.title)}</a>
+              </div>
               <button type="button" class="copy-link" data-copy-id="${p.id}" title="複製這份教案的連結">🔗</button>
             </div>
           </td>
           <td class="doc-status-cell"><span class="badge s-${esc(p.status)}">${esc(p.status)}</span></td>
           <td class="doc-info-cell">${info}</td>
+          ${orgCellHtml}
         </tr>`;
       });
     });
@@ -1134,13 +1864,14 @@ function renderDirectoryBody(){
   }).join('');
 
   treeBox.innerHTML = `<div class="doc-table-wrap">
-    <table class="doc-table">
+    <table class="doc-table${organizeMode ? ' org-on' : ''}">
       <thead>
         <tr>
           <th class="c-sub">子分類（活動類型）</th>
           <th>教案名稱（點擊開啟）</th>
           <th class="c-st">狀態</th>
           <th class="c-info">單元主題／時間</th>
+          ${organizeMode ? '<th class="c-org">排序／刪除</th>' : ''}
         </tr>
       </thead>
       <tbody>${tbodyHtml}</tbody>
@@ -1148,6 +1879,18 @@ function renderDirectoryBody(){
   </div>`;
 
   treeBox.querySelectorAll('.doc-cat-row').forEach(tr => tr.onclick = e => {
+    const orgCourseBtn = e.target.closest('button[data-org-course]');
+    if (orgCourseBtn){
+      e.stopPropagation();
+      const act = orgCourseBtn.dataset.orgCourse;
+      const cid = +orgCourseBtn.dataset.cid;
+      if (act === 'up') return moveCourse(cid, -1);
+      if (act === 'down') return moveCourse(cid, 1);
+      if (act === 'rename') return openRenameCourseModal(cid);
+      if (act === 'addsub') return openAddCatModal(orgCourseBtn.dataset.cname);
+      if (act === 'del') return openDeleteCourseModal(cid);
+      return;
+    }
     const actBtn = e.target.closest('button[data-act]');
     if (actBtn){ e.stopPropagation(); return groupExport(actBtn.dataset.kind, actBtn.dataset.name, actBtn.dataset.act); }
     const k = tr.dataset.key;
@@ -1165,6 +1908,56 @@ function renderDirectoryBody(){
     e.stopPropagation();
     newPlan(btn.dataset.addCat);
   });
+  treeBox.querySelectorAll('button[data-org-sub]').forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    const act = btn.dataset.orgSub;
+    const cid = btn.dataset.catId ? +btn.dataset.catId : null;
+    const cname = btn.dataset.catName || '';
+    if (act === 'up' && cid) return moveCat(cid, -1);
+    if (act === 'down' && cid) return moveCat(cid, 1);
+    if (act === 'rename') return openRenameCatModal(cid, cname);
+    if (act === 'del') return openDeleteCatModal(cid, cname);
+  });
+  treeBox.querySelectorAll('.org-sub-course').forEach(sel => sel.onchange = e => {
+    e.stopPropagation();
+    if (!sel.value) return;
+    const cid = sel.dataset.catId ? +sel.dataset.catId : null;
+    if (cid) doSetCatCourse(cid, sel.value);
+    else doAssignOrphanCourse(sel.dataset.catName, sel.value);
+  });
+  treeBox.querySelectorAll('.org-sub-sel-chk').forEach(chk => chk.onchange = e => {
+    e.stopPropagation();
+    const ids = (chk.dataset.planIds || '').split(',').filter(Boolean).map(Number);
+    ids.forEach(id => {
+      if (chk.checked) selectedPlanIds.add(id); else selectedPlanIds.delete(id);
+      const row = treeBox.querySelector(`tr[data-plan-row="${id}"]`);
+      if (row){
+        row.classList.toggle('selected', chk.checked);
+        const rchk = row.querySelector('.plan-chk');
+        if (rchk) rchk.checked = chk.checked;
+      }
+    });
+    updateOrgBarSelection(visiblePlanIds);
+  });
+  treeBox.querySelectorAll('.plan-chk').forEach(chk => chk.onchange = e => {
+    e.stopPropagation();
+    const id = +chk.dataset.pid;
+    if (chk.checked) selectedPlanIds.add(id); else selectedPlanIds.delete(id);
+    const row = chk.closest('tr');
+    if (row) row.classList.toggle('selected', chk.checked);
+    updateOrgBarSelection(visiblePlanIds);
+  });
+  treeBox.querySelectorAll('.org-plan-move').forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    movePlanInCat(+btn.dataset.pid, btn.dataset.cat, +btn.dataset.dir);
+  });
+  treeBox.querySelectorAll('.org-plan-del').forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    openDeletePlansModal([+btn.dataset.pid], () => {
+      fillCategoryFilter();
+      renderDirectoryBody();
+    });
+  });
   treeBox.querySelectorAll('.dir-link').forEach(a => a.onclick = async e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
@@ -1176,6 +1969,8 @@ function renderDirectoryBody(){
     e.stopPropagation();
     copyPlanLink(+btn.dataset.copyId);
   });
+
+  updateOrgBarSelection(visiblePlanIds);
 }
 
 function printDirectory(){
@@ -1230,6 +2025,7 @@ function modeBar(){
       <button class="ghost" onclick="copyPlanLink(${current.id})">複製教案連結</button>
       <button class="ghost" onclick="printPlan()">列印</button>
       <button class="ghost" onclick="downloadWord()">下載 Word</button>
+      <button class="danger" onclick="deletePlan()">🗑️ 刪除教案</button>
     </div>
   </div>`;
 }
@@ -1343,7 +2139,7 @@ function renderReview(){
       <table class="rv"><colgroup><col style="width:128px"><col><col style="width:128px"><col></colgroup>${rows}</table>
       <h3>執行紀錄</h3>
       <div id="recTable">載入中…</div>
-      <p class="rv-tip">點任何格子就能直接修改，停止打字後自動存入雲端；新增執行紀錄、複製或刪除教案請切換到「編輯模式」。</p>
+      <p class="rv-tip">點任何格子就能直接修改，停止打字後自動存入雲端；刪除教案可直接點右上方「刪除教案」，新增執行紀錄或複製教案請切換到「編輯模式」。</p>
     </div>`;
   bindBreadcrumb();
   const ed = document.getElementById('editor');
@@ -1413,7 +2209,6 @@ async function groupExport(kind, name, act){
   let parts = [];
   if (kind === 'c'){ const c = g.find(x => x.course === name); if (c) parts = c.types; }
   else g.forEach(c => c.types.forEach(x => { if (x.t === name) parts.push(x); }));
-  parts = parts.map(x => ({ t: x.t, items: x.items.slice().sort((a, b) => String(a.title).localeCompare(String(b.title), 'zh-Hant')) }));
   const items = parts.flatMap(x => x.items);
   if (!items.length) return;
   toast(`正在整理「${name}」${items.length} 筆教案…`);
@@ -1559,6 +2354,7 @@ function bindBoard(){
       const r2 = await sb.from('lesson_plans').update({ category: name }).eq('category', old);
       if (r2.error) return toast('教案類型更新失敗：' + r2.error.message);
       plans.forEach(p => { if (p.category === old) p.category = name; });
+      if (renamePlanOrderCat(old, name)) await savePlanOrder(true);
       await loadCats(); renderBoard(); toast('已改名');
     };
   });
@@ -1640,7 +2436,7 @@ document.getElementById('dirBtn').onclick = () => openDirectory();
 document.getElementById('newBtn').onclick = () => newPlan();
 document.getElementById('catBtn').onclick = () => openCatManager();
 document.getElementById('boardBtn').onclick = () => pageView === 'board' ? openDirectory() : openBoard();
-document.getElementById('reloadBtn').onclick = async () => { await flushPlan(); await loadCats(); await loadPlans(pageView === 'plan' && current ? current.id : null); loadMemo(); };
+document.getElementById('reloadBtn').onclick = async () => { await flushPlan(); await Promise.all([loadCats(), loadPlanOrder()]); await loadPlans(pageView === 'plan' && current ? current.id : null); loadMemo(); };
 document.getElementById('memoHead').onclick = toggleMemo;
 
 /* ================= 帶去《課程教案規畫》備課 ================= */
@@ -1788,6 +2584,9 @@ async function confirmSendToPrep(){
 
 document.getElementById('sendPrepModal').addEventListener('click', function(e){
   if (e.target === this) closeSendToPrepModal();
+});
+document.getElementById('orgModal').addEventListener('click', function(e){
+  if (e.target === this) closeOrgModal();
 });
 
 connect();
