@@ -9,6 +9,7 @@
   <script src="cloud-store.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="share.js"></script>
+  <script src="office-calendar.js"></script>
   <style>
     :root {
       --primary: #2c5e4f;
@@ -563,6 +564,14 @@
     .summary-panel { margin-top: 14px; border: 1px solid #99f6e4; border-radius: 8px; background: #f0fdfa; padding: 8px 10px; }
     .summary-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
     .summary-head-title { font-weight: bold; color: #115e59; font-size: 0.95rem; }
+    /* 預設收合，節省版面 */
+    details.summary-panel > summary.summary-toggle { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 2px 2px; user-select: none; }
+    details.summary-panel > summary.summary-toggle::-webkit-details-marker { display: none; }
+    details.summary-panel > summary.summary-toggle::before { content: '▸'; color: #115e59; font-size: 0.85rem; width: 12px; }
+    details.summary-panel[open] > summary.summary-toggle::before { content: '▾'; }
+    details.summary-panel[open] > summary.summary-toggle { margin-bottom: 6px; }
+    .summary-toggle-hint { font-size: 0.8rem; color: #64748b; }
+    details.summary-panel:not([open]) { padding: 6px 10px; }
     #scheduleSummaryContainer { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 6px; align-items: start; }
     .plan-row {
       display: grid; grid-template-columns: 118px 1fr; gap: 8px; align-items: start;
@@ -618,6 +627,8 @@
     .care-day { display: flex; flex-direction: column; gap: 4px; }
     .care-part { font-size: 0.78rem; color: #475569; font-weight: normal; }
     .care-grid { display: grid; grid-template-columns: 56px 1.4fr 1fr 110px 110px 56px; gap: 6px; align-items: center; background: #f8fafc; padding: 7px 8px; border-radius: 6px; border: 1px solid #cbd5e1; }
+    .care-hint:empty { display: none; }
+    .care-hint a { color: #0f766e; font-weight: bold; }
     .care-grid-head { background: transparent; border: none; padding: 0 8px; font-size: 0.78rem; font-weight: bold; color: #475569; }
     .care-grid input { padding: 6px 8px !important; font-size: 0.86rem !important; }
     .care-grid input.care-reimburse { color: #1e3a8a; font-weight: bold; }
@@ -655,7 +666,22 @@
     .rc-day-tag { font-size: 0.72rem; font-weight: bold; border: 1px dashed #d97706; color: #92400e; background: #fffbeb; border-radius: 4px; padding: 1px 5px; margin-bottom: 4px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .rc-day-tag.rc-done { border-color: #86efac; color: #166534; background: #f0fdf4; text-decoration: line-through; }
     .rc-day-tag.rc-over { border-color: #f87171; color: #b91c1c; background: #fef2f2; }
-    @media print { .rc-day-tag { display: none !important; } }
+    .rc-day-tag.rc-memo { border-style: solid; border-color: #b45309; background: #fff7ed; color: #9a3412; }
+    .rc-sum { font-size: 0.8rem; color: #475569; }
+    .rc-sum b { font-weight: bold; }
+    .rc-sum .rc-n-over { color: #b91c1c; font-weight: bold; }
+    .rc-sum .rc-n-soon { color: #92400e; font-weight: bold; }
+    .rc-sum .rc-n-done { color: #166534; }
+    .rc-sum .rc-n-memo { color: #9a3412; font-weight: bold; }
+    .rc-list { display: none; font-size: 0.8rem; line-height: 1.75; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 5px 10px; margin: 0 0 8px 0; }
+    .rc-list.open { display: block; }
+    .rc-list a { color: inherit; text-decoration: none; }
+    .rc-list a:hover { text-decoration: underline; }
+    .rc-t-over { color: #b91c1c; font-weight: bold; }
+    .rc-t-soon { color: #92400e; font-weight: bold; }
+    .rc-t-done { color: #94a3b8; text-decoration: line-through; }
+    .rc-t-memo { color: #9a3412; font-weight: bold; }
+    @media print { .rc-day-tag, .rc-list { display: none !important; } }
     .action-btns details.tool-more { margin-left: 0; }
 
     /* ===== 調課與停課 ===== */
@@ -696,12 +722,55 @@
     .reason-chip:hover { background: #f1f5f9; }
     .modal-change-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
     .modal-change-info { width: 100%; font-size: 0.84rem; font-weight: bold; color: #334155; }
+    /* 固定顯示年份、上課時間異動通知個案 */
+    .pin-year-label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; background: #fbf5e8; border: 1px solid #e6d2ac; padding: 3px 9px; border-radius: 8px; font-size: 0.82rem; font-weight: bold; color: #6e4e22; white-space: nowrap; }
+    .pin-year-label input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
+    .chip-notify { display: inline-block; font-size: 0.7rem; font-weight: bold; padding: 0 5px; border-radius: 3px; background: #be185d; color: #fff; margin-top: 2px; }
+    .chip-notify.is-done { background: #e2e8f0; color: #64748b; }
+    .notify-box { margin-top: 10px; padding: 8px 10px; border: 1px solid #fbcfe8; background: #fdf2f8; border-radius: 6px; }
+    .notify-check { display: flex !important; align-items: center; gap: 6px; font-weight: bold; color: #9d174d; cursor: pointer; margin: 0 !important; }
+    .notify-check input { width: 16px; height: 16px; margin: 0; }
+    .notify-row { font-size: 0.84rem; color: #334155; margin: 6px 0; }
+    .notify-row input[type=number] { width: 56px !important; display: inline-block; padding: 2px 4px !important; }
+    #modalNotifyMsg { width: 100%; box-sizing: border-box; font-size: 0.88rem; }
+    .notify-state { font-size: 0.8rem; color: #64748b; margin-left: 6px; }
     .btn-swap { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; }
     .btn-swap:hover { background: #ffedd5; }
     @media print { #swapBar { display: none !important; } .course-chip.is-swap-src { box-shadow: none; } }
 
+    /* ===== 政府辦公日曆：國定假日（紅）、補行上班（藍）、照常服務 ===== */
+    .oc-toggle { cursor: pointer; }
+    .oc-toggle:hover { filter: brightness(0.94); text-decoration: underline; }
+    .holiday-tag.is-open { background: #fff; color: #b91c1c; border: 1px dashed #f87171; }
+    .makeup-tag { font-size: 0.72rem; background: #dbeafe; color: #1d4ed8; padding: 1px 5px; border-radius: 4px; font-weight: bold; }
+    .makeup-tag.is-open { background: #fff; color: #1d4ed8; border: 1px dashed #60a5fa; }
+    .calendar-grid td.makeup-cell { background: #eff6ff; }
+    .calendar-grid td.makeup-cell .day-num { color: #1d4ed8; }
+    .calendar-grid td.open-override-cell { box-shadow: inset 0 0 0 2px #86efac; }
+    .course-chip.on-closed-day { outline: 2px dashed #dc2626; outline-offset: 0; }
+    .chip-closed-badge { display: inline-block; font-size: 0.7rem; font-weight: bold; padding: 0 5px; border-radius: 3px; background: #dc2626; color: #fff; margin-right: 3px; }
+    .month-tab.oc-miss { background: #fef2f2; color: #b91c1c; border-color: #dc2626; }
+    .month-tab.oc-miss.active { background: #dc2626; color: #fff; border-color: #dc2626; }
+    @media print { .holiday-tag.is-open, .makeup-tag.is-open { border: none; } }
+
     .cloud-save-status { font-size: 0.78rem; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 999px; padding: 1px 9px; }
     .cloud-save-status:empty { display: none; }
+    /* 精簡標頭：年度＋月份＋輸出同一列，讓月曆多一點空間 */
+    .cal-top { padding: 6px 0 !important; margin-bottom: 6px !important; }
+    .cal-row1 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .cal-row1 .cal-title-group { flex: none; gap: 8px; }
+    .cal-row1 .panel h3.cal-title, .cal-row1 h3.cal-title { font-size: 1.02rem; white-space: nowrap; }
+    .cal-row1 .month-tabs { flex: 1 1 560px; min-width: 0; }
+    .cal-row1 .month-tab { padding: 5px 2px; font-size: 0.86rem; }
+    .cal-row1 details.tool-more { margin-left: 0; }
+    .out-box { width: auto; display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+    .out-box .btn { text-align: left; }
+    .action-row { margin: 0 0 6px 0 !important; }
+    .action-left #noInstBanner { margin: 0 !important; }
+    .action-left .sync-status { font-size: 0.74rem; }
+    #officeCalBar > * { margin: 0 !important; }
+    @media (max-width: 1100px) { .cal-row1 h3.cal-title { display: none; } }
+    @media print { .cal-row1 .month-tabs, .cal-row1 details { display: none !important; } }
     .cloud-save-status.is-err { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
     /* ===== 常用課程、計畫名稱、常用提醒清單 ===== */
     .fav-box { margin-bottom: 10px; padding: 7px 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; }
@@ -731,13 +800,14 @@
 
     @media print {
       @page { size: A4 landscape; margin: 8mm; }
-      .left-dock-panel, .summary-top-box, .summary-fold, .summary-panel, .sticky-cal-nav, .batch-bar, .action-row, .cal-actions, .no-print, .add-day-btn, .btn-link-report { display: none !important; }
+      .left-dock-panel, .summary-top-box, .summary-fold, .summary-panel, .batch-bar, .action-row, .cal-actions, .no-print, .add-day-btn, .btn-link-report { display: none !important; }
       body { background: #fff !important; }
       .page-wrap, .page-wrap.left-collapsed {
         display: block !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important;
       }
       .panel { border: none !important; box-shadow: none !important; padding: 0 !important; }
       .calendar-grid thead th { position: static !important; }
+      .sticky-cal-nav { position: static !important; background: none !important; border: none !important; }
       .calendar-grid td { height: auto !important; min-height: 82px !important; break-inside: avoid; }
     }
 
@@ -748,6 +818,9 @@
     body.lz-viewer .chip-copy-btn,
     body.lz-viewer #noInstBanner,
     body.lz-viewer #recurringStrip,
+    body.lz-viewer #officeCalWarn,
+    body.lz-viewer .pin-year-label,
+    body.lz-viewer #modalNotifyGroup,
     body.lz-viewer .owner-only { display: none !important; }
     body.lz-viewer .page-wrap,
     body.lz-viewer .page-wrap.left-collapsed { grid-template-columns: 1fr !important; }
@@ -893,37 +966,42 @@
 
   <!-- 右側：直接置頂顯示「各計畫日期總覽複製盒（可依計畫展開收合）」＋「1-12月行事曆」 -->
   <div class="panel">
-    <div class="cal-header-bar">
-      <div class="cal-title-group">
-        <h3 class="cal-title">年度課程安排行事曆</h3>
-        <select id="rocYearSelect" class="year-select" onchange="onYearChange()">
-          <option value="115">115 年 (2026)</option>
-          <option value="116">116 年 (2027)</option>
-          <option value="117">117 年 (2028)</option>
-        </select>
-        <span id="syncStatus" class="sync-status"></span>
-        <span id="cloudSaveStatus" class="cloud-save-status" title="計畫來源、常用課程、常用提醒、待排積木、關懷課表等設定都存在雲端"></span>
+    <!-- 精簡標頭：第一列（捲動時固定）＝年度＋1-12 月＋輸出；第二列＝待指派講師、本月提醒與排課動作 -->
+    <div class="sticky-cal-nav cal-top" id="stickyCalNav">
+      <div class="cal-row1">
+        <div class="cal-title-group">
+          <h3 class="cal-title">年度課程安排行事曆</h3>
+          <select id="rocYearSelect" class="year-select" onchange="onYearChange()">
+            <option value="115">115 年 (2026)</option>
+            <option value="116">116 年 (2027)</option>
+            <option value="117">117 年 (2028)</option>
+          </select>
+          <label class="pin-year-label no-print" title="勾選後，下次開啟或重新整理頁面仍停在目前選定的年度與月份（換電腦也一樣）；取消勾選則恢復顯示今天所在的年度">
+            <input type="checkbox" id="pinYearChk" onchange="onPinYearChange()"> 固定顯示目前選定年份
+          </label>
+        </div>
+        <div class="month-tabs" id="monthTabs"></div>
+        <details class="tool-more no-print" id="outMore">
+          <summary class="btn btn-outline btn-sm">列印／匯出 ▾</summary>
+          <div class="tool-more-box out-box">
+            <button type="button" class="btn btn-outline btn-sm" onclick="printCalendarNow()">列印</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="downloadCalendarWordDoc()">下載 Word</button>
+            <a class="btn btn-outline btn-sm owner-only" href="分享連結管理.html?page=calendar" style="text-decoration:none;" title="產生給老闆或其他人看的唯讀連結：不用登入、只能看不能改">分享唯讀連結</a>
+          </div>
+        </details>
       </div>
-      <div class="no-print cal-actions">
-        <a class="btn btn-outline btn-sm owner-only" href="分享連結管理.html?page=calendar" style="text-decoration:none; display:inline-block;" title="產生給老闆或其他人看的唯讀連結：不用登入、只能看不能改">分享唯讀連結</a>
-        <button type="button" class="btn btn-outline btn-sm" onclick="printCalendarNow()">列印</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="downloadCalendarWordDoc()">下載 Word</button>
-      </div>
-    </div>
-
-    <!-- 1-12 月分頁（捲動時固定置頂） -->
-    <div class="sticky-cal-nav" id="stickyCalNav">
       <div class="sticky-month-banner">
         <div>目前排課月份：<strong id="currentViewingMonthLabel">115 年 1 月</strong></div>
       </div>
-      <div class="month-tabs" id="monthTabs"></div>
     </div>
 
-    <!-- 一列工具：左邊待指派講師狀態，右邊排課動作 -->
     <div class="action-row no-print">
       <div class="action-left">
         <div id="noInstBanner"></div>
         <div id="recurringStrip"></div>
+        <button type="button" id="officeCalWarn" class="ni-chip ni-warn" style="display:none;cursor:pointer;" onclick="document.getElementById('toolMore').open = true; event.stopPropagation();" title="辦公日曆收在「更多工具」裡">辦公日曆尚未匯入</button>
+        <span id="syncStatus" class="sync-status"></span>
+        <span id="cloudSaveStatus" class="cloud-save-status" title="計畫來源、常用課程、常用提醒、待排積木、關懷課表等設定都存在雲端"></span>
       </div>
       <div class="action-btns">
         <button type="button" class="btn btn-outline btn-sm" onclick="openCareWeekdayModal()">設定常態課表</button>
@@ -932,6 +1010,10 @@
         <details class="tool-more" id="toolMore">
           <summary class="btn btn-outline btn-sm">更多工具 ▾</summary>
           <div class="tool-more-box">
+            <div class="tool-row">
+              <div class="tool-label">政府辦公日曆（判斷國定假日、補行上班）</div>
+              <div id="officeCalBar" style="width:100%;"></div>
+            </div>
             <div class="tool-row">
               <div class="tool-label">待指派講師標示</div>
               <label class="f-check" style="margin:0;"><input type="checkbox" id="flagCareFixedChk" onchange="onToggleFlagFixedCare(this.checked)"> 連「認知促進」常態課也標示</label>
@@ -970,9 +1052,12 @@
     </table>
 
     <!-- 各計畫課程排定日期總覽（直接展開，依計畫一列一列排，可直接複製日期） -->
-    <section class="summary-panel" id="summaryPanel">
-      <div class="summary-head">
+    <details class="summary-panel" id="summaryPanel">
+      <summary class="summary-toggle">
         <span class="summary-head-title">各計畫課程排定日期</span>
+        <span class="summary-toggle-hint" id="summaryToggleHint">點一下展開（核銷複製日期用）</span>
+      </summary>
+      <div class="summary-head">
         <div class="summary-top-controls">
           <select id="summaryPlanFilter" style="width:auto; padding:4px 8px; font-size:0.84rem;" onchange="renderScheduleSummary()">
             <option value="ALL">全部計畫</option>
@@ -1000,7 +1085,7 @@
         </div>
       </div>
       <div id="scheduleSummaryContainer"></div>
-    </section>
+    </details>
   </div>
 </div>
 
@@ -1044,16 +1129,26 @@
     <div class="form-row-2 form-group" id="modalTimeGroup">
       <div>
         <label id="modalTimeLabel">核銷時間（主視覺）</label>
-        <input type="text" id="modalReimburseTime" value="09:00-11:00">
+        <input type="text" id="modalReimburseTime" value="09:00-11:00" oninput="onModalTimeInput()">
       </div>
       <div id="modalActualGroup">
         <label>實際上課時間</label>
-        <input type="text" id="modalActualTime" placeholder="選填">
+        <input type="text" id="modalActualTime" placeholder="選填" oninput="onModalTimeInput()">
       </div>
     </div>
     <div class="form-group" id="modalInstructorGroup">
       <label>授課講師</label>
       <input type="text" id="modalInstructor" list="instructorDatalist" placeholder="選填">
+    </div>
+    <div class="notify-box" id="modalNotifyGroup" style="display:none;">
+      <label class="notify-check"><input type="checkbox" id="modalNotifyChk" onchange="onNotifyChkChange()"> 上課時間異動，要提前通知個案（自動加入備忘錄提醒）</label>
+      <div id="modalNotifyBody" style="display:none;">
+        <div class="notify-row">上課前 <input type="number" id="modalNotifyLead" min="1" max="30" value="7"> 天起在「備忘錄」跳出提醒（標為重要、會閃爍），通知完到備忘錄勾選「已處理」</div>
+        <label style="font-size:0.84rem;">通知內容（可修改，提醒視窗可一鍵複製）</label>
+        <textarea id="modalNotifyMsg" rows="3" oninput="notifyMsgEdited = true"></textarea>
+        <button type="button" class="link-btn" onclick="fillNotifyMsg(true)">依目前時間重新產生</button>
+        <span class="notify-state" id="modalNotifyState"></span>
+      </div>
     </div>
     <div class="modal-change-box" id="modalChangeBox" style="display:none;"></div>
     <div class="modal-actions">
@@ -1070,26 +1165,8 @@
   // 唯讀分享檢視：網址帶 ?share=分享碼（由「分享連結管理」產生），不需登入、不能修改
   const VIEW = !!(window.LZ_SHARE && LZ_SHARE.isViewer);
 
-  const TW_HOLIDAYS = {
-    '2026-01-01': '元旦',
-    '2026-02-16': '除夕', '2026-02-17': '春節', '2026-02-18': '初二', '2026-02-19': '初三', '2026-02-20': '春節補假',
-    '2026-02-27': '228補假', '2026-02-28': '和平紀念日',
-    '2026-04-03': '兒童節補假', '2026-04-04': '兒童節', '2026-04-05': '清明節', '2026-04-06': '清明補假',
-    '2026-05-01': '勞動節',
-    '2026-06-19': '端午節',
-    '2026-09-25': '中秋節', '2026-09-28': '教師節',
-    '2026-10-09': '國慶補假', '2026-10-10': '國慶日',
-    '2026-10-26': '光復節補假',
-    '2026-12-25': '行憲紀念日',
-    '2027-01-01': '元旦',
-    '2027-02-05': '除夕', '2027-02-06': '春節', '2027-02-07': '初二', '2027-02-08': '初三', '2027-02-09': '春節補假', '2027-02-10': '春節補假',
-    '2027-02-28': '和平紀念日', '2027-03-01': '228補假',
-    '2027-04-04': '兒童節', '2027-04-05': '清明節',
-    '2027-05-01': '勞動節',
-    '2027-06-09': '端午節',
-    '2027-09-15': '中秋節',
-    '2027-10-10': '國慶日', '2027-10-11': '國慶補假'
-  };
+  // 假日、補行上班一律從資料庫 office_calendar 讀取（office-calendar.js），程式裡不寫死任何假日
+  let officeBar = null;
 
   let currentRocYear = 115;
   let currentMonth = new Date().getMonth() + 1;
@@ -1215,7 +1292,8 @@
     'hd_reminder_blocks_v2': '提醒積木',
     'hd_course_favs_v1': '常用課程',
     'hd_care_weekday_config_v2': '週一至週五固定關懷課',
-    'hd_flag_care_fixed': '待指派講師標示設定'
+    'hd_flag_care_fixed': '待指派講師標示設定',
+    'hd_calendar_pin_year': '固定顯示年份'
   };
   // 第一次同步時，把這台電腦原有的清單和雲端合併（依名稱或代號去重，不會蓋掉別台電腦的資料）
   const CLOUD_MERGE_ID = {
@@ -1452,6 +1530,75 @@
     el.textContent = msg;
   }
 
+  // ===== 政府辦公日曆（office-calendar.js）：假日、補行上班、照常服務 =====
+  window.addEventListener('office-calendar-loaded', () => { renderMonthTabs(); renderCalendar(); });
+  window.addEventListener('office-calendar-changed', () => { renderMonthTabs(); renderCalendar(); });
+
+  // 排課撞到據點不開的日子（國定假日、補行上班日）時提醒；可照排
+  function confirmClosedDay(iso, what) {
+    const reason = OfficeCal.closedReason(iso);
+    if (!reason) return true;
+    return confirm(`${fmtMDW(iso)}：${reason}。\n\n確定仍要把${what || '這堂課'}排在這天嗎？\n（如果這天據點照常服務，可先點月曆上的假日標籤，改成「照常服務」）`);
+  }
+
+  // 批次排課（填滿本月／全年、連續排課）前檢查辦公日曆是否可信
+  function officeCalGuard(fromIso, toIso, actionLabel) {
+    if (OfficeCal.error) {
+      alert(`${OfficeCal.error}\n\n無法判斷國定假日，已停止「${actionLabel}」。`);
+      return false;
+    }
+    if (!OfficeCal.loaded) {
+      alert('辦公日曆還在讀取中，請等幾秒再試一次。');
+      return false;
+    }
+    const miss = OfficeCal.missingYears(fromIso, toIso);
+    if (miss.length) {
+      const yrs = miss.map(y => (y - 1911) + ' 年').join('、');
+      return confirm(`${yrs}辦公日曆尚未匯入，天數不可信：國定假日、補行上班都不會被排除。\n\n建議先按上方「匯入辦公日曆 CSV」。確定仍要「${actionLabel}」嗎？`);
+    }
+    return true;
+  }
+
+  // 點月曆上的紅色假日／藍色補行上班標籤：切換「據點不開」⇄「照常服務」
+  async function toggleDayOpen(ev, iso) {
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (OfficeCal.error) { alert(OfficeCal.error); return; }
+    const h = OfficeCal.holiday(iso);
+    const m = OfficeCal.makeup(iso);
+    if (!h && !m) return;
+    const open = OfficeCal.isOpenOverride(iso);
+    const what = h ? `國定假日「${h.note || '放假'}」` : `星期${['日','一','二','三','四','五','六'][m.weekday]}補行上班`;
+    const msg = open
+      ? `${fmtMDW(iso)} ${what}\n\n改回「據點不開」嗎？`
+      : `${fmtMDW(iso)} ${what}\n\n改成「據點照常服務」嗎？\n改了之後，「填滿本月／全年」會在這天排認知促進常態課，排課也不再提醒撞假日。`;
+    if (!confirm(msg)) return;
+    setStatus('正在儲存...');
+    try {
+      await OfficeCal.setStationOpen(iso, !open);
+      setStatus(`${fmtMDW(iso)} 已改成「${open ? '據點不開' : '照常服務'}」`);
+    } catch (e) {
+      alert('儲存失敗：' + (e.message || e));
+      setStatus('儲存失敗', true);
+    }
+  }
+
+  function dayTagHtml(iso, h, m, open) {
+    if (h) {
+      const name = escapeHtml(h.note || '放假');
+      return open
+        ? `<span class="holiday-tag is-open oc-toggle" onclick="toggleDayOpen(event, '${iso}')" title="國定假日，已改成據點照常服務。點一下改回放假">${name}・照常服務</span>`
+        : `<span class="holiday-tag oc-toggle" onclick="toggleDayOpen(event, '${iso}')" title="國定假日，據點不開。點一下可改成照常服務">${name}</span>`;
+    }
+    if (m) {
+      const tip = escapeHtml(m.note || '補行上班');
+      return open
+        ? `<span class="makeup-tag is-open oc-toggle" onclick="toggleDayOpen(event, '${iso}')" title="${tip}：已改成據點照常服務。點一下改回不開">補行上班・照常服務</span>`
+        : `<span class="makeup-tag oc-toggle" onclick="toggleDayOpen(event, '${iso}')" title="${tip}：據點預設不開。點一下可改成照常服務">補行上班・據點不開</span>`;
+    }
+    return '';
+  }
+
   (async function initPage() {
     if (VIEW) {
       try { await LZ_SHARE.open('calendar'); } catch (e) { return; }
@@ -1475,6 +1622,17 @@
     // 設定一律以雲端為準（第一次會把這台電腦原有的資料合併上傳）
     await loadCloudSettings();
     applySettingsFromCache();
+    if (!VIEW) {
+      // 「固定顯示目前選定年份」：沒有由提醒視窗指定年度時，回到上次固定的年度與月份
+      const pin = getPinYear();
+      if (pin && !qRoc && [...ySel.options].some(o => o.value === String(pin.year))) {
+        ySel.value = String(pin.year);
+        currentRocYear = pin.year;
+        if (pin.month >= 1 && pin.month <= 12) currentMonth = pin.month;
+      }
+      const pinChk = document.getElementById('pinYearChk');
+      if (pinChk) pinChk.checked = !!pin;
+    }
     renderPlanSelectOptions();
     renderCourseFavs();
 
@@ -1494,7 +1652,18 @@
     renderReminderPool();
     renderScheduleSummary();
 
+    // 政府辦公日曆：掛上匯入工具列，並和課表同時讀取；讀完會觸發 office-calendar-loaded 重畫月曆
+    // （唯讀分享檢視沒有登入，讀不到辦公日曆，就不顯示假日）
+    let officeCalReady = null;
+    if (!VIEW) {
+      officeBar = OfficeCal.mountBar(document.getElementById('officeCalBar'), {
+        range: () => { const y = currentRocYear + 1911; return [`${y}-01-01`, `${y}-12-31`]; }
+      });
+      officeCalReady = OfficeCal.load().catch(() => null);
+    }
+
     await loadYearCourses();
+    await officeCalReady;
 
     // 由「提醒」視窗連入時，直接開啟批次指派講師視窗
     if (!VIEW && location.hash === '#assign') openAssignModal();
@@ -2582,12 +2751,16 @@
     const mPrefix = `${adYear}-${pad2(currentMonth)}-`;
     const all = yearCourses.filter(needsInstructor);
     const inMonth = all.filter(c => c.course_date.startsWith(mPrefix));
+    const onClosed = yearCourses.filter(c => c.course_date.startsWith(mPrefix) && c.plan_type !== '提醒' && !isCancelled(c) && OfficeCal.closedReason(c.course_date));
+    const closedHtml = onClosed.length
+      ? `<span class="ni-chip ni-warn" title="${escapeHtml([...new Set(onClosed.map(c => fmtMDW(c.course_date) + ' ' + OfficeCal.closedReason(c.course_date)))].join('\n'))}">排在假日：本月 ${onClosed.length} 堂</span>`
+      : '';
     if (all.length === 0) {
-      el.innerHTML = '<span class="ni-chip ni-ok">講師都已指派</span>';
+      el.innerHTML = '<span class="ni-chip ni-ok">講師都已指派</span>' + closedHtml;
       return;
     }
     el.innerHTML = `<span class="ni-chip ni-warn" title="月份分頁上的紅色數字＝各月待指派堂數">待指派講師：本月 ${inMonth.length} 堂／全年 ${all.length} 堂</span>
-      <button type="button" class="btn btn-sm btn-warn" onclick="openAssignModal()">批次指派</button>`;
+      <button type="button" class="btn btn-sm btn-warn" onclick="openAssignModal()">批次指派</button>${closedHtml}`;
   }
 
   // 左側積木區：課程／提醒分頁
@@ -2809,6 +2982,7 @@
   });
 
   async function copySingleCourseToDate(srcCourse, targetIsoDate, opts) {
+    if (srcCourse.plan_type !== '提醒' && !confirmClosedDay(targetIsoDate, `「${courseShortName(srcCourse)}」`)) return;
     const replaceCare = document.getElementById('replaceCareCheckbox')?.checked;
     setStatus(`正在複製課程至 ${targetIsoDate}...`);
     if (replaceCare && srcCourse.plan_type && srcCourse.plan_type !== '認知促進' && srcCourse.plan_type !== '提醒') {
@@ -2834,8 +3008,42 @@
 
   async function onYearChange() {
     currentRocYear = parseInt(document.getElementById('rocYearSelect').value, 10);
+    currentMonth = 1; // 切換年度預排課時，預設一律從 1 月開始顯示
     planOpenState = {};
+    if (isPinYearOn()) setPinYear({ year: currentRocYear, month: currentMonth });
+    if (officeBar) officeBar.refresh();
     await loadYearCourses();
+  }
+
+  // ===== 固定顯示目前選定年份（存雲端，換電腦也一樣） =====
+  const PIN_YEAR_KEY = 'hd_calendar_pin_year';
+  function getPinYear() {
+    try {
+      const v = JSON.parse(localStorage.getItem(PIN_YEAR_KEY) || 'null');
+      return v && parseInt(v.year, 10) ? { year: parseInt(v.year, 10), month: parseInt(v.month, 10) || 0 } : null;
+    } catch (e) { return null; }
+  }
+  function setPinYear(obj) { cloudSet(PIN_YEAR_KEY, JSON.stringify(obj || {})); }
+  function isPinYearOn() { const chk = document.getElementById('pinYearChk'); return !!(chk && chk.checked); }
+  async function onPinYearChange() {
+    if (isPinYearOn()) {
+      setPinYear({ year: currentRocYear, month: currentMonth });
+      setStatus(`已固定顯示 ${currentRocYear} 年度，下次開啟會停在 ${currentRocYear} 年 ${currentMonth} 月`);
+      return;
+    }
+    setPinYear(null);
+    const now = new Date();
+    const rocNow = now.getFullYear() - 1911;
+    const ySel = document.getElementById('rocYearSelect');
+    if ([...ySel.options].some(o => o.value === String(rocNow)) && currentRocYear !== rocNow) {
+      ySel.value = String(rocNow);
+      currentRocYear = rocNow;
+      currentMonth = now.getMonth() + 1;
+      planOpenState = {};
+      if (officeBar) officeBar.refresh();
+      await loadYearCourses();
+    }
+    setStatus(`已取消固定年度，恢復顯示今天所在的 ${rocNow} 年度`);
   }
 
   async function loadYearCourses() {
@@ -2874,6 +3082,7 @@
     }
     yearCourses = data || [];
     await loadCourseChanges();
+    await loadCaseNotices();
     const cancelN = yearCourses.filter(isCancelled).length;
     setStatus(`已同步 ${currentRocYear} 年度雲端課表（共 ${yearCourses.length} 堂${cancelN ? `，其中停課 ${cancelN} 堂` : ''}）`);
     renderPlanSelectOptions();
@@ -2886,23 +3095,29 @@
     loadRecurringForMonth();
   }
 
-  // ===== 定期提醒（點選前往「備忘錄」查看）：本月到期事項 =====
+  // ===== 待辦備忘（備忘錄）與定期提醒：本月到期事項 =====
   let recurringItems = [];        // 目前月份的到期事項 [{date, label, note, status}]
   let recurringLoadSeq = 0;
+  // 定期提醒模組（老庄的 reminders.js）本站沒有時，只顯示「備忘錄」的到期通知與工作任務
   function waitRemindModule() {
     if (window.LZ_REMIND) return Promise.resolve(window.LZ_REMIND);
+    return Promise.resolve(null);
+  }
+  function waitMemoModule() {
+    if (window.LZ_MEMO) return Promise.resolve(window.LZ_MEMO);
     return new Promise(res => {
-      window.addEventListener('lz-remind-ready', () => res(window.LZ_REMIND), { once: true });
-      setTimeout(() => res(window.LZ_REMIND || null), 6000);
+      let n = 0;
+      const t = setInterval(() => { if (window.LZ_MEMO || ++n > 30) { clearInterval(t); res(window.LZ_MEMO || null); } }, 200);
     });
   }
+  let memoItems = [];             // 目前月份的待辦備忘 [{date, text, time, done}]
   async function loadRecurringForMonth() {
     if (VIEW) return;
     const seq = ++recurringLoadSeq;
-    const R = await waitRemindModule();
-    if (!R || seq !== recurringLoadSeq) return;
+    const [R, M] = await Promise.all([waitRemindModule(), waitMemoModule()]);
+    if (seq !== recurringLoadSeq) return;
     let tasks = [];
-    try { const cfg = await R.loadConfig(); tasks = (cfg.tasks || []).filter(t => t && t.active !== false && t.anchor); } catch (e) {}
+    if (R) { try { const cfg = await R.loadConfig(); tasks = (cfg.tasks || []).filter(t => t && t.active !== false && t.anchor); } catch (e) {} }
     const adYear = currentRocYear + 1911;
     const from = new Date(adYear, currentMonth - 1, 1);
     const to = new Date(adYear, currentMonth, 0);
@@ -2915,6 +3130,15 @@
           .select('scope_key,task_key').eq('scope_type', 'recurring_done').eq('is_done', true)
           .gte('scope_key', fromIso).lte('scope_key', toIso);
         (data || []).forEach(r => done.add(r.task_key + '|' + r.scope_key));
+      } catch (e) {}
+    }
+    // 備忘錄（memos）：有到期日的「到期通知」與「工作任務」；通知個案的提醒已顯示在課程上，這裡不重複
+    let memos = [];
+    if (M) {
+      try {
+        memos = (await M.list({ openOnly: true }) || [])
+          .filter(m => m.due_date && m.kind !== 'idea' && !String(m.title || '').startsWith(CASE_NOTIFY_PREFIX))
+          .map(m => ({ date: String(m.due_date).slice(0, 10), text: m.title || '', time: '', done: m.status === 'done', kind: 'memo' }));
       } catch (e) {}
     }
     if (seq !== recurringLoadSeq) return;
@@ -2935,27 +3159,60 @@
     });
     items.sort((a, b) => a.date.localeCompare(b.date));
     recurringItems = items;
+    // 已完成、已刪除或日期已過的備忘不顯示（過期未完成的仍在導覽列「備忘錄」按鈕裡）
+    const memoFrom = fromIso > todayIso ? fromIso : todayIso;
+    memoItems = memos.filter(m => m.date && !m.done && m.kind === 'memo' && m.date >= memoFrom && m.date <= toIso);
     renderRecurringStrip();
     renderCalendar();
   }
+  window.addEventListener('lz-memo-changed', () => loadRecurringForMonth());
   function recurringTitle(it) {
     const st = it.status === 'done' ? '已完成' : it.status === 'over' ? `已過期 ${-it.left} 天，尚未完成` : it.left === 0 ? '今天到期' : `還有 ${it.left} 天`;
     return `${it.label}｜${it.date}｜${st}${it.note ? '｜' + it.note : ''}｜點一下前往「備忘錄」查看`;
   }
+  // 本月定期提醒：精簡成一行文字，需要時再展開清單
+  let recurringListOpen = false;
+  try { recurringListOpen = localStorage.getItem('hd_rc_list_open') === '1'; } catch (e) {}
+  function toggleRecurringList() {
+    recurringListOpen = !recurringListOpen;
+    try { localStorage.setItem('hd_rc_list_open', recurringListOpen ? '1' : '0'); } catch (e) {}
+    renderRecurringStrip();
+  }
   function renderRecurringStrip() {
     const el = document.getElementById('recurringStrip');
+    const listEl = document.getElementById('recurringList');
     if (!el) return;
-    if (!recurringItems.length) { el.innerHTML = ''; return; }
-    el.innerHTML = '<span class="rc-lbl">本月定期：</span>' + recurringItems.map(it => {
-      const p = it.date.split('-');
-      const md = `${parseInt(p[1], 10)}/${parseInt(p[2], 10)}`;
-      const mark = it.status === 'done' ? '✓' : it.status === 'over' ? '逾期' : '';
-      return `<a class="rc-chip rc-${it.status}" href="備忘錄.html" title="${escapeHtml(recurringTitle(it))}">${md} <span class="rc-txt">${escapeHtml(it.label)}</span>${mark ? ' ' + mark : ''}</a>`;
-    }).join('');
+    const memoPend = memoItems.filter(m => !m.done);
+    if (!recurringItems.length && !memoItems.length) { el.innerHTML = ''; if (listEl) { listEl.innerHTML = ''; listEl.classList.remove('open'); } return; }
+    const n = s => recurringItems.filter(it => it.status === s).length;
+    const parts = [];
+    if (n('over')) parts.push(`<span class="rc-n-over">逾期 ${n('over')}</span>`);
+    if (n('soon')) parts.push(`<span class="rc-n-soon">即將到期 ${n('soon')}</span>`);
+    if (n('todo')) parts.push(`未到 ${n('todo')}`);
+    if (n('done')) parts.push(`<span class="rc-n-done">已完成 ${n('done')}</span>`);
+    if (memoPend.length) parts.push(`<span class="rc-n-memo">備忘 ${memoPend.length}</span>`);
+    el.innerHTML = recurringItems.length
+      ? `<span class="rc-sum"><b>本月定期提醒 ${recurringItems.length} 項</b>：${parts.join('・') || '—'}</span>`
+      : `<a class="rc-sum" href="備忘錄.html" style="text-decoration:none;" title="點一下前往「備忘錄」查看"><b>本月備忘</b>：${parts.join('・')}</a>`;
+    if (!listEl) return;
+    const fmt = d => { const p = d.split('-'); return `${parseInt(p[1], 10)}/${parseInt(p[2], 10)}`; };
+    const rc = recurringItems.map(it => {
+      const tag = it.status === 'done' ? '✓' : it.status === 'over' ? '（逾期）' : it.status === 'soon' ? '（快到了）' : '';
+      return `<a href="備忘錄.html" class="rc-t-${it.status}" title="${escapeHtml(recurringTitle(it))}">${fmt(it.date)} ${escapeHtml(it.label)}${tag}</a>`;
+    }).join('、');
+    const mm = memoItems.map(m => `<a href="備忘錄.html" class="${m.done ? 'rc-t-done' : 'rc-t-memo'}" title="待辦備忘${m.time ? '・' + escapeHtml(m.time) : ''}">${fmt(m.date)} ${escapeHtml(m.text)}${m.done ? '✓' : ''}</a>`).join('、');
+    listEl.innerHTML = (rc ? `<b>定期：</b>${rc}` : '') + (mm ? `${rc ? '<br>' : ''}<b>備忘：</b>${mm}` : '');
+    listEl.classList.toggle('open', recurringListOpen);
   }
   function recurringDayTags(isoDate) {
     return recurringItems.filter(it => it.date === isoDate).map(it =>
       `<span class="rc-day-tag rc-${it.status}" title="${escapeHtml(recurringTitle(it))}" onclick="event.stopPropagation(); location.href='備忘錄.html';">定期｜${escapeHtml(it.label)}</span>`
+    ).join('') + memoDayTags(isoDate);
+  }
+  // 月曆格子只顯示待辦備忘（定期提醒在上方文字清單，避免格子太擠）
+  function memoDayTags(isoDate) {
+    return memoItems.filter(m => m.date === isoDate).map(m =>
+      `<span class="rc-day-tag rc-memo${m.done ? ' rc-done' : ''}" title="待辦備忘${m.time ? '・' + escapeHtml(m.time) : ''}：${escapeHtml(m.text)}｜點一下查看" onclick="event.stopPropagation(); location.href='備忘錄.html';">備忘｜${escapeHtml(m.text)}</span>`
     ).join('');
   }
 
@@ -2969,9 +3226,16 @@
     });
   }
   window.addEventListener('lz-nav-ready', () => updateStickyOffsets());
+  // 辦公日曆收進「更多工具」後：還沒匯入時在第二列顯示紅色提示，點了直接打開
+  (function watchOfficeCal() {
+    const bar = document.getElementById('officeCalBar'), warn = document.getElementById('officeCalWarn');
+    if (!bar || !warn || !window.MutationObserver) return;
+    const upd = () => { warn.style.display = /尚未匯入/.test(bar.textContent || '') ? '' : 'none'; };
+    new MutationObserver(upd).observe(bar, { childList: true, subtree: true, characterData: true });
+    upd();
+  })();
   document.addEventListener('click', (e) => {
-    const d = document.getElementById('toolMore');
-    if (d && d.open && !d.contains(e.target)) d.open = false;
+    document.querySelectorAll('details.tool-more').forEach(d => { if (d.open && !d.contains(e.target)) d.open = false; });
   });
 
   function renderMonthTabs() {
@@ -2983,6 +3247,8 @@
       lblEl.textContent = `${currentRocYear} 年 (${adYear}) ${currentMonth} 月`;
     }
     const tabsEl = document.getElementById('monthTabs');
+    const ocBad = OfficeCal.error ? '辦公日曆讀取失敗，假日不可信'
+      : (OfficeCal.loaded && !OfficeCal.hasYear(adYear) ? `${currentRocYear} 年辦公日曆尚未匯入，天數不可信` : '');
     let html = '';
     for (let m = 1; m <= 12; m++) {
       const prefix = `${adYear}-${pad2(m)}-`;
@@ -2991,7 +3257,7 @@
       const activeCls = ((m === currentMonth) ? 'active' : '') +
         ((adYear === nowD.getFullYear() && m === nowD.getMonth() + 1) ? ' is-now' : '');
       html += `
-        <button type="button" class="month-tab ${activeCls}" onclick="switchMonth(${m})">
+        <button type="button" class="month-tab ${activeCls}${ocBad ? ' oc-miss' : ''}" onclick="switchMonth(${m})"${ocBad ? ` title="${ocBad}"` : ''}>
           ${m} 月${(() => { const n = yearCourses.filter(c => c.course_date.startsWith(prefix) && needsInstructor(c)).length; return n ? `<span class="tab-warn" title="尚有 ${n} 堂課未指派講師">${n}</span>` : ''; })()}
         </button>
       `;
@@ -3003,7 +3269,9 @@
 
   function switchMonth(m) {
     currentMonth = m;
+    if (isPinYearOn()) setPinYear({ year: currentRocYear, month: m });
     recurringItems = [];
+    memoItems = [];
     renderRecurringStrip();
     renderPlanSelectOptions();
     renderMonthTabs();
@@ -3040,10 +3308,15 @@
         rowsHtml += `<td class="other-month"></td>`;
       } else {
         const isoDate = `${adYear}-${pad2(currentMonth)}-${pad2(dayNum)}`;
-        const holidayName = TW_HOLIDAYS[isoDate] || '';
+        const ocH = OfficeCal.holiday(isoDate);
+        const ocM = ocH ? null : OfficeCal.makeup(isoDate);
+        const ocOpen = (ocH || ocM) ? OfficeCal.isOpenOverride(isoDate) : false;
+        const closedHere = !!(ocH || ocM) && !ocOpen;
         const tdClasses = [
           isWeekend ? 'weekend-cell' : '',
-          holidayName ? 'holiday-cell' : '',
+          ocH && !ocOpen ? 'holiday-cell' : '',
+          ocM && !ocOpen ? 'makeup-cell' : '',
+          (ocH || ocM) && ocOpen ? 'open-override-cell' : '',
           isoDate === todayIso ? 'today-cell' : ''
         ].filter(Boolean).join(' ');
 
@@ -3074,6 +3347,7 @@
             'course-chip', 'type-' + showPlan,
             courseClipboard && courseClipboard.id === c.id ? 'is-copied' : '',
             needsInstructor(c) ? 'no-instructor' : '',
+            closedHere && !cancelled ? 'on-closed-day' : '',
             cancelled ? 'is-cancelled' : '',
             swapped ? 'is-swapped' : '',
             swapState && String(swapState.srcId) === String(c.id) ? 'is-swap-src' : ''
@@ -3087,13 +3361,16 @@
                  oncontextmenu="onChipContextMenu(event, ${c.id})"
                  title="${cancelled ? '已停課，不列入核銷與鐘點費。點擊或按右鍵可恢復上課' : swapped ? '調課的課程。點擊編輯，按右鍵可還原調課' : '點擊編輯；按右鍵可調課、停課；按住拖曳到其他日期可複製'}">
               ${cancelled ? '' : `<button type="button" class="chip-copy-btn no-print" onclick="copyCourseToClipboard(event, ${c.id})" title="複製此課程，再到想要的日期按右鍵貼上（也可直接按住卡片拖曳到目標日期）">複製</button>`}
-              <div>${cancelled ? '<span class="chip-cancel-badge">停課</span>' : ''}${swapped ? '<span class="chip-swap-badge">調</span>' : ''}<span class="chip-plan-badge">${escapeHtml(showPlan)}</span><span class="chip-title">${escapeHtml(nameParts.category)}</span></div>
+              <div>${closedHere && !cancelled ? `<span class="chip-closed-badge" title="${escapeHtml(OfficeCal.closedReason(isoDate))}">撞假日</span>` : ''}${cancelled ? '<span class="chip-cancel-badge">停課</span>' : ''}${swapped ? '<span class="chip-swap-badge">調</span>' : ''}<span class="chip-plan-badge">${escapeHtml(showPlan)}</span><span class="chip-title">${escapeHtml(nameParts.category)}</span></div>
               ${nameParts.topic ? `<div class="chip-topic">${escapeHtml(nameParts.topic)}</div>` : ''}
               ${c.plan_name ? `<div class="chip-plan-name" title="計畫名稱：${escapeHtml(c.plan_name)}">${escapeHtml(c.plan_name)}</div>` : ''}
               ${c.time_slot ? `<div class="chip-reimburse-time">${escapeHtml(c.time_slot)}</div>` : ''}
               ${c.actual_time_slot ? `<div class="chip-actual-time">實際：${escapeHtml(c.actual_time_slot)}</div>` : ''}
               ${c.instructor_name ? `<div class="chip-instructor">${escapeHtml(c.instructor_name)}</div>` : (needsInstructor(c) ? `<div class="chip-no-instructor">待指派講師</div>` : '')}
               ${changeLine(c)}
+              ${!cancelled && caseNotices[String(c.id)] ? (caseNotices[String(c.id)].done
+                ? `<div class="chip-notify is-done" title="上課時間異動，已通知個案">已通知個案</div>`
+                : `<div class="chip-notify" title="上課時間異動，上課前 ${caseNotices[String(c.id)].lead || 7} 天起跳出提醒">待通知個案</div>`) : ''}
             </div>
           `;
         }).join('');
@@ -3108,11 +3385,12 @@
             <div class="day-top">
               <div>
                 <span class="day-num">${dayNum}</span>
-                ${holidayName ? `<span class="holiday-tag">${holidayName}</span>` : ''}
+                ${dayTagHtml(isoDate, ocH, ocM, ocOpen)}
                 ${(() => { const act = dayCourses.filter(x => x.plan_type !== '提醒'); if (!act.length || !act.every(isCancelled)) return ''; const ch = changeOf(act[0]); return `<span class="day-cancel-tag">${escapeHtml((ch && ch.reason) || '停課')}</span>`; })()}
               </div>
               <button type="button" class="add-day-btn" title="手動新增單堂課程">＋</button>
             </div>
+            ${memoDayTags(isoDate)}
             ${chipsHtml}
           </td>
         `;
@@ -3184,15 +3462,21 @@
     const yearEndIso = `${adYear}-12-31`;
 
     let scheduledDates = [];
+    const skippedHolidays = [];
     if (blk.mode === 'single') {
+      if (!confirmClosedDay(startIsoDate, `「${blk.singleName || blk.prefix}」`)) return;
       scheduledDates = [startIsoDate];
     } else {
+      if (!officeCalGuard(startIsoDate, yearEndIso, '連續排課')) return;
       const parts = startIsoDate.split('-').map(Number);
       let cursor = new Date(parts[0], parts[1] - 1, parts[2]);
       while (scheduledDates.length < blk.count) {
         const iso = `${cursor.getFullYear()}-${pad2(cursor.getMonth() + 1)}-${pad2(cursor.getDate())}`;
         if (iso > yearEndIso) break;
-        if (!TW_HOLIDAYS[iso]) {
+        const h = OfficeCal.holiday(iso);
+        if (h && !OfficeCal.isOpenOverride(iso)) {
+          skippedHolidays.push(`${fmtMDW(iso)} ${h.note || '放假'}`);
+        } else {
           scheduledDates.push(iso);
         }
         cursor.setDate(cursor.getDate() + 7);
@@ -3240,7 +3524,7 @@
     } else {
       const firstM = parseInt(scheduledDates[0].split('-')[1], 10);
       const lastM = parseInt(scheduledDates[scheduledDates.length - 1].split('-')[1], 10);
-      setStatus(`已成功連續排入 ${scheduledDates.length} 堂（${firstM}月～${lastM}月）！`);
+      setStatus(`已成功連續排入 ${scheduledDates.length} 堂（${firstM}月～${lastM}月）！${skippedHolidays.length ? `已跳過假日：${skippedHolidays.join('、')}` : ''}${scheduledDates.length < blk.count ? `　注意：排到年底只排了 ${scheduledDates.length} 堂，少 ${blk.count - scheduledDates.length} 堂` : ''}`);
     }
   }
 
@@ -3286,6 +3570,12 @@
     const last = fmtMD(allDates[allDates.length - 1]);
     return first === last ? first : `${first}-${last}`;
   }
+
+  // 「各計畫課程排定日期」預設收合；展開時提示改成「點一下收合」
+  document.addEventListener('DOMContentLoaded', () => {
+    const d = document.getElementById('summaryPanel'), h = document.getElementById('summaryToggleHint');
+    if (d && h) d.addEventListener('toggle', () => { h.textContent = d.open ? '點一下收合' : '點一下展開（核銷複製日期用）'; });
+  });
 
   function renderScheduleSummary() {
     const planFilter = document.getElementById('summaryPlanFilter').value;
@@ -3513,6 +3803,7 @@
     document.getElementById('modalInstructor').value = '';
     document.getElementById('modalDeleteBtn').style.display = 'none';
     renderModalChangeBox(null);
+    setupNotifyBox(null);
     onModalPlanTypeChange();
     document.getElementById('courseModal').classList.add('open');
   }
@@ -3536,6 +3827,7 @@
     document.getElementById('modalDeleteBtn').textContent = isReminder ? '刪除此提醒' : '刪除此堂';
     document.getElementById('modalDeleteBtn').style.display = 'inline-block';
     renderModalChangeBox(c);
+    setupNotifyBox(isReminder || isCancelled(c) ? null : c);
     onModalPlanTypeChange();
     document.getElementById('courseModal').classList.add('open');
   }
@@ -3560,6 +3852,7 @@
     const planName = isReminder ? '' : document.getElementById('modalPlanName').value.trim();
 
     if (!rawCategory) { alert(isReminder ? '請輸入提醒標題！' : '請輸入課程分類！'); return; }
+    if (!id && !isReminder && !confirmClosedDay(courseDate, `「${rawCategory}」`)) return;
 
     const payload = {
       course_date: courseDate,
@@ -3581,6 +3874,10 @@
     if (id) {
       const { error } = await csUpdate(payload, id);
       if (error) { alert('更新失敗：' + error.message); return; }
+      if (!isReminder && editing && !isCancelled(editing)) {
+        const nErr = await saveCaseNotice(editing, courseDate, courseName);
+        if (nErr) alert('課程已儲存，但「通知個案」提醒沒有存到雲端：' + (nErr.message || nErr));
+      }
     } else {
       const { error } = await csInsert([payload]);
       if (error) { alert('新增失敗：' + error.message); return; }
@@ -3590,6 +3887,154 @@
     await loadYearCourses();
   }
 
+  // =========================================================================
+  // 上課時間異動，提前通知個案（例如講師改 8:30 提早上課）
+  // 課程與通知的對應存在 daily_work_checklists：roc_year = 年度, scope_type = 'case_notify', scope_key = 課程 id, task_key = 'notice'
+  // 提醒本身是一筆「備忘錄」到期通知（memos，標題以「通知個案：」開頭、標為重要）：
+  //   上課前 N 天起，導覽列「備忘錄」按鈕會閃爍、手機通知列也會提醒；在備忘錄勾選「已處理」就等於已通知個案
+  // =========================================================================
+  const NOTIFY_SCOPE = 'case_notify';
+  const CASE_NOTIFY_PREFIX = '通知個案：';
+  let caseNotices = {};           // { 課程id: { lead, msg, time, date, course, memo_id, done } }
+  let notifyOrigTime = '';        // 開啟彈窗時的上課時間（判斷有沒有改時間）
+  let notifyBaseTime = '';        // 平常的上課時間（認知促進常態課表），用來判斷提早或延後
+  let notifyMsgEdited = false;
+  async function loadCaseNotices() {
+    caseNotices = {};
+    if (VIEW) return;
+    try {
+      const { data, error } = await supabaseClient.from('daily_work_checklists')
+        .select('scope_key,is_done,note').eq('roc_year', currentRocYear).eq('scope_type', NOTIFY_SCOPE);
+      if (error) return;
+      (data || []).forEach(r => {
+        try { caseNotices[String(r.scope_key)] = Object.assign(JSON.parse(r.note || '{}'), { done: !!r.is_done }); } catch (e) {}
+      });
+      // 「已通知」以備忘錄的狀態為準（在備忘錄勾選已處理、或把那筆備忘刪掉，都當作已通知）
+      const ids = Object.values(caseNotices).map(n => n.memo_id).filter(Boolean);
+      if (ids.length) {
+        const { data: ms, error: me } = await supabaseClient.from('memos').select('id,status').in('id', ids);
+        if (!me) {
+          const st = {};
+          (ms || []).forEach(m => { st[String(m.id)] = m.status; });
+          Object.values(caseNotices).forEach(n => { if (n.memo_id) n.done = st[String(n.memo_id)] ? st[String(n.memo_id)] === 'done' : true; });
+        }
+      }
+    } catch (e) {}
+  }
+  window.addEventListener('lz-memo-changed', async () => { await loadCaseNotices(); renderCalendar(); });
+  function startOfSlot(s) {
+    const m = String(s || '').match(/(\d{1,2})[:：](\d{2})/);
+    return m ? `${pad2(parseInt(m[1], 10))}:${m[2]}` : '';
+  }
+  function modalClassTime() {
+    return document.getElementById('modalActualTime').value.trim() || document.getElementById('modalReimburseTime').value.trim();
+  }
+  function setupNotifyBox(c) {
+    const grp = document.getElementById('modalNotifyGroup');
+    notifyMsgEdited = false;
+    if (!c) { grp.style.display = 'none'; return; }
+    const n = caseNotices[String(c.id)] || null;
+    notifyOrigTime = startOfSlot(c.actual_time_slot || c.time_slot);
+    notifyBaseTime = '';
+    if (c.plan_type === '認知促進') {
+      try {
+        const p = c.course_date.split('-').map(Number);
+        const day = getCareWeekdayConfig(p[0] - 1911)[new Date(p[0], p[1] - 1, p[2]).getDay()];
+        const part = day && day[slotDirection(c.time_slot) === 'pm' ? 'pm' : 'am'];
+        if (part) notifyBaseTime = startOfSlot(part.actual_time_slot || part.time_slot);
+      } catch (e) {}
+    }
+    grp.style.display = 'block';
+    document.getElementById('modalNotifyChk').checked = !!n;
+    document.getElementById('modalNotifyLead').value = (n && n.lead) || 7;
+    document.getElementById('modalNotifyMsg').value = (n && n.msg) || '';
+    if (n) notifyMsgEdited = true;
+    document.getElementById('modalNotifyState').textContent = n
+      ? (n.done ? '已通知個案（改了通知內容會再提醒一次）' : '尚未通知個案')
+      : '';
+    document.getElementById('modalNotifyBody').style.display = n ? 'block' : 'none';
+  }
+  function fillNotifyMsg(force) {
+    if (notifyMsgEdited && !force) return;
+    const date = document.getElementById('modalDateIso').value;
+    const cat = document.getElementById('modalCourseName').value.trim();
+    const topic = document.getElementById('modalCourseTopic').value.trim();
+    const start = startOfSlot(modalClassTime());
+    const base = notifyBaseTime || notifyOrigTime;
+    const how = !start ? '上課時間有異動' : !base || base === start ? `改為 ${start} 開始上課`
+      : start < base ? `提早到 ${start} 開始上課（平常 ${base}）` : `延後到 ${start} 開始上課（平常 ${base}）`;
+    document.getElementById('modalNotifyMsg').value =
+      `【上課時間異動】${fmtMDW(date)}${topic || cat}課程${how}，請長輩${start && base && start < base ? '提早' : '準時'}到據點，謝謝！`;
+    notifyMsgEdited = false;
+  }
+  function onNotifyChkChange() {
+    const on = document.getElementById('modalNotifyChk').checked;
+    document.getElementById('modalNotifyBody').style.display = on ? 'block' : 'none';
+    if (on && !document.getElementById('modalNotifyMsg').value.trim()) fillNotifyMsg(true);
+  }
+  // 修改上課時間時，自動勾選「通知個案」並產生通知內容
+  function onModalTimeInput() {
+    if (document.getElementById('modalNotifyGroup').style.display === 'none') return;
+    const chk = document.getElementById('modalNotifyChk');
+    const start = startOfSlot(modalClassTime());
+    if (!chk.checked && start && start !== notifyOrigTime) {
+      chk.checked = true;
+      onNotifyChkChange();
+    }
+    if (chk.checked) fillNotifyMsg(false);
+  }
+  // 建立或更新對應的備忘錄到期通知；回傳備忘 id
+  async function upsertNoticeMemo(old, row) {
+    const M = window.LZ_MEMO;
+    if (old && old.memo_id) {
+      try {
+        const r = M ? await M.update(old.memo_id, row, 'calendar')
+          : (await supabaseClient.from('memos').update(row).eq('id', old.memo_id).select().single()).data;
+        if (r && r.id) return r.id;
+      } catch (e) {}  // 備忘已被刪掉 → 重新建立一筆
+    }
+    if (M) { const r = await M.add(row, 'calendar'); return r.id; }
+    const { data, error } = await supabaseClient.from('memos').insert(row).select().single();
+    if (error) throw error;
+    return data.id;
+  }
+  async function saveCaseNotice(c, courseDate, courseName) {
+    const key = String(c.id);
+    const old = caseNotices[key] || null;
+    const on = document.getElementById('modalNotifyChk').checked;
+    if (!on) return old ? removeCaseNotice(key) : null;
+    const msg = document.getElementById('modalNotifyMsg').value.trim() || (fillNotifyMsg(true), document.getElementById('modalNotifyMsg').value.trim());
+    const lead = Math.max(1, Math.min(30, parseInt(document.getElementById('modalNotifyLead').value, 10) || 7));
+    const done = !!(old && old.done && old.msg === msg && old.date === courseDate);
+    const title = (CASE_NOTIFY_PREFIX + fmtMDW(courseDate) + ' ' + String(courseName || '').replace('｜', ' ')).slice(0, 200);
+    let memoId = null;
+    try {
+      memoId = await upsertNoticeMemo(old, {
+        kind: 'due', title, content: msg, due_date: courseDate, remind_days: lead, important: true, status: done ? 'done' : 'open'
+      });
+    } catch (e) { return e; }
+    const obj = { lead, msg, time: modalClassTime(), date: courseDate, course: courseName, memo_id: memoId };
+    const { error } = await supabaseClient.from('daily_work_checklists').upsert([{
+      roc_year: currentRocYear, scope_type: NOTIFY_SCOPE, scope_key: key, task_key: 'notice',
+      task_label: ('通知個案：' + courseDate + ' ' + String(courseName || '').replace('｜', ' ')).slice(0, 200),
+      is_done: done, note: JSON.stringify(obj), updated_at: new Date().toISOString()
+    }], { onConflict: 'roc_year,scope_type,scope_key,task_key' });
+    if (error) return error;
+    return null;
+  }
+  async function removeCaseNotice(id) {
+    const n = caseNotices[String(id)];
+    try {
+      if (n && n.memo_id) {
+        if (window.LZ_MEMO) { try { await window.LZ_MEMO.remove(n.memo_id, 'calendar'); } catch (e) {} }
+        else await supabaseClient.from('memos').delete().eq('id', n.memo_id);
+      }
+      const { error } = await supabaseClient.from('daily_work_checklists').delete()
+        .eq('roc_year', currentRocYear).eq('scope_type', NOTIFY_SCOPE).eq('scope_key', String(id));
+      return error || null;
+    } catch (e) { return e; }
+  }
+
   async function deleteSingleCourse() {
     const id = document.getElementById('modalCourseId').value;
     if (!id) return;
@@ -3597,6 +4042,7 @@
     const { error } = await supabaseClient.from('course_schedules').delete().eq('id', id);
     if (error) { alert('刪除失敗：' + error.message); return; }
     await removeChanges([id]);
+    await removeCaseNotice(id);
     closeModal();
     await loadYearCourses();
   }
@@ -3613,22 +4059,76 @@
     5: { am: { course_name: '認知促進｜現實導向', instructor_name: '', time_slot: '09:00-12:00', actual_time_slot: '' }, pm_on: true, pm: { course_name: '認知促進｜團體分享', instructor_name: '', time_slot: '13:00-16:00', actual_time_slot: '' } }
   };
 
-  function getCareWeekdayConfig() {
-    const out = JSON.parse(JSON.stringify(DEFAULT_CARE_WEEKDAY_CONFIG));
+  // 常態課表依年度分開存：{ years: { '116': { 1~5 } }, 1~5: 今年（舊格式，相容用） }
+  // 每一天：{ am: {課程名稱, 講師, 核銷時間, 實際時間}, pm_on: 下午是否排入, pm: {...} }
+  function realRocYear() { return new Date().getFullYear() - 1911; }
+  function readCareStore() {
     try {
-      const raw = localStorage.getItem(CARE_WEEKDAY_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        [1, 2, 3, 4, 5].forEach(dow => {
-          const p = parsed && parsed[dow];
-          if (!p) return;
-          if (p.am) out[dow].am = Object.assign({}, out[dow].am, p.am);
-          if (p.pm) out[dow].pm = Object.assign({}, out[dow].pm, p.pm);
-          if (typeof p.pm_on === 'boolean') out[dow].pm_on = p.pm_on;
-        });
-      }
+      const p = JSON.parse(localStorage.getItem(CARE_WEEKDAY_STORAGE_KEY) || 'null');
+      return (p && typeof p === 'object') ? p : {};
+    } catch (e) { return {}; }
+  }
+  // 別台電腦可能剛改過，使用前先抓一次雲端最新的常態課表
+  async function fetchCareStoreFromCloud() {
+    try {
+      const { data, error } = await supabaseClient.from('daily_work_checklists').select('note')
+        .eq('roc_year', CLOUD_YEAR).eq('scope_type', CLOUD_SCOPE).eq('scope_key', CARE_WEEKDAY_STORAGE_KEY).eq('task_key', 'data').maybeSingle();
+      if (!error && data && data.note && !cloudDirty()[CARE_WEEKDAY_STORAGE_KEY]) localStorage.setItem(CARE_WEEKDAY_STORAGE_KEY, data.note);
     } catch (e) {}
+    return readCareStore();
+  }
+  function getCareWeekdayConfig(rocYear) {
+    const out = JSON.parse(JSON.stringify(DEFAULT_CARE_WEEKDAY_CONFIG));
+    const store = readCareStore();
+    const y = String(rocYear || currentRocYear);
+    const src = (store.years && store.years[y]) || store;   // 該年度還沒設定時沿用目前的設定
+    [1, 2, 3, 4, 5].forEach(dow => {
+      const p = src[dow];
+      if (!p) return;
+      if (p.am) out[dow].am = Object.assign({}, out[dow].am, p.am);
+      if (p.pm) out[dow].pm = Object.assign({}, out[dow].pm, p.pm);
+      if (typeof p.pm_on === 'boolean') out[dow].pm_on = p.pm_on;
+    });
     return out;
+  }
+
+  // 已排入的常態課：只改「仍是舊設定」的欄位，手動改過的不動（上午、下午分開比對）
+  function careNorm(v, def) { return String(v == null ? '' : v).trim() || (def || ''); }
+  function carePlacedPatches(rows, oldCfg, newCfg) {
+    const groups = new Map();
+    let n = 0;
+    rows.forEach(r => {
+      const p = String(r.course_date).split('-').map(Number);
+      const dow = new Date(p[0], p[1] - 1, p[2]).getDay();
+      if (!oldCfg[dow] || !newCfg[dow]) return;
+      const part = slotDirection(r.time_slot) === 'pm' ? 'pm' : 'am';
+      const o = oldCfg[dow][part], w = newCfg[dow][part];
+      const defTime = part === 'pm' ? '13:00-16:00' : '09:00-12:00';
+      const FIELDS = [['course_name', '認知促進'], ['time_slot', defTime], ['actual_time_slot', ''], ['instructor_name', '']];
+      if (careNorm(r.course_name, FIELDS[0][1]) !== careNorm(o.course_name, FIELDS[0][1])) return;
+      const patch = {};
+      FIELDS.forEach(([f, def]) => {
+        const ov = careNorm(o[f], def), nv = careNorm(w[f], def);
+        if (ov !== nv && careNorm(r[f], def) === ov) patch[f] = nv || null;
+      });
+      const k = JSON.stringify(patch);
+      if (k === '{}') return;
+      if (!groups.has(k)) groups.set(k, { patch, ids: [] });
+      groups.get(k).ids.push(r.id);
+      n++;
+    });
+    return { n, groups: [...groups.values()] };
+  }
+  async function applyCareCfgToPlaced(oldCfg, newCfg) {
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    const rows = yearCourses.filter(c => c.plan_type === '認知促進' && c.course_date >= todayIso && !isCancelled(c));
+    const r = carePlacedPatches(rows, oldCfg, newCfg);
+    for (const g of r.groups) {
+      const { error } = await supabaseClient.from('course_schedules').update(g.patch).in('id', g.ids);
+      if (error) { alert('更新已排入的常態課失敗：' + error.message); return 0; }
+    }
+    return r.n;
   }
 
   function careSlotRow(dow, part, item, label, extra) {
@@ -3643,8 +4143,16 @@
         </div>`;
   }
 
-  function openCareWeekdayModal() {
-    const cfg = getCareWeekdayConfig();
+  async function openCareWeekdayModal() {
+    const store = await fetchCareStoreFromCloud();
+    const y = String(currentRocYear);
+    const hasOwn = !!(store.years && store.years[y]);
+    document.getElementById('careWeekdayTitle').textContent = `設定 ${y} 年週一至週五認知促進常態課（上午／下午）`;
+    document.getElementById('careWeekdayYearHint').textContent = hasOwn ? ''
+      : `${y} 年還沒有自己的常態課表，下面先沿用目前的設定；按「儲存設定」就會建立 ${y} 年的課表。`;
+    document.getElementById('careApplyExistingText').textContent = `同時更新 ${y} 年今天以後已排入、仍是舊設定的常態課（手動改過的不動）`;
+    document.getElementById('careApplyExisting').checked = true;
+    const cfg = getCareWeekdayConfig(currentRocYear);
     const dayLabels = { 1: '星期一', 2: '星期二', 3: '星期三', 4: '星期四', 5: '星期五' };
     const rowsEl = document.getElementById('careWeekdayRows');
     const head = `
@@ -3676,7 +4184,10 @@
     };
   }
 
-  function saveCareWeekdaySchedule() {
+  async function saveCareWeekdaySchedule() {
+    const y = currentRocYear;
+    const store = await fetchCareStoreFromCloud();
+    const oldCfg = getCareWeekdayConfig(y);
     const cfg = {};
     [1, 2, 3, 4, 5].forEach(dow => {
       cfg[dow] = {
@@ -3685,16 +4196,26 @@
         pm: readCareSlot(dow, 'pm', '13:00-16:00')
       };
     });
-    cloudSet(CARE_WEEKDAY_STORAGE_KEY, JSON.stringify(cfg));
+    store.years = Object.assign({}, store.years || {});
+    store.years[String(y)] = cfg;
+    if (y === realRocYear()) [1, 2, 3, 4, 5].forEach(dow => { store[dow] = cfg[dow]; });
+    cloudSet(CARE_WEEKDAY_STORAGE_KEY, JSON.stringify(store));
+    const applyExisting = document.getElementById('careApplyExisting').checked;
     closeCareWeekdayModal();
-    setStatus('已儲存週一至週五認知促進常態課設定');
+    let msg = `已儲存 ${y} 年週一至週五認知促進常態課設定`;
+    if (applyExisting) {
+      setStatus('正在更新已排入的常態課...');
+      const n = await applyCareCfgToPlaced(oldCfg, cfg);
+      if (n) { await loadYearCourses(); msg += `，並更新 ${n} 堂已排入的常態課`; }
+    }
+    setStatus(msg);
   }
 
-  // 依設定產生某一天要排入的常態課（上午一堂，下午勾選「排入」時再一堂）
+  // 依設定產生某一天要排入的常態課（上午一堂，下午勾選「排入」時再一堂）；依該日期所在年度的課表
   function buildCareInsertItems(isoDate) {
     const parts = isoDate.split('-').map(Number);
     const dow = new Date(parts[0], parts[1] - 1, parts[2]).getDay();
-    const d = getCareWeekdayConfig()[dow];
+    const d = getCareWeekdayConfig(parts[0] - 1911)[dow];
     if (!d) return [];
     const mk = it => ({
       course_date: isoDate,
@@ -3727,22 +4248,27 @@
     if (ids.length) await supabaseClient.from('course_schedules').delete().in('id', ids);
   }
 
+  // 據點服務日：週一～五扣掉國定假日（改成照常服務的除外），再加上改成照常服務的補行上班日
   function getWorkdaysInMonth(adYear, month) {
     const daysInMonth = new Date(adYear, month, 0).getDate();
     const dates = [];
     for (let d = 1; d <= daysInMonth; d++) {
-      const dt = new Date(adYear, month - 1, d);
-      const dow = dt.getDay();
-      if (dow === 0 || dow === 6) continue;
       const iso = `${adYear}-${pad2(month)}-${pad2(d)}`;
-      if (TW_HOLIDAYS[iso]) continue;
-      dates.push(iso);
+      const open = OfficeCal.isServiceDay(iso);
+      if (open === true) { dates.push(iso); continue; }
+      if (open === null) {
+        // 辦公日曆無法讀取時（呼叫前已被 officeCalGuard 擋下），保守只算週一～五
+        const dow = new Date(adYear, month - 1, d).getDay();
+        if (dow >= 1 && dow <= 5) dates.push(iso);
+      }
     }
     return dates;
   }
 
   async function fillDefaultCareForMonth() {
     const adYear = currentRocYear + 1911;
+    if (!officeCalGuard(adYear, adYear, `填滿 ${currentMonth} 月`)) return;
+    await fetchCareStoreFromCloud();
     const workdays = getWorkdaysInMonth(adYear, currentMonth);
     const existingDates = new Set(yearCourses.map(c => c.course_date));
     const toInsert = workdays.filter(d => !existingDates.has(d)).flatMap(d => buildCareInsertItems(d));
@@ -3759,8 +4285,10 @@
   }
 
   async function fillDefaultCareForYear() {
-    if (!confirm(`確定要為 ${currentRocYear} 年（1-12月）尚未排課的所有週一至週五上班日，依設定鋪設「認知促進」常態課嗎？`)) return;
     const adYear = currentRocYear + 1911;
+    if (!officeCalGuard(adYear, adYear, '填滿全年')) return;
+    if (!confirm(`確定要為 ${currentRocYear} 年（1-12月）尚未排課的所有據點服務日（週一至週五扣掉國定假日），依設定鋪設「認知促進」常態課嗎？`)) return;
+    await fetchCareStoreFromCloud();
     const existingDates = new Set(yearCourses.map(c => c.course_date));
     const toInsert = [];
     for (let m = 1; m <= 12; m++) {
@@ -4014,9 +4542,11 @@
 <!-- 設定週一至週五認知促進常態課程名稱與講師彈窗（免拖曳積木） -->
 <div class="modal-backdrop" id="careWeekdayModal">
   <div class="modal-box" style="max-width: 860px;">
-    <h4>設定週一至週五認知促進常態課（上午／下午）</h4>
-    <div class="care-hint">核銷時間在月曆上用藍字顯示；實際上課時間用灰字顯示「實際：…」，和課程積木相同。下午不排課時取消「排入」。設定只套用到之後「填滿本月／全年」新排入的常態課。</div>
+    <h4 id="careWeekdayTitle">設定週一至週五認知促進常態課（上午／下午）</h4>
+    <div class="care-hint">每一年分開設定。核銷時間在月曆上用藍字顯示；實際上課時間用灰字顯示「實際：…」，和課程積木相同。下午不排課時取消「排入」。</div>
+    <div class="care-hint" id="careWeekdayYearHint" style="color:#b45309; font-weight:bold;"></div>
     <div id="careWeekdayRows" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <label class="f-check" style="margin-top:10px;"><input type="checkbox" id="careApplyExisting" checked> <span id="careApplyExistingText">同時更新今天以後已排入、仍是舊設定的常態課</span></label>
     <div class="modal-actions">
       <button type="button" class="btn btn-outline" onclick="closeCareWeekdayModal()">取消</button>
       <button type="button" class="btn btn-primary" onclick="saveCareWeekdaySchedule()">儲存設定</button>

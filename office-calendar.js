@@ -177,3 +177,135 @@
   };
   window.OfficeCalendar=OC;
 })();
+
+/* =====================================================================
+   OfficeCal（與老庄系統相同的介面，給「年度課程安排行事曆」用）
+   建在上面的 OfficeCalendar 之上，不改動它原本的功能（經費預算表、經費實支照常使用）。
+   另外提供「照常服務」設定：假日或補行上班日據點照常開，存在 daily_work_checklists
+     scope_type = 'office_day_override'、scope_key = 日期、task_key = 'open'
+   讀完會發出 office-calendar-loaded 事件；改了照常服務或匯入 CSV 後發出 office-calendar-changed
+   ===================================================================== */
+(function(){
+  const OC=window.OfficeCalendar;
+  if(!OC||window.OfficeCal)return;
+  const SCOPE='office_day_override';
+  const W='日一二三四五六';
+  const pad=n=>String(n).padStart(2,'0');
+  const toIso=d=>{
+    if(d instanceof Date)return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+    const m=String(d||'').match(/(\d{4})\D?(\d{1,2})\D?(\d{1,2})/);
+    return m?m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]):'';
+  };
+  const toAd=y=>{const n=parseInt(String(y).slice(0,4),10);return n&&n<1911?n+1911:n;};
+  const wd=iso=>{const p=iso.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).getDay();};
+  const emit=(n,d)=>{try{window.dispatchEvent(new CustomEvent(n,{detail:d||{}}));}catch(e){}};
+  const db=()=>getClient();
+  let opens=new Map(),loading=null;
+  const bars=[];
+
+  const api={
+    loaded:false,error:'',overrideError:'',
+    load(force){
+      if(loading&&!force)return loading;
+      const p=(async()=>{
+        try{
+          await OC.load();
+          if(OC.err)throw new Error(OC.err);
+          const m=new Map();
+          try{
+            const r=await db().from('daily_work_checklists').select('scope_key,note').eq('scope_type',SCOPE).eq('is_done',true);
+            if(r.error)throw r.error;
+            (r.data||[]).forEach(x=>{let info={};try{info=JSON.parse(x.note||'{}');}catch(e){}m.set(toIso(x.scope_key),info);});
+            api.overrideError='';
+          }catch(e){api.overrideError='「照常服務」設定讀取失敗：'+(e.message||e)+'（假日一律先當成據點不開）';}
+          opens=m;api.error='';api.loaded=true;
+          bars.forEach(b=>b.refresh());
+          emit('office-calendar-loaded',{ok:true});
+          return api;
+        }catch(e){
+          api.error='辦公日曆讀取失敗：'+(e.message||e)+'。假日與上班日目前都無法判斷，請重新整理頁面。';
+          api.loaded=false;opens=new Map();
+          bars.forEach(b=>b.refresh());
+          emit('office-calendar-loaded',{ok:false,error:api.error});
+          throw new Error(api.error);
+        }finally{if(loading===p)loading=null;}
+      })();
+      loading=p;return p;
+    },
+    holiday(d){const iso=toIso(d);const n=OC.hol[iso];return n!=null?{date:iso,weekday:wd(iso),note:n||'放假'}:null;},
+    makeup(d){const iso=toIso(d);const n=OC.work[iso];return n!=null?{date:iso,weekday:wd(iso),note:n||'補行上班'}:null;},
+    hasYear(y){return OC.years.has(toAd(y));},
+    importedYears(){return Array.from(OC.years).sort((a,b)=>a-b);},
+    missingYears(from,to){
+      const a=toAd(from),b=(to===undefined||to===null||to==='')?a:toAd(to);
+      if(!a||!b)return [];
+      const out=[];for(let y=Math.min(a,b);y<=Math.max(a,b);y++)if(!OC.years.has(y))out.push(y);
+      return out;
+    },
+    isOpenOverride(d){return opens.has(toIso(d));},
+    // 據點是否開：平日放假、週末補行上班 → 預設不開（可改照常服務）；一般週末 → 不開；其他 → 開；無法判斷回傳 null
+    isServiceDay(d){
+      if(api.error||!api.loaded)return null;
+      const iso=toIso(d);if(!iso)return null;
+      if(OC.hol[iso]!=null)return opens.has(iso);
+      const w=wd(iso);
+      if(w===0||w===6)return OC.work[iso]!=null?opens.has(iso):false;
+      return true;
+    },
+    closedReason(d){
+      const iso=toIso(d);
+      if(!iso||!api.loaded||opens.has(iso))return '';
+      const h=api.holiday(iso);if(h)return '國定假日「'+h.note+'」，據點不開';
+      const m=api.makeup(iso);if(m)return '星期'+W[m.weekday]+'補行上班，據點預設不開';
+      return '';
+    },
+    async setStationOpen(d,open,by){
+      const iso=toIso(d);if(!iso)throw new Error('日期格式不正確');
+      const c=db();
+      if(open){
+        const now=new Date().toISOString(),h=api.holiday(iso),m=api.makeup(iso);
+        const who=by||(typeof currentUserName==='function'?currentUserName():'')||'';
+        const info={by:who,at:now,kind:h?'holiday':(m?'makeup':'other'),note:(h||m||{}).note||''};
+        const {error}=await c.from('daily_work_checklists').upsert([{
+          roc_year:parseInt(iso.slice(0,4),10)-1911,scope_type:SCOPE,scope_key:iso,task_key:'open',
+          task_label:('照常服務 '+iso+' '+(info.note||'')).trim().slice(0,200),
+          is_done:true,note:JSON.stringify(info),updated_at:now
+        }],{onConflict:'roc_year,scope_type,scope_key,task_key'});
+        if(error)throw new Error(error.message);
+        opens.set(iso,info);
+      }else{
+        const {error}=await c.from('daily_work_checklists').delete().eq('scope_type',SCOPE).eq('scope_key',iso);
+        if(error)throw new Error(error.message);
+        opens.delete(iso);
+      }
+      emit('office-calendar-changed',{date:iso,open:!!open});
+    },
+    // 匯入工具列＋目前年度是否已匯入的提示；opts.range() 回傳 [起日, 迄日]
+    mountBar(el,opts){
+      opts=opts||{};
+      if(typeof el==='string')el=document.getElementById(el)||document.querySelector(el);
+      if(!el)throw new Error('mountBar：找不到要放工具列的元素');
+      const host=document.createElement('div');
+      const warn=document.createElement('div');
+      warn.style.cssText='font-size:13px;font-weight:bold;color:#b3261e;margin-top:4px;';
+      el.innerHTML='';el.appendChild(host);el.appendChild(warn);
+      OC.mountBar(host,{
+        getOperator:()=>(typeof currentUserName==='function'&&currentUserName())||'使用者',
+        onStatus:opts.onStatus,
+        onChange:async ys=>{try{await api.load(true);}catch(e){}emit('office-calendar-changed',{years:ys});if(opts.onChange)opts.onChange(ys);}
+      });
+      const bar={refresh(){
+        if(api.error){warn.textContent='';return;}
+        if(!api.loaded){warn.textContent='';return;}
+        const r=opts.range?opts.range():null;
+        const miss=r?api.missingYears(r[0],r[1]):[];
+        warn.textContent=miss.length?miss.map(y=>(y-1911)+' 年').join('、')+'辦公日曆尚未匯入：國定假日、補行上班無法判斷，請按「匯入辦公日曆 CSV」。':'';
+        if(api.overrideError)warn.textContent+=(warn.textContent?' ':'')+api.overrideError;
+      }};
+      bars.push(bar);bar.refresh();
+      return bar;
+    }
+  };
+  Object.defineProperty(api,'hol',{get:()=>OC.hol});
+  window.OfficeCal=api;
+})();
