@@ -26,6 +26,9 @@ input,button,select{font:inherit}
 select{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
 input{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
 .pvn{display:none;font-size:13px;color:var(--mut);margin-bottom:8px}
+#v-memo-box{margin-top:10px}
+#v-memo{width:100%;min-height:64px;padding:8px 10px;border:1px solid var(--line);border-radius:5px;font:inherit;line-height:1.6;resize:vertical;background:#fff;color:var(--fg)}
+#v-memo.has{background:#fef9c3;border-color:#ca8a04;font-weight:bold}
 .tw{overflow-x:auto;margin-bottom:14px}
 table{border-collapse:collapse;width:100%;min-width:820px}
 th,td{border:1px solid var(--line);padding:3px 5px;vertical-align:middle}
@@ -149,6 +152,7 @@ input.calc-on{background:#fffbea!important;outline:2px solid #f59e0b!important}
 <button type="button" class="sm" id="v-del">刪除此版本</button>
 </div>
 </div>
+<div id="v-memo-box"><label>版本備註（只記在這個版本、只顯示在畫面上，不會列印、不影響申請書內容）<textarea id="v-memo" placeholder="例：衛生局的算法、送審日期、和其他版本的差別"></textarea></label></div>
 </div>
 <div class="pvn" id="v-print"></div>
 
@@ -277,7 +281,7 @@ function staff(name,sal,ins){
     R('hr',name+'公提離職儲金或勞工退休金','月',ins[2],0,'雇主負擔 6%',{qa:'months'}),
     R('hr',name+'年終獎金','次',0,1,'',{pa:'bonus',bonusOf:s.id,isBonus:1,na:1})];
 }
-const PDEF=()=>({persons:10,full:5,half:0,terms:1,meal:55,bonus:1.5,nhi:2.11,months:0,days:0,weeks:0,mMan:false,dMan:false,wMan:false});
+const PDEF=()=>({memo:'',persons:10,full:5,half:0,terms:1,meal:55,bonus:1.5,nhi:2.11,months:0,days:0,weeks:0,mMan:false,dMan:false,wMan:false});
 function defaults(){
   return {p:PDEF(),rows:[
     R('need','據點服務費','人次',310,0,'',{qa:'visits',na:1}),
@@ -342,6 +346,7 @@ function renderVer(){
   sel.innerHTML=plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
   sel.value=planId;
   document.getElementById('v-print').textContent='版本：'+planName;
+  const mm=document.getElementById('v-memo');if(mm!==document.activeElement)mm.value=S.p.memo||'';mm.classList.toggle('has',!!(S.p.memo||'').trim());
 }
 function refreshUI(){
   document.getElementById('dc-start').value=DC.start;
@@ -434,6 +439,7 @@ function initVer(){
   document.getElementById('v-new').addEventListener('click',()=>newVersion(false));
   document.getElementById('v-ren').addEventListener('click',renameVersion);
   document.getElementById('v-del').addEventListener('click',deleteVersion);
+  document.getElementById('v-memo').addEventListener('input',e=>{S.p.memo=e.target.value;e.target.classList.toggle('has',!!e.target.value.trim());save();});
 }
 async function init(){
   try{
