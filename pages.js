@@ -53,6 +53,7 @@ window.LZ_REGISTRY = {
     rules:    { file: '規則說明.html', desc: '平時想到的教室規則與上課規範隨手記下，分類、排序、標記草稿或定稿；據點開始運作後一次列印成大字版，向長輩與家屬說明。即時存入雲端。', badge: '規則記錄・大字列印' },
     photos:   { file: '活動照片.html', desc: '每次活動一筆紀錄，可放多張照片：一般活動照貼 Dropbox 分享連結，拍到長輩的照片自動壓縮後存到私人空間（要登入才看得到）；可選日期範圍，一頁 2／4／6 張列印成果照片。', badge: '照片紀錄・可列印' },
     goals:    { file: '據點目標.html', desc: '在職訓練講義《超高齡化社會下的關懷據點發展》整理：據點 1.0→2.0、四大趨勢、失智據點轉譯、週課表逐堂對照、AI 銀髮好物設計教案與排課前五問。', badge: '排課依據・時時提醒', hot: true },
+    aiLog:    { file: 'AI交接紀錄.html', desc: 'Claude、Antigravity 等 AI 輪流修改本系統的進度表與交接鐵律，直接讀取 GitHub 上的交接檔，AI 每次收工更新後自動顯示最新版。', badge: '最新進度・交接鐵律' },
     handover: { file: '交接打包.html', desc: '一鍵把目前所有頁面與資料打包成「本機版」壓縮檔，交給接手的人在自己電腦使用，不需要 Supabase、GitHub 帳號。', badge: '交接用・本機版' },
   },
 
@@ -126,6 +127,7 @@ window.LZ_REGISTRY = {
         'backup',
         'settings',
         'handover',
+        'aiLog',
       ] } ]
     },
   ],
