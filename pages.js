@@ -7,9 +7,9 @@ window.LZ_REGISTRY = {
   site: {
     brand: '全人關懷失智社區服務據點 ｜ 雲端系統',
     storePrefix: 'hd',
-    reminders: false,
+    reminders: true,       // 導覽列「提醒」按鈕＋提醒中心（reminders.js，仿老庄版）
     logout: true,
-    memo: true,
+    memo: false,           // 舊版 memo.js 的「備忘錄」按鈕：已由 reminders.js 取代（備忘錄資料表 memos 不變）
     goalTips: true,
     zoom: 0.8
   },
@@ -49,7 +49,11 @@ window.LZ_REGISTRY = {
     elderContest: { file: '樂齡競賽與活動.html', desc: '彙整適合據點長輩參加的外部競賽（如樂齡盃 AI 製圖／影音）、展演與活動海報、報名時程與準備進度，即時存入雲端。', badge: '賽事海報・報名追蹤', hot: true },
     groupPlan:   { file: '團體活動設計.html', desc: '依社工團體工作格式設計團體：團體概述與運作特質、各次團體目標、每次的活動流程與時間，可多份設計、複製、自動核對時間，列印成範本格式，即時存入雲端。', badge: '團體設計・雲端即時儲存' },
     groupDesign: { file: '團體活動設計範本.html', desc: '固定保留的團體工作設計參考範本（身心障礙兒少表意參與團體），只供參考與列印，可一鍵帶入「團體活動設計」當作起點。', badge: '參考範本・不可修改' },
-    memo:     { file: '備忘錄.html', desc: '隨時記下到期通知、工作任務與靈感；重要事項到期時導覽列「備忘錄」按鈕會閃爍，點按鈕就能快速新增，也能在手機通知列提醒與常駐快速記事。即時存入雲端。', badge: '隨手記・到期提醒', hot: true },
+    memo:     { inHub: true, file: '備忘錄.html', desc: '提醒、工作清單與靈感：每天排今天要做的事，到了指定日期或時間會列入提醒，勾「必辦」導覽列會閃爍直到完成；導覽列可隨時記一筆，手機可在通知列一按就記靈感。即時存入雲端。', badge: '提醒 ＋ 工作清單 ＋ 靈感', hot: true },
+    dailyCheck: { inHub: true, file: '工作檢核.html', desc: '每日、每週流程與每月、每季、每年、週期工作的檢核表，工作事項像 Excel 一樣直接輸入，選「提醒」或「必辦」到期前自動跳出提醒。', badge: '工作檢核 ＋ 跳出提醒', hot: true },
+    workNotes:  { inHub: true, file: '工作注意事項.html', desc: '代班與請假、開關門與鑰匙、外出上課等據點日常要注意的事，依分類記錄並即時存雲端；可一鍵排進某天的提醒，或複製給代班同事。', badge: '注意事項 ＋ 排進提醒', hot: true },
+    reimburseNotes: { inHub: true, file: '核銷注意事項.html', desc: '核銷時想到要注意的事先隨手記下，不分類；像 Excel 表格直接打字，停下來就自動存雲端，可複製貼到 Excel／Word，整理好後再分類。', badge: '核銷筆記 ＋ 自動儲存', hot: true },
+    notesHub:   { file: '注意事項.html', desc: '工作檢核、備忘錄、工作注意事項、核銷注意事項集中在同一頁，用上方分頁切換；導覽列「提醒」按鈕也能直接查看所有要做的事。', badge: '工作檢核 ＋ 備忘 ＋ 注意事項', hot: true },
     rules:    { file: '規則說明.html', desc: '平時想到的教室規則與上課規範隨手記下，分類、排序、標記草稿或定稿；據點開始運作後一次列印成大字版，向長輩與家屬說明。即時存入雲端。', badge: '規則記錄・大字列印' },
     photos:   { file: '活動照片.html', desc: '每次活動一筆紀錄，可放多張照片：一般活動照貼 Dropbox 分享連結，拍到長輩的照片自動壓縮後存到私人空間（要登入才看得到）；可選日期範圍，一頁 2／4／6 張列印成果照片。', badge: '照片紀錄・可列印' },
     goals:    { file: '據點目標.html', desc: '在職訓練講義《超高齡化社會下的關懷據點發展》整理：據點 1.0→2.0、四大趨勢、失智據點轉譯、週課表逐堂對照、AI 銀髮好物設計教案與排課前五問。', badge: '排課依據・時時提醒', hot: true },
@@ -77,7 +81,7 @@ window.LZ_REGISTRY = {
       key: 'admin', title: '三、行政與記錄', short: '行政與記錄', tag: '橄欖綠專區',
       plan: '據點規則、行政事項與各類記錄。',
       tabs: [ { key: 'main', title: '', items: [
-        'memo',
+        'notesHub',
         'rules',
       ] } ]
     },
@@ -132,6 +136,19 @@ window.LZ_REGISTRY = {
     },
   ],
 
+  /* ===== 三之一、注意事項.html 的分頁（也是導覽列「提醒」選單內容） =====
+   * key：網址 # 後面的代號（例如 注意事項.html#memo）　page：二、pages 裡的頁面代號
+   * 標 inHub: true 的頁面不放首頁，改放在 注意事項.html 的分頁裡 */
+  hub: {
+    file: '注意事項.html',
+    tabs: [
+      { key: 'check', page: 'dailyCheck' },
+      { key: 'memo', page: 'memo' },
+      { key: 'work', page: 'workNotes' },
+      { key: 'reimburse', page: 'reimburseNotes' }
+    ]
+  },
+
   /* ===== 四、第二列「快速切換」分組 ===== */
   quick: [
     { key: 'case', title: '個案與照顧者', from: ['case'] },
@@ -150,6 +167,10 @@ window.LZ_REGISTRY = {
   (function () {
     var z = Number(R.site && R.site.zoom);
     if (!z || z === 1 || document.getElementById('lz-zoom-style')) return;
+    // 放在 注意事項.html 分頁（iframe）裡：外層已縮放，由 nav.js 檢查是否需要補縮放，這裡不重複縮小
+    var inFrame = false;
+    try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+    if (inFrame) return;
     var s = document.createElement('style');
     s.id = 'lz-zoom-style';
     s.textContent = '@media screen and (min-width:761px){html{zoom:' + z + '}}';
@@ -187,9 +208,18 @@ window.LZ_REGISTRY = {
     });
     Object.keys(R.pages).forEach(function (k) {
       var r = R.resolve(k);
-      if (r && !seen[r.file]) { seen[r.file] = 1; out.push({ file: r.file, name: r.name, where: '（未放在首頁）', desc: r.desc || '' }); }
+      if (r && !seen[r.file]) { seen[r.file] = 1; out.push({ file: r.file, name: r.name, where: R.pages[k].inHub ? '行政與記錄／注意事項.html 的分頁' : '（未放在首頁）', desc: r.desc || '' }); }
     });
     return out;
+  };
+
+  // 注意事項.html 的分頁清單：[{ key, file, name, desc, url }]
+  R.hubTabs = function () {
+    var h = R.hub || { file: '注意事項.html', tabs: [] };
+    return h.tabs.map(function (t) {
+      var r = R.resolve(t.page);
+      return r ? { key: t.key, file: r.file, name: r.name, desc: r.desc, url: h.file + '#' + t.key } : null;
+    }).filter(Boolean);
   };
 
   R.sharePages = function () {

@@ -31,7 +31,7 @@ let _loginUser = null;
     case_fields: { field_type: 'text', sort_order: 0, required: false, show_list: false, show_mobile: false, quick_add: false, active: true },
     share_links: { revoked: false, view_count: 0 }
   };
-  var CREATED_AT = { cases: 1, budget_need_plans: 1, budget_plans: 1, share_links: 1 };
+  var CREATED_AT = { cases: 1, budget_need_plans: 1, budget_plans: 1, share_links: 1, memos: 1, work_notes: 1 };
   var NO_AUDIT = { audit_log: 1 };
 
   /* ===== 第一次使用、沒有匯入資料時的預設內容 ===== */
