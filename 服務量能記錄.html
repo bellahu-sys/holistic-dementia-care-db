@@ -80,7 +80,7 @@ button.act{padding:6px 14px;border:1px solid var(--m);background:var(--m);color:
 );
 alter table public.sc_kv enable row level security;
 drop policy if exists "sc_kv_all" on public.sc_kv;
-create policy "sc_kv_all" on public.sc_kv for all to anon, authenticated using (true) with check (true);</pre>
+create policy "sc_kv_all" on public.sc_kv for all to authenticated using (true) with check (true);</pre>
 <button class="act" onclick="copySql()">複製 SQL</button>
 </div>
 </main>
