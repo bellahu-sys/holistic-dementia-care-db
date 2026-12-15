@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="lz-file" content="注意事項.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注意事項 ｜ 全人關懷失智社區服務據點</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="pages.js"></script>
+  <style>
+    :root {
+      --bg: #f6f5f1; --card: #fff; --line: #dcdec8;
+      --ink: #222; --ink-soft: #3d4030; --muted: #555a40;
+      --main: #6f7438; --main-dark: #53572a; --main-soft: #f3f4ea;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    body { overflow: hidden; }
+
+    /* 分頁列：工作檢核／備忘錄／工作注意事項／核銷注意事項 */
+    .hub-bar { max-width: 1320px; margin: 10px auto 0; padding: 0 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hub-title { font-size: 1.05rem; font-weight: bold; color: var(--main-dark); letter-spacing: .1em; margin-right: 4px; }
+    .hub-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hub-tab { padding: 6px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink-soft);
+      font-size: .95rem; font-weight: bold; cursor: pointer; font-family: inherit; letter-spacing: .03em; }
+    .hub-tab:hover { border-color: var(--main); color: var(--main-dark); }
+    .hub-tab.active { background: var(--main); border-color: var(--main); color: #fff; }
+    .hub-open { margin-left: auto; font-size: .88rem; color: var(--muted); text-decoration: none; font-weight: bold; }
+    .hub-open:hover { color: var(--main-dark); text-decoration: underline; }
+
+    /* 內容：每個分頁一個框，切換時保留各自打到一半的內容 */
+    .hub-frames { position: relative; margin-top: 6px; }
+    .hub-frames iframe { display: none; width: 100%; height: 100%; border: 0; background: var(--bg); }
+    .hub-frames iframe.active { display: block; }
+    .hub-loading { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 40px; color: var(--muted); font-size: 1rem; pointer-events: none; }
+
+    @media (max-width: 720px) {
+      .hub-bar { padding: 0 10px; gap: 6px; }
+      .hub-title { display: none; }
+      .hub-tab { padding: 5px 11px; font-size: .9rem; }
+      .hub-open { display: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="readable.css">
+  <script src="nav.js" defer></script>
+</head>
+<body>
+
+<div class="hub-bar">
+  <span class="hub-title">注意事項</span>
+  <div class="hub-tabs" id="hubTabs" role="tablist"></div>
+  <a class="hub-open" id="hubOpen" href="#" target="_blank" title="在新的瀏覽器分頁單獨開啟這一頁">單獨開啟這一頁</a>
+</div>
+<div class="hub-frames" id="hubFrames"><div class="hub-loading" id="hubLoading">讀取中…</div></div>
+
+<script>
+  /* 分頁清單來自 pages.js 的 hub（要增減分頁改 pages.js）
+   * 網址 注意事項.html#memo 直接開「備忘錄」；#check:month 開「工作檢核」的每月 */
+  const R = window.LZ_REGISTRY;
+  const TABS = (R && R.hubTabs) ? R.hubTabs() : [];
+  const LAST_KEY = 'hd_hub_tab';
+  const frames = {};
+  let cur = '';
+  let loggedIn = false;
+
+  function parseHash() {
+    const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+    const i = h.indexOf(':');
+    return i >= 0 ? { key: h.slice(0, i), sub: h.slice(i + 1) } : { key: h, sub: '' };
+  }
+  function tabOf(key) { return TABS.find(t => t.key === key); }
+
+  function show(key, sub) {
+    const t = tabOf(key) || tabOf(sessionStorage.getItem(LAST_KEY)) || TABS[0];
+    if (!t) { document.getElementById('hubLoading').textContent = '找不到 pages.js 的分頁設定'; return; }
+    cur = t.key;
+    document.querySelectorAll('.hub-tab').forEach(b => {
+      const on = b.dataset.k === t.key;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.getElementById('hubOpen').href = t.file;
+    document.title = t.name + ' ｜ 注意事項 ｜ 全人關懷失智社區服務據點';
+    try { sessionStorage.setItem(LAST_KEY, t.key); } catch (e) {}
+    if (location.hash !== '#' + t.key) history.replaceState(null, '', '#' + t.key);
+    if (!loggedIn) return;   // 登入完成後才開啟分頁內容（避免每個分頁各自跳出登入框）
+    let f = frames[t.key];
+    if (!f) {
+      f = document.createElement('iframe');
+      f.title = t.name;
+      f.src = t.file + (sub ? '#' + sub : '');
+      f.addEventListener('load', () => { if (cur === t.key) document.getElementById('hubLoading').style.display = 'none'; });
+      document.getElementById('hubFrames').appendChild(f);
+      frames[t.key] = f;
+      document.getElementById('hubLoading').style.display = '';
+    } else if (sub) {
+      f.src = t.file + '?r=' + Date.now() + '#' + sub;   // 指定了要看哪一段：重新開啟這一頁
+    }
+    Object.keys(frames).forEach(k => frames[k].classList.toggle('active', k === t.key));
+    fit();
+  }
+
+  // 內容框填滿導覽列與分頁列以下的畫面（內容在框裡捲動，彈出視窗才會出現在看得到的位置）
+  function fit() {
+    const box = document.getElementById('hubFrames');
+    const top = box.getBoundingClientRect().top + window.scrollY;
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;   // 全站縮放（pages.js 的 site.zoom）
+    box.style.height = Math.max(320, (window.innerHeight - top) / z) + 'px';
+  }
+
+  (async function init() {
+    const bar = document.getElementById('hubTabs');
+    TABS.forEach(t => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'hub-tab'; b.dataset.k = t.key; b.textContent = t.name;
+      b.setAttribute('role', 'tab');
+      if (t.desc) b.title = t.desc;
+      b.addEventListener('click', () => show(t.key));
+      bar.appendChild(b);
+    });
+    const h = parseHash();
+    show(h.key, h.sub);
+    window.addEventListener('hashchange', () => { const p = parseHash(); if (p.key !== cur || p.sub) show(p.key, p.sub); });
+    window.addEventListener('resize', fit);
+    window.addEventListener('lz-nav-ready', () => {
+      fit();
+      const nav = document.getElementById('lz-nav');
+      if (nav && window.ResizeObserver) new ResizeObserver(fit).observe(nav);
+    });
+    setTimeout(fit, 300);
+    try { if (typeof requireLogin === 'function') await requireLogin(); } catch (e) {}
+    loggedIn = true;
+    show(cur, h.sub);
+  })();
+</script>
+
+</body>
+</html>

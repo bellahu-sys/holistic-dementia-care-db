@@ -12,6 +12,7 @@
 5. **個資不進儲存庫**：這是公開儲存庫，不可 commit 真實的個案、照顧者、講師資料，或匯出的 Excel、備份檔、活動照片。範例資料一律用假名。
 6. **教案匯入格式不可亂改**：《教案集匯入網頁》的 14 個標準欄位與匯入方式以 `教案集匯入網頁規格說明.md` 為準，改 `教案資料庫.html` 的欄位前先對照它。
 7. **語法防呆**：JS 字串內換行一律用 `\n`。改完做 JS 語法檢查（見第 6 節）。
+7-1. **改 `reminders.js` 要更新版本號**：`nav.js` 的 `REMIND_SRC = 'reminders.js?v=…'` 與 `備忘錄.html` 載入 reminders.js 的 `?v=` 一起改新（目前 `20261216q1`），否則手機與瀏覽器會沿用舊版。
 8. **不編造資料**：核銷規定、經費金額、計畫條文、政府表單格式、據點目標內容不可憑空捏造；不確定就問使用者。
 9. **多 AI 輪流協作（Claude／Antigravity 等）**：同一時間只讓一個 AI 改。開工前先 `git pull`；改動放在新分支，完成後開 Pull Request 由使用者合併。**禁止 force push**，禁止用舊版整份覆蓋檔案。收工前一定要 commit＋push，並在 `全人關懷據點系統_共用改版指南.md` 補一列紀錄。
 
@@ -23,8 +24,9 @@
 | `local-config.js` | 本機版 config：「交接打包」時自動放進 zip 取代雲端版 `config.js`，雲端版不會載入它 |
 | `cloud-store.js` | 把原本只存在瀏覽器的設定同步到雲端（`daily_work_checklists`，`scope_type = 'local_sync'`）；要加同步項目改它的 `SYNC_EXACT`／`SYNC_PREFIX` |
 | `pages.js` | 全站設定（`site`）、八大區塊顏色、每頁名稱說明、首頁區塊（`sections`） |
-| `nav.js` | 共用置頂導覽列與快速切換列；自動載入 text-mode、goal-tips、memo，並註冊 PWA |
-| `memo.js` | 導覽列「備忘錄」按鈕、到期提醒、手機通知 |
+| `nav.js` | 共用置頂導覽列與快速切換列；自動載入 reminders、text-mode、goal-tips，並註冊 PWA；頁面在 `注意事項.html` 分頁（iframe）裡時不顯示導覽列 |
+| `reminders.js` | 導覽列「提醒」按鈕與選單、提醒中心、必辦閃爍按鈕、「＋ 記一筆」、手機通知（仿老庄版）；備忘錄資料存 `memos`，定期提醒與工作事項存 `daily_work_checklists`（`recurring_tasks`、`recurring_done`、`work_items`、`monthly`…）；另提供 `window.LZ_MEMO` 給行事曆用 |
+| `memo.js` | 舊版備忘錄按鈕（2026-12-16 起不再載入，由 `reminders.js` 取代；`pages.js` 的 `site.memo: false`） |
 | `goal-tips.js` | 課程與活動區頁面顯示「據點目標提醒」 |
 | `case-fields.js`、`options.js` | 個案欄位定義、下拉選項 |
 | `share.js` | 分享連結 |
@@ -37,20 +39,23 @@
 
 一、個案與照顧者　二、服務與評估記錄　三、行政與記錄　四、課程與活動　五、人員與志工　六、經費與核銷　七、分享連結　八、報表與系統
 
+`注意事項.html` 是分頁集合頁（`pages.js` 的 `hub`）：工作檢核、備忘錄、工作注意事項、核銷注意事項，這四頁在 `pages` 標 `inHub: true`，不放首頁。
+
 ## 4. 主要 Supabase 資料表（依使用次數）
 
-`course_schedules`、`lesson_plans`、`lesson_categories`、`app_settings`、`system_options`、`schedule_versions`、`expense_ledger_entries`、`lesson_courses`、`cases`、`case_fields`、`lesson_plan_records`、`daily_work_checklists`、`budget_plans`、`memos` 等。找某頁用哪張表：在該頁搜尋 `from('` 或 `TABLE =`。
+`course_schedules`、`lesson_plans`、`lesson_categories`、`app_settings`、`system_options`、`schedule_versions`、`expense_ledger_entries`、`lesson_courses`、`cases`、`case_fields`、`lesson_plan_records`、`daily_work_checklists`、`budget_plans`、`memos`、`work_notes`（工作注意事項）等。核銷注意事項存在 `daily_work_checklists`（`scope_type = 'reimburse_notes'`）。找某頁用哪張表：在該頁搜尋 `from('` 或 `TABLE =`。
 
 ## 5. 容易搞混的頁面
 
 - `年度排課行事曆.html` 與 `年度課程安排行事曆.html` 是兩個不同頁面，改之前確認使用者指的是哪一個。
 - `團體活動設計.html`（正式資料）與 `團體活動設計範本.html`（範本）。
+- `工作檢核.html`、`工作注意事項.html`、`核銷注意事項.html`、`備忘錄.html` 是從老庄版移植的，改之前可對照 `laozhuang-care` 同名檔；但兩邊資料表不同（全人備忘錄用 `memos`，老庄用 `daily_work_checklists` 的 `quick_todo`），不可直接整份覆蓋。
 
 ## 6. 收工前檢查
 
 1. JS 語法檢查：`.js` 檔用 `node --check 檔名.js`；`.html` 把 `<script>` 區塊抽出來檢查（不含 `src=` 的那些）。
 2. 改過的 `.html` 確認 UTF-8、CRLF 換行、檔名沒變。
-3. 有新增／改名頁面 → `pages.js` 已更新。
+3. 有新增／改名頁面 → `pages.js` 已更新。有改 `reminders.js` → `nav.js` 的 `REMIND_SRC` 與 `備忘錄.html` 的版本號已更新。
 4. commit、push 到新分支、開 Pull Request，並在 `全人關懷據點系統_共用改版指南.md` 補一列。
 
 > 網頁上的「AI交接紀錄.html」會直接讀取 GitHub 上的 `AGENTS.md`、`AI_CONTEXT.md` 與共用改版指南來顯示；改版紀錄表的欄位名稱請維持不變，新紀錄一律加在表格最後一列。
