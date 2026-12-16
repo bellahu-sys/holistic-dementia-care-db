@@ -12,6 +12,9 @@
  *     ・工作清單（kind = 'task'）：還沒做完的工作，可設截止日（due_date）；排進「今天安排」並排順序
  *     ・靈感（kind = 'idea'）：突然想到的點子，只記錄不提醒，之後可轉成工作
  *     ・行事曆「上課時間異動，通知個案」自動建立的備忘（標題「通知個案：」、標為必辦）也在這裡
+ * 13. 課程提醒（行事曆點開課程，勾「這堂課有事要提醒」：老師交代要帶的東西、當天活動、集合等）
+ *     ・上課前 N 天起（每堂自訂，預設 3 天，0 = 當天）跳出，按「已處理」才消失
+ *     ・存放：daily_work_checklists，roc_year = 課程年度, scope_type = 'course_remind', scope_key = 課程 id, task_key = 'remind'
  *  9. 必辦事項（導覽列閃爍，按「已完成」才消失，不能按「今天不再提醒」）
  *     ・備忘錄勾「必辦」（＝舊版的「重要」important）：提醒到了那天／時間、工作清單排進今天或截止日到了
  *     ・工作事項表勾「必辦」的每月／每季／每年／週期工作：到期當天起（含逾期）
@@ -650,6 +653,46 @@
       }
     } catch (e) {}
 
+    /* --- 0e. 課程提醒：要帶的東西、當天活動、集合（行事曆課程勾選，跟著課程日期走） --- */
+    try {
+      var rys = [t0.getFullYear() - 1911, t0.getFullYear() - 1910];
+      var rr = await c.from(TABLE).select('roc_year,scope_key,note').in('roc_year', rys).eq('scope_type', 'course_remind').eq('is_done', false);
+      var rrows = rr.error ? [] : (rr.data || []);
+      if (rrows.length) {
+        var rIds = rrows.map(function (r) { return parseInt(r.scope_key, 10); }).filter(function (x) { return !isNaN(x); });
+        var rcs2 = rIds.length ? await c.from('course_schedules').select('id,course_date,course_name,plan_type,time_slot,actual_time_slot,instructor_name').in('id', rIds) : { data: [] };
+        var cMap2 = {};
+        (rcs2.error ? [] : (rcs2.data || [])).forEach(function (x) { cMap2[String(x.id)] = x; });
+        rrows.forEach(function (r) {
+          var cs = cMap2[String(r.scope_key)];
+          if (!cs || cs.plan_type === '停課' || cs.plan_type === '提醒') return;
+          var nt = {}; try { nt = JSON.parse(r.note || '{}') || {}; } catch (e) {}
+          var rMsg = String(nt.msg || '').trim();
+          if (!rMsg) return;
+          var dn = parseISO(cs.course_date);
+          if (!dn || cs.course_date < tISO) return;
+          var rLead = parseInt(nt.lead, 10); if (isNaN(rLead) || rLead < 0) rLead = 3;
+          var days6 = diffDays(dn, t0);
+          if (days6 > rLead) return;
+          var cName = String(cs.course_name || '').split('｜').pop();
+          items.push({
+            key: 'courseremind:' + cs.id, kind: 'courseremind',
+            level: days6 <= 1 ? 'urgent' : 'soon', sort: days6,
+            title: '課程提醒：' + shortDate(dn) + ' ' + cName + (cs.instructor_name ? '（' + cs.instructor_name + '）' : '') +
+              (days6 === 0 ? '　今天' : days6 === 1 ? '　明天' : '　' + days6 + ' 天後'),
+            detail: rMsg,
+            goLabel: '開啟行事曆', go: function () { goCalendar(cs.course_date); },
+            doneLabel: '已處理',
+            done: async function () {
+              var res6 = await c.from(TABLE).update({ is_done: true, updated_at: new Date().toISOString() })
+                .eq('roc_year', r.roc_year).eq('scope_type', 'course_remind').eq('scope_key', String(r.scope_key)).eq('task_key', 'remind');
+              return res6.error ? { ok: false, error: res6.error.message } : { ok: true };
+            }
+          });
+        });
+      }
+    } catch (e) {}
+
     /* --- 7. 待辦備忘：已到期的跳出；明天的先列在「即將到來」 --- */
     try {
       var memos = await listMemos();
@@ -729,7 +772,7 @@
       });
     } catch (e) {}
 
-    var RANK = { must: -2, memo: -1, plan: -0.5, instructor: 0, calendar: 1, recurring: 4, monthly: 5 };
+    var RANK = { must: -2, courseremind: -1.3, memo: -1, plan: -0.5, instructor: 0, calendar: 1, recurring: 4, monthly: 5 };
     items.sort(function (a, b) {
       var la = a.level === 'urgent' ? 0 : 1, lb = b.level === 'urgent' ? 0 : 1;
       return la - lb || (RANK[a.kind] - RANK[b.kind]) || a.sort - b.sort;
@@ -1325,7 +1368,7 @@
   var ready = new Promise(function (res) { readyResolve = res; });
 
   window.LZ_REMIND = {
-    version: '20261216q1',
+    version: '20261216q2',
     ready: ready,
     defaults: DEFAULT_SETTINGS,
     monthlyDefaults: MONTHLY_DEFAULTS,
