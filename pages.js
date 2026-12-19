@@ -10,7 +10,7 @@ window.LZ_REGISTRY = {
     reminders: true,       // 導覽列「提醒」按鈕＋提醒中心（reminders.js，仿老庄版）
     logout: true,
     memo: false,           // 舊版 memo.js 的「備忘錄」按鈕：已由 reminders.js 取代（備忘錄資料表 memos 不變）
-    goalTips: true,
+    goalTips: false,   // 2026-12-19 使用者要求全站不顯示「據點目標提醒」條；要恢復改回 true
     zoom: 0.8
   },
 
