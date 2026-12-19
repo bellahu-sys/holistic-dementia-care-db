@@ -339,8 +339,7 @@
   .doc-cat-bar .doc-cat-ops.org-ops + .doc-cat-ops{margin-left:8px}
   /* 編輯按鈕平時隱藏，滑鼠移上去才出現（觸控裝置一直顯示） */
   @media (hover:hover){
-    .doc-cat-ops.org-ops,.org-sub-btns,.org-sub-sel,.doc-org-ops,.plan-chk:not(:checked){opacity:0;transition:opacity .12s}
-    .doc-cat-row:hover .doc-cat-ops.org-ops,.doc-cat-row:focus-within .doc-cat-ops.org-ops,
+    .org-sub-btns,.org-sub-sel,.doc-org-ops,.plan-chk:not(:checked){opacity:0;transition:opacity .12s}
     .doc-sub-cell:hover .org-sub-btns,.doc-sub-cell:focus-within .org-sub-btns,
     .doc-sub-cell:hover .org-sub-sel,.doc-sub-cell:focus-within .org-sub-sel,
     .doc-row:hover .doc-org-ops,.doc-row:focus-within .doc-org-ops,
@@ -1773,13 +1772,21 @@ function renderFocusBars(fullTree, tree, searching){
   const g = tree[0];
   const n = tree.reduce((s, x) => s + x.types.reduce((a, t) => a + t.items.length, 0), 0);
   const path = dirFocus.kind === 't' ? `<span class="fb-path">${esc(g.course)} ›</span> ` : '';
-  const btn = (o, cls, txt) => o ? `<button type="button" class="ghost small ${cls}" data-fk="${o.kind}" data-fn="${esc(o.name)}">${txt}</button>` : '';
+  const fCourse = dirFocus.kind === 'c' ? courses.find(k => k.name === dirFocus.name) : null;
+  const fCat = dirFocus.kind === 't' && dirFocus.name !== '（未分類）' ? (cats.find(c => c.name === dirFocus.name) || { id: '', name: dirFocus.name }) : null;
+  const editBtns = (fCourse || fCat) ? `<button type="button" class="ghost small" data-edit="rename">改名</button><button type="button" class="danger small" data-edit="del">刪除</button>` : '';
+  const btn = (o, cls, txt) => o ? `<button type="button" class="ghost small ${cls}" data-fk=""${o.kind}" data-fn="${esc(o.name)}">${txt}</button>` : '';
   jumpBox.innerHTML = `<div class="focus-bar" style="${courseStyle(g.course)}">
     <div class="fb-l">${path}<span class="fb-title">${esc(dirFocus.name)}</span><span class="fb-cnt">共 ${n} 筆</span></div>
-    <div class="fb-r">${n ? `<button type="button" class="ghost small" data-exp="word">Word</button><button type="button" class="ghost small" data-exp="print">列印</button>` : ''}${btn(prev, '', '‹ 上一類')}${btn(next, '', '下一類 ›')}</div>
+    <div class="fb-r">${editBtns}${n ? `<button type="button" class="ghost small" data-exp="word">Word</button><button type="button" class="ghost small" data-exp="print">列印</button>` : ''}${btn(prev, '', '‹ 上一類')}${btn(next, '', '下一類 ›')}</div>
   </div>`;
   pager.innerHTML = (prev || next) ? `<div class="dir-pager">${btn(prev, 'pg-prev', '‹ 上一類：' + (prev ? esc(prev.label) : ''))}${btn(next, 'pg-next', '下一類：' + (next ? esc(next.label) : '') + ' ›')}</div>` : '';
   [jumpBox, pager].forEach(box => box.querySelectorAll('[data-fk]').forEach(b => b.onclick = () => setDirFocus(b.dataset.fk, b.dataset.fn)));
+  jumpBox.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    const del = b.dataset.edit === 'del';
+    if (fCourse) return del ? openDeleteCourseModal(fCourse.id) : openRenameCourseModal(fCourse.id);
+    if (fCat) return del ? openDeleteCatModal(fCat.id || null, fCat.name) : openRenameCatModal(fCat.id || null, fCat.name);
+  });
   jumpBox.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => groupExport(dirFocus.kind, dirFocus.name, b.dataset.exp));
 }
 
