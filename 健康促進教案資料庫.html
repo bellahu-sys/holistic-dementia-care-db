@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="lz-file" content="健康促進教案資料庫.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>健康促進教案資料庫</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f4f6f4; --card:#fff; --line:#d9dfdb; --ink:#222; --sub:#3a3a3a;
+    --main:#3f7d6e; --main-dark:#2f5f54; --main-soft:#eaf3f0; --warn:#a4462f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+  header.pagehead{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  header.pagehead h1{font-size:19px;margin:0 6px 0 0;font-weight:700;color:var(--main-dark)}
+  #saveState{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2ee;color:#2f5f54}
+  #saveState.busy{background:#fff4dd;color:#8a5a00}
+  #saveState.err{background:#fde8e4;color:var(--warn)}
+  .quick{flex:1;display:flex;gap:8px;min-width:320px}
+  .quick input{flex:1}
+  input,select,textarea{font:inherit;font-size:16px;padding:7px 9px;border:1px solid #c5cbc7;border-radius:6px;background:#fff;color:var(--ink);width:100%}
+  textarea{resize:vertical;min-height:44px;line-height:1.6;overflow:hidden}
+  button{font:inherit;font-size:15px;padding:7px 14px;border-radius:6px;border:1px solid var(--main);background:var(--main);color:#fff;cursor:pointer;white-space:nowrap;font-weight:700}
+  button:disabled{opacity:.45;cursor:default}
+  button.ghost{background:#fff;color:var(--main-dark)}
+  button.danger{background:#fff;color:var(--warn);border-color:var(--warn)}
+  button.small{padding:3px 10px;font-size:14px}
+  label.f{display:block;font-weight:700;color:#222;font-size:15px;margin-bottom:3px}
+  .hint{font-size:15px;color:#333;margin:4px 0 0}
+
+  .layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start;padding:14px 20px 50px;max-width:1500px}
+  .side{position:sticky;top:calc(var(--lz-nav-h,56px) + 10px);max-height:calc(100vh - var(--lz-nav-h,56px) - 24px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+  .side .filters{display:grid;gap:6px;margin-bottom:8px}
+  .side h3{margin:10px 0 4px;font-size:15px;color:var(--main-dark);border-left:4px solid var(--main);padding-left:8px;display:flex;justify-content:space-between}
+  .side h3 span{font-weight:600;color:#444;font-size:14px}
+  .item{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:none;border-radius:5px;padding:6px 8px;font-weight:600;font-size:15px;white-space:normal;line-height:1.4}
+  .item:hover{background:#eef3f0}
+  .item.active{background:var(--main-dark);color:#fff}
+  .item small{display:block;font-weight:500;font-size:13.5px;color:#4a4a4a}
+  .item.active small{color:#e6f0ec}
+  .main{min-width:0}
+  .empty{padding:40px;text-align:center;color:#333;background:var(--card);border:1px solid var(--line);border-radius:8px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
+  .card > h2{margin:0;font-size:17px;padding:9px 14px;background:var(--main-soft);border-bottom:1px solid var(--line);color:var(--main-dark);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .card .body{padding:12px 14px}
+  .titlebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px}
+  .titlebar input.ttl{flex:1;min-width:240px;font-size:20px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+  .span2{grid-column:span 2}.span4{grid-column:1/-1}
+  .video{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start}
+  .vbox{position:relative;width:100%;padding-top:56.25%;background:#111;border-radius:6px;overflow:hidden}
+  .vbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .vnone{padding:28px 10px;text-align:center;background:#f3f5f4;border:1px dashed #c5cbc7;border-radius:6px;color:#333}
+  .bpm{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .bpm input{width:110px}
+  .bpm .tap{font-size:14px;color:#333}
+
+  .step{display:grid;grid-template-columns:44px 250px minmax(0,1fr) 86px;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:start}
+  .step:last-child{border-bottom:none}
+  .step .no{font-weight:700;font-size:18px;text-align:center;padding-top:4px;color:var(--main-dark)}
+  .step .sec-tag{display:block;font-size:12.5px;font-weight:700;color:#fff;background:var(--main);border-radius:4px;padding:0 4px;margin-top:4px}
+  .figs{display:flex;align-items:center;gap:4px}
+  .fig{width:112px;height:140px;border:1px solid #cfd6d2;border-radius:6px;background:#fbfcfb;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:var(--ink)}
+  .fig:hover{border-color:var(--main);background:#f1f7f4}
+  .fig svg{width:100%;height:100%}
+  .fig.add{font-size:14px;color:var(--main-dark);font-weight:700;border-style:dashed;background:#fff;white-space:normal;line-height:1.4}
+  .figs .arr{font-size:20px;color:#666}
+  .figimg{max-width:100%;max-height:160px;border-radius:6px;margin-top:6px;border:1px solid var(--line)}
+  .sfields{display:grid;grid-template-columns:110px 90px 100px minmax(0,1fr);gap:6px 8px}
+  .sfields .wide{grid-column:1/-1}
+  .sfields .half{grid-column:span 2}
+  .sops{display:grid;gap:4px}
+  .seek{background:#fff;color:var(--main-dark);border:1px solid var(--main);font-size:13.5px;padding:2px 8px}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(20,30,25,.45);display:none;align-items:center;justify-content:center;z-index:1000;padding:12px}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:10px;max-width:880px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px}
+  .modal h3{margin:0 0 10px;font-size:19px;color:var(--main-dark)}
+  .pe{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px}
+  .pe-prev{border:1px solid var(--line);border-radius:8px;background:#fbfcfb;height:290px}
+  .pe-prev svg{width:100%;height:100%}
+  .presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-bottom:10px}
+  .preset{background:#fff;color:var(--ink);border:1px solid #cfd6d2;padding:2px;font-size:12.5px;font-weight:600;white-space:normal;line-height:1.25;display:flex;flex-direction:column;align-items:center}
+  .preset svg{width:60px;height:74px}
+  .preset:hover{border-color:var(--main);background:#f1f7f4}
+  .sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+  .sl label{font-size:14px;font-weight:700;display:flex;justify-content:space-between}
+  .sl input{padding:0}
+  .pe-act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+
+  .msg{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:1100}
+  .msg.show{opacity:.94}
+  #printArea{display:none}
+
+  @media (max-width:960px){
+    .layout{grid-template-columns:1fr;padding:10px}
+    .side{position:static;max-height:none}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .video{grid-template-columns:1fr}
+    .step{grid-template-columns:34px minmax(0,1fr)}
+    .step .figs,.step .sfields,.step .sops{grid-column:2}
+    .sops{display:flex;flex-wrap:wrap}
+    .pe{grid-template-columns:1fr}
+    .pe-prev{height:220px}
+    .quick{min-width:0}
+  }
+
+  /* 列印 */
+  .pr h1{font-size:24px;margin:0 0 4px;text-align:center}
+  .pr .sub{text-align:center;margin:0 0 12px;font-size:15px}
+  .pr table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+  .pr th,.pr td{border:1px solid #999;padding:5px 7px;vertical-align:top;text-align:left}
+  .pr th{background:#eee;width:110px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pr .pre{white-space:pre-wrap}
+  .pr .stp td.figc{width:190px;text-align:center}
+  .pr .stp svg{width:80px;height:100px}
+  .pr .stp tr{page-break-inside:avoid}
+  .pr .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pr .pc{border:2px solid #555;border-radius:8px;padding:8px;page-break-inside:avoid;text-align:center}
+  .pr .pc .n{font-size:20px;font-weight:700;text-align:left}
+  .pr .pc svg{width:150px;height:188px}
+  .pr .pc .nm{font-size:22px;font-weight:700;margin-top:4px}
+  .pr .pc .cue{font-size:18px}
+  @media print{
+    body{background:#fff}
+    header.pagehead,.layout,.msg,.modal-bg{display:none!important}
+    #printArea{display:block}
+  }
+  @page{size:A4 portrait;margin:12mm}
+</style>
+<link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="pagehead">
+  <h1>健康促進教案資料庫</h1>
+  <span id="saveState">連線中…</span>
+  <div class="quick">
+    <input id="qText" placeholder="貼上 YouTube 連結或輸入教案名稱，按 Enter 新增">
+    <button id="qBtn">新增</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="side" id="side">
+    <div class="filters">
+      <input id="search" placeholder="搜尋名稱、音樂、來源、動作">
+      <select id="fStatus"><option value="">全部狀態</option></select>
+    </div>
+    <div id="sideList"><div class="hint">載入中…</div></div>
+  </aside>
+  <main class="main" id="main"><div class="empty">載入中…</div></main>
+</div>
+
+<datalist id="catList"></datalist>
+
+<div class="modal-bg" id="peModal">
+  <div class="modal">
+    <h3 id="peTitle">畫動作</h3>
+    <div class="pe">
+      <div>
+        <div class="pe-prev" id="pePrev"></div>
+        <p class="hint">人物面向你（像帶操老師面對長輩）。畫面左邊是他的右手。</p>
+      </div>
+      <div>
+        <label class="f">1. 先挑一個相近的動作</label>
+        <div class="presets" id="pePresets"></div>
+        <label class="f">2. 再用滑桿微調（角度 0 = 自然下垂，90 = 平舉，180 = 舉高）</label>
+        <div class="sliders" id="peSliders"></div>
+        <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-weight:700"><input type="checkbox" id="peSit" style="width:auto"> 坐在椅子上</label>
+      </div>
+    </div>
+    <div class="pe-act">
+      <button class="ghost" id="peMirror">左右翻轉</button>
+      <button class="danger" id="peClear">移除這張動作圖</button>
+      <button class="ghost" id="peCancel">取消</button>
+      <button id="peOk">套用</button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="pr"></div>
+<div class="msg" id="msg"></div>
+
+<script>
+const TABLE = 'health_routines';
+const DEFAULT_CATS = ['健康操','防跌操','椅子操','手指操','伸展放鬆','肌力訓練','平衡訓練','呼吸調息','律動舞蹈','其他'];
+const STATUSES = ['收集中','試做中','定稿','已帶過'];
+const SOURCE_TYPES = ['YouTube 影片','自己編排','改編（影片＋自己調整）','其他來源'];
+const POSTURES = ['','站姿','坐姿','扶椅站姿','坐站皆可'];
+const INTENSITY = ['','輕度','中度','較強'];
+const SECTIONS = ['暖身','主要動作','緩和','其他'];
+const EDIT_FIELDS = ['title','category','status','source_type','video_url','source_note','music_title','music_artist','music_url','bpm','music_note','duration_min','posture','intensity','target','equipment','objectives','safety_notes','teaching_tips','tags','steps','sort_order'];
+
+let sb = null, rows = [], curId = null, saveTimer = null, dirty = false;
+
+/* ================= 連線 ================= */
+async function connect(){
+  const fail = m => { setState(m, 'err'); document.getElementById('main').innerHTML = `<div class="empty">${esc(m)}</div>`; };
+  if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined') return fail('找不到 config.js');
+  if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請按 Ctrl+F5');
+  try { if (typeof requireLogin === 'function') await requireLogin(); }
+  catch (e) { return fail('登入功能發生錯誤：' + (e.message || e)); }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  load();
+}
+async function load(){
+  const { data, error } = await sb.from(TABLE).select('*').order('sort_order', { ascending:true }).order('id', { ascending:true });
+  if (error){
+    setState('讀取失敗', 'err');
+    const need = /relation|does not exist|schema cache/i.test(error.message);
+    document.getElementById('main').innerHTML = `<div class="empty">${need ? '還沒有建立資料表，請先到 Supabase 的 SQL Editor 執行「健康促進教案資料庫」的建表 SQL。' : '讀取失敗：' + esc(error.message)}</div>`;
+    document.getElementById('sideList').innerHTML = '';
+    return;
+  }
+  rows = (data || []).map(normalize);
+  setState('已連線');
+  const want = +(new URLSearchParams(location.hash.slice(1)).get('id') || 0);
+  curId = rows.some(r => r.id === want) ? want : (rows[0] ? rows[0].id : null);
+  renderSide();
+  renderMain();
+}
+function normalize(r){
+  if (!Array.isArray(r.steps)) r.steps = [];
+  r.steps.forEach(s => { if (!s.id) s.id = uid(); });
+  return r;
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function cur(){ return rows.find(r => r.id === curId) || null; }
+function cats(){
+  const used = [...new Set(rows.map(r => r.category).filter(Boolean))];
+  return DEFAULT_CATS.concat(used.filter(c => !DEFAULT_CATS.includes(c)));
+}
+
+/* ================= 新增／儲存／刪除 ================= */
+function ytId(url){
+  const u = String(url || '').trim();
+  const m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+  return m ? m[1] : '';
+}
+async function ytInfo(url){
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url));
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) { return null; }
+}
+async function quickAdd(){
+  const inp = document.getElementById('qText');
+  const v = inp.value.trim();
+  if (!v) return;
+  await flush();
+  const isUrl = /^https?:\/\//i.test(v);
+  const rec = { title: v, category: '健康操', status: '收集中', source_type: '自己編排', steps: [],
+    sort_order: Math.max(0, ...rows.map(r => r.sort_order || 0)) + 10 };
+  if (isUrl){
+    rec.video_url = v;
+    rec.source_type = ytId(v) ? 'YouTube 影片' : '其他來源';
+    rec.title = '未命名影片';
+    if (ytId(v)){
+      setState('讀取影片資訊…', 'busy');
+      const info = await ytInfo(v);
+      if (info){
+        rec.title = info.title || rec.title;
+        if (info.author_name) rec.source_note = 'YouTube 頻道：' + info.author_name;
+      }
+    }
+  }
+  setState('儲存中…', 'busy');
+  const { data, error } = await sb.from(TABLE).insert(rec).select().single();
+  if (error){ setState('儲存失敗', 'err'); return toast('新增失敗：' + error.message); }
+  rows.push(normalize(data));
+  inp.value = '';
+  curId = data.id;
+  setState('已儲存');
+  toast('已新增「' + data.title + '」');
+  renderSide(); renderMain();
+}
+function scheduleSave(){
+  dirty = true;
+  setState('修改中…', 'busy');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 1200);
+}
+async function save(){
+  clearTimeout(saveTimer); saveTimer = null;
+  const r = cur();
+  if (!r || !dirty){ dirty = false; return; }
+  dirty = false;
+  const upd = {};
+  EDIT_FIELDS.forEach(k => { if (k in r) upd[k] = r[k]; });
+  upd.bpm = r.bpm === '' || r.bpm == null ? null : (parseInt(r.bpm, 10) || null);
+  upd.duration_min = r.duration_min === '' || r.duration_min == null ? null : (parseInt(r.duration_min, 10) || null);
+  upd.updated_at = new Date().toISOString();
+  setState('儲存中…', 'busy');
+  const { error } = await sb.from(TABLE).update(upd).eq('id', r.id);
+  if (error){ dirty = true; setState('儲存失敗', 'err'); return toast('儲存失敗：' + error.message); }
+  if (!dirty) setState('已儲存');
+}
+async function flush(){ if (saveTimer || dirty) await save(); }
+
+async function delRoutine(){
+  const r = cur(); if (!r) return;
+  if (!confirm('刪除「' + (r.title || '未命名') + '」？刪除後無法復原。')) return;
+  clearTimeout(saveTimer); saveTimer = null; dirty = false;
+  const { error } = await sb.from(TABLE).delete().eq('id', r.id);
+  if (error) return toast('刪除失敗：' + error.message);
+  rows = rows.filter(x => x.id !== r.id);
+  curId = rows[0] ? rows[0].id : null;
+  renderSide(); renderMain(); toast('已刪除');
+}
+async function copyRoutine(){
+  const r = cur(); if (!r) return;
+  await flush();
+  const rec = {};
+  EDIT_FIELDS.forEach(k => { if (k in r) rec[k] = r[k]; });
+  rec.title = (r.title || '未命名') + '（改編）';
+  rec.status = '試做中';
+  if (r.source_type === 'YouTube 影片') rec.source_type = '改編（影片＋自己調整）';
+  rec.steps = JSON.parse(JSON.stringify(r.steps || [])).map(s => Object.assign(s, { id: uid() }));
+  rec.sort_order = Math.max(0, ...rows.map(x => x.sort_order || 0)) + 10;
+  const { data, error } = await sb.from(TABLE).insert(rec).select().single();
+  if (error) return toast('複製失敗：' + error.message);
+  rows.push(normalize(data)); curId = data.id;
+  renderSide(); renderMain(); toast('已複製一份，可以開始改編');
+}
+
+/* ================= 左側清單 ================= */
+function renderSide(){
+  document.getElementById('catList').innerHTML = cats().map(c => `<option value="${esc(c)}">`).join('');
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const fs = document.getElementById('fStatus').value;
+  const hit = r => {
+    if (fs && r.status !== fs) return false;
+    if (!q) return true;
+    const txt = [r.title, r.category, r.music_title, r.music_artist, r.source_note, r.tags, r.objectives, r.target]
+      .concat((r.steps || []).map(s => (s.name || '') + ' ' + (s.desc || '') + ' ' + (s.cue || ''))).join(' ').toLowerCase();
+    return txt.includes(q);
+  };
+  const shown = rows.filter(hit);
+  const box = document.getElementById('sideList');
+  if (!rows.length){ box.innerHTML = '<div class="hint">還沒有教案。在上方貼 YouTube 連結或打名稱，按 Enter 就會新增。</div>'; return; }
+  const html = cats().map(c => {
+    const list = shown.filter(r => (r.category || '其他') === c);
+    if (!list.length) return '';
+    return `<h3>${esc(c)}<span>${list.length}</span></h3>` + list.map(r => {
+      const meta = [r.status, r.posture, r.duration_min ? r.duration_min + ' 分' : '', r.music_title ? '♪ ' + r.music_title : ''].filter(Boolean).join('・');
+      return `<button type="button" class="item${r.id === curId ? ' active' : ''}" data-id="${r.id}">${esc(r.title || '未命名')}<small>${esc(meta)}</small></button>`;
+    }).join('');
+  }).join('');
+  box.innerHTML = html || '<div class="hint">沒有符合的教案</div>';
+  box.querySelectorAll('.item').forEach(b => b.onclick = async () => {
+    await flush();
+    curId = +b.dataset.id;
+    history.replaceState(null, '', '#id=' + curId);
+    renderSide(); renderMain();
+    if (window.innerWidth <= 960) document.getElementById('main').scrollIntoView({ behavior:'smooth' });
+  });
+}
+
+/* ================= 右側內容 ================= */
+const opt = (list, v) => list.map(o => `<option value="${esc(o)}" ${o === (v || '') ? 'selected' : ''}>${esc(o || '（未填）')}</option>`).join('');
+function fld(label, key, r, type, cls, ph){
+  const v = r[key] ?? '';
+  let inner;
+  if (type === 'area') inner = `<textarea data-f="${key}" rows="2" placeholder="${esc(ph || '')}">${esc(v)}</textarea>`;
+  else if (type === 'num') inner = `<input data-f="${key}" type="number" min="0" value="${esc(v)}" placeholder="${esc(ph || '')}">`;
+  else if (type === 'cat') inner = `<input data-f="${key}" list="catList" value="${esc(v)}">`;
+  else if (Array.isArray(type)) inner = `<select data-f="${key}">${opt(type, v)}</select>`;
+  else inner = `<input data-f="${key}" value="${esc(v)}" placeholder="${esc(ph || '')}">`;
+  return `<div class="${cls || ''}"><label class="f">${label}</label>${inner}</div>`;
+}
+function renderMain(){
+  const box = document.getElementById('main');
+  const r = cur();
+  if (!r){ box.innerHTML = `<div class="empty">${rows.length ? '請從左邊選一份教案' : '還沒有教案。<br>在上方貼上 YouTube 健康操影片連結，或輸入名稱，按 Enter 就會新增一份。'}</div>`; return; }
+  box.innerHTML = `
+    <div class="card">
+      <div class="titlebar">
+        <input class="ttl" data-f="title" value="${esc(r.title)}" placeholder="教案名稱（例：防跌平衡操 第一套）">
+        <button class="ghost small" id="btnCopy" title="複製一份來改編成自己的版本">複製改編</button>
+        <button class="ghost small" id="btnPrint">列印教案</button>
+        <button class="ghost small" id="btnCards">列印動作卡</button>
+        <button class="danger small" id="btnDel">刪除</button>
+      </div>
+      <div class="body" style="padding-top:0">
+        <div class="grid">
+          ${fld('類型', 'category', r, 'cat')}
+          ${fld('狀態', 'status', r, STATUSES)}
+          ${fld('教案來源', 'source_type', r, SOURCE_TYPES)}
+          ${fld('時間（分鐘）', 'duration_min', r, 'num', '', '例：15')}
+          ${fld('姿勢', 'posture', r, POSTURES)}
+          ${fld('強度', 'intensity', r, INTENSITY)}
+          ${fld('適用對象', 'target', r, '', 'span2', '例：輕度失智、可自行站立者')}
+          ${fld('器材', 'equipment', r, '', 'span2', '例：有扶手椅子、彈力帶、毛巾')}
+          ${fld('標籤（用頓號分隔）', 'tags', r, '', 'span2', '例：下肢肌力、平衡、懷舊歌曲')}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>影片與資料來源</h2>
+      <div class="body video">
+        <div id="vArea"></div>
+        <div style="display:grid;gap:10px">
+          ${fld('影片／網頁連結', 'video_url', r, '', '', '貼上 YouTube 或其他網址')}
+          ${fld('資料來源（頻道、作者、出處、使用授權）', 'source_note', r, 'area', '', '例：YouTube 頻道「○○健康操」，衛福部國健署推廣版本')}
+          <p class="hint">在下方動作分解填「影片時間」（例 1:25），按旁邊的「播放」就會從那一秒開始播。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>音樂</h2>
+      <div class="body grid">
+        ${fld('曲名', 'music_title', r, '', 'span2', '例：望春風')}
+        ${fld('演唱／演奏', 'music_artist', r, '', '', '')}
+        <div>
+          <label class="f">速度 BPM</label>
+          <div class="bpm"><input data-f="bpm" type="number" min="0" value="${esc(r.bpm ?? '')}" placeholder="例：96"><button type="button" class="ghost small" id="tapBtn" title="跟著音樂節拍連續按，自動算出 BPM">跟拍測速</button><span class="tap" id="tapOut"></span></div>
+        </div>
+        ${fld('音樂連結', 'music_url', r, '', 'span2', 'YouTube、StreetVoice 或檔案位置')}
+        ${fld('音樂備註（版本、剪輯段落、幾個八拍）', 'music_note', r, 'area', 'span2', '例：只用前奏到第二段副歌，共 12 個八拍')}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>目標與安全</h2>
+      <div class="body grid">
+        ${fld('活動目標（訓練哪些部位或能力）', 'objectives', r, 'area', 'span2')}
+        ${fld('安全注意事項', 'safety_notes', r, 'area', 'span2', '例：膝蓋不超過腳尖；頭暈立刻坐下；旁邊要有椅子')}
+        ${fld('帶領提示（口訣、示範方式、分級調整）', 'teaching_tips', r, 'area', 'span4', '例：老師面對長輩做鏡像動作；體力較弱者改坐姿版')}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>動作分解（漫畫動作圖）</span><span style="display:flex;gap:6px"><button class="small" id="addStep">＋ 新增動作</button></span></h2>
+      <div id="steps"></div>
+    </div>`;
+
+  box.querySelectorAll('textarea').forEach(grow);
+  renderVideo();
+  renderSteps();
+  document.getElementById('btnDel').onclick = delRoutine;
+  document.getElementById('btnCopy').onclick = copyRoutine;
+  document.getElementById('btnPrint').onclick = () => printRoutine('plan');
+  document.getElementById('btnCards').onclick = () => printRoutine('cards');
+  document.getElementById('addStep').onclick = () => addStep();
+  document.getElementById('tapBtn').onclick = tap;
+}
+function renderVideo(){
+  const r = cur(); const box = document.getElementById('vArea'); if (!r || !box) return;
+  const id = ytId(r.video_url);
+  if (id) box.innerHTML = `<div class="vbox"><iframe id="ytFrame" src="https://www.youtube-nocookie.com/embed/${id}?rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="影片"></iframe></div>`;
+  else if (r.video_url) box.innerHTML = `<div class="vnone">這不是 YouTube 連結，無法直接嵌入播放。<br><a href="${esc(r.video_url)}" target="_blank" rel="noopener">在新分頁開啟連結</a></div>`;
+  else box.innerHTML = `<div class="vnone">貼上 YouTube 連結後，影片會顯示在這裡，<br>可以邊看邊記錄動作。</div>`;
+}
+function toSec(t){
+  const p = String(t || '').trim().split(/[:：]/).map(x => parseInt(x, 10));
+  if (!p.length || p.some(isNaN)) return null;
+  return p.reduce((a, b) => a * 60 + b, 0);
+}
+function seek(t){
+  const r = cur(); const id = ytId(r && r.video_url); const sec = toSec(t);
+  if (!id) return toast('這份教案沒有 YouTube 影片');
+  if (sec == null) return toast('影片時間請填像 1:25 這樣的格式');
+  const f = document.getElementById('ytFrame');
+  if (f){ f.src = `https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=1&start=${sec}`; f.scrollIntoView({ behavior:'smooth', block:'center' }); }
+}
+
+/* ---------- 動作分解 ---------- */
+function stepHtml(s, i){
+  const r = cur();
+  const figBtn = (k) => s[k]
+    ? `<button type="button" class="fig" data-pose="${k}" title="點一下修改動作圖">${figureSvg(s[k])}</button>`
+    : `<button type="button" class="fig add" data-pose="${k}">${k === 'p1' ? '＋ 畫起始動作' : '＋ 畫結束動作'}</button>`;
+  const figs = `<div class="figs">${figBtn('p1')}<span class="arr">→</span>${figBtn('p2')}</div>`;
+  const img = s.img ? `<img class="figimg" src="${esc(s.img)}" alt="動作圖片" onerror="this.style.display='none'">` : '';
+  return `<div class="step" data-sid="${s.id}">
+    <div class="no">${i + 1}${s.section ? `<span class="sec-tag">${esc(s.section)}</span>` : ''}</div>
+    <div>${figs}${img}</div>
+    <div class="sfields">
+      <div><label class="f">段落</label><select data-s="section">${opt(SECTIONS, s.section)}</select></div>
+      <div><label class="f">影片時間</label><input data-s="time" value="${esc(s.time)}" placeholder="1:25"></div>
+      <div><label class="f">拍數</label><input data-s="counts" value="${esc(s.counts)}" placeholder="8拍×2"></div>
+      <div><label class="f">動作名稱</label><input data-s="name" value="${esc(s.name)}" placeholder="例：踏步擺手"></div>
+      <div class="wide"><label class="f">動作說明（舞步、手腳怎麼動）</label><textarea data-s="desc" rows="2" placeholder="例：原地踏步，雙手前後自然擺動，第 4、8 拍拍手">${esc(s.desc)}</textarea></div>
+      <div class="half"><label class="f">口令／歌詞提示</label><input data-s="cue" value="${esc(s.cue)}" placeholder="例：一、二、抬高、拍手"></div>
+      <div class="half"><label class="f">注意事項</label><input data-s="caution" value="${esc(s.caution)}" placeholder="例：扶椅背、膝蓋不鎖死"></div>
+      <div class="wide"><label class="f">動作圖片連結（選填：影片截圖、自己畫的圖）</label><input data-s="img" value="${esc(s.img)}" placeholder="貼上圖片網址，例如 Dropbox 分享連結"></div>
+    </div>
+    <div class="sops">
+      ${ytId(r.video_url) ? `<button type="button" class="seek" data-act="seek">播放 ${esc(s.time || '')}</button>` : ''}
+      <button type="button" class="ghost small" data-act="up" ${i === 0 ? 'disabled' : ''} title="上移">↑</button>
+      <button type="button" class="ghost small" data-act="down" ${i === r.steps.length - 1 ? 'disabled' : ''} title="下移">↓</button>
+      <button type="button" class="ghost small" data-act="dup" title="複製這個動作">複製</button>
+      <button type="button" class="danger small" data-act="del">刪除</button>
+    </div>
+  </div>`;
+}
+function renderSteps(){
+  const r = cur(); const box = document.getElementById('steps'); if (!r || !box) return;
+  box.innerHTML = r.steps.length ? r.steps.map(stepHtml).join('')
+    : `<div class="body hint">還沒有動作。按右上「＋ 新增動作」，一個動作一列：記下影片時間、拍數、舞步說明，再點方框畫出起始與結束動作。</div>`;
+  box.querySelectorAll('textarea').forEach(grow);
+}
+function addStep(after){
+  const r = cur(); if (!r) return;
+  const last = r.steps[r.steps.length - 1];
+  const s = { id: uid(), section: last ? last.section : '暖身', time:'', counts:'', name:'', desc:'', cue:'', caution:'', img:'', p1: null, p2: null };
+  if (after != null) r.steps.splice(after + 1, 0, s); else r.steps.push(s);
+  renderSteps(); scheduleSave();
+  const el = document.querySelector(`.step[data-sid="${s.id}"] input[data-s="name"]`);
+  if (el){ el.scrollIntoView({ behavior:'smooth', block:'center' }); el.focus({ preventScroll:true }); }
+}
+
+/* ---------- 事件 ---------- */
+const mainEl = document.getElementById('main');
+mainEl.addEventListener('input', e => {
+  const t = e.target, r = cur(); if (!r) return;
+  if (t.tagName === 'TEXTAREA') grow(t);
+  if (t.dataset.f){
+    r[t.dataset.f] = t.value;
+    if (t.dataset.f === 'title') renderSideSoon();
+    scheduleSave();
+  } else if (t.dataset.s){
+    const s = r.steps.find(x => x.id === t.closest('.step').dataset.sid);
+    if (!s) return;
+    s[t.dataset.s] = t.value;
+    scheduleSave();
+  }
+});
+mainEl.addEventListener('change', e => {
+  const t = e.target, r = cur(); if (!r) return;
+  if (t.dataset.f === 'video_url'){
+    renderVideo(); renderSteps();
+    if (ytId(t.value) && (!r.title || r.title === '未命名影片')) fillFromYoutube(r);
+  }
+  if (['category','status','posture','duration_min','music_title'].includes(t.dataset.f)) renderSide();
+  if (t.dataset.s === 'section' || t.dataset.s === 'img' || t.dataset.s === 'time') renderSteps();
+});
+async function fillFromYoutube(r){
+  const info = await ytInfo(r.video_url);
+  if (!info || cur() !== r) return;
+  r.title = info.title || r.title;
+  if (info.author_name && !r.source_note) r.source_note = 'YouTube 頻道：' + info.author_name;
+  scheduleSave(); renderSide(); renderMain();
+}
+mainEl.addEventListener('click', e => {
+  const r = cur(); if (!r) return;
+  const stepEl = e.target.closest('.step'); if (!stepEl) return;
+  const idx = r.steps.findIndex(x => x.id === stepEl.dataset.sid);
+  const s = r.steps[idx];
+  const fig = e.target.closest('[data-pose]');
+  if (fig) return openPoseEditor(s, fig.dataset.pose, idx);
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'seek') return seek(s.time);
+  if (act === 'up' && idx > 0){ r.steps.splice(idx - 1, 0, r.steps.splice(idx, 1)[0]); }
+  else if (act === 'down' && idx < r.steps.length - 1){ r.steps.splice(idx + 1, 0, r.steps.splice(idx, 1)[0]); }
+  else if (act === 'dup'){ r.steps.splice(idx + 1, 0, Object.assign(JSON.parse(JSON.stringify(s)), { id: uid() })); }
+  else if (act === 'del'){ if (!confirm('刪除第 ' + (idx + 1) + ' 個動作「' + (s.name || '未命名') + '」？')) return; r.steps.splice(idx, 1); }
+  else return;
+  renderSteps(); scheduleSave();
+});
+let sideTimer;
+function renderSideSoon(){ clearTimeout(sideTimer); sideTimer = setTimeout(renderSide, 400); }
+
+/* ---------- 跟拍測速 ---------- */
+let taps = [];
+function tap(){
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2500) taps = [];
+  taps.push(now);
+  if (taps.length > 12) taps.shift();
+  const out = document.getElementById('tapOut');
+  if (taps.length < 4){ out.textContent = `再按 ${4 - taps.length} 下…`; return; }
+  const avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+  const bpm = Math.round(60000 / avg);
+  out.textContent = `約 ${bpm} BPM（已填入）`;
+  const r = cur(); r.bpm = bpm;
+  const inp = mainEl.querySelector('input[data-f="bpm"]'); if (inp) inp.value = bpm;
+  scheduleSave();
+}
+
+/* ================= 火柴人動作圖 ================= */
+// 角度：上臂、大腿以「自然下垂 = 0、平舉 = 90、舉高 = 180」往外量；前臂、小腿是相對上一節的彎曲角度
+const POSE_KEYS = [
+  ['lua','畫面左・上臂',-60,190],['rua','畫面右・上臂',-60,190],
+  ['lfa','畫面左・前臂彎曲',-170,170],['rfa','畫面右・前臂彎曲',-170,170],
+  ['lth','畫面左・大腿',-40,110],['rth','畫面右・大腿',-40,110],
+  ['lsh','畫面左・小腿彎曲',-150,150],['rsh','畫面右・小腿彎曲',-150,150],
+  ['tilt','身體側彎（正＝往畫面右）',-40,40],['drop','身體下蹲',0,30]
+];
+const BASE = { lua:8, rua:8, lfa:0, rfa:0, lth:5, rth:5, lsh:0, rsh:0, tilt:0, drop:0 };
+const P = (a, sit) => ({ sit: !!sit, a: Object.assign({}, BASE, a) });
+const PRESETS = [
+  ['立正預備', P({})],
+  ['雙手上舉', P({ lua:165, rua:165 })],
+  ['雙手側平舉', P({ lua:90, rua:90 })],
+  ['雙手叉腰', P({ lua:30, rua:30, lfa:-78, rfa:-78 })],
+  ['胸前合掌', P({ lua:22, rua:22, lfa:-128, rfa:-128 })],
+  ['屈肘擴胸', P({ lua:90, rua:90, lfa:90, rfa:90 })],
+  ['畫面左手上舉', P({ lua:165 })],
+  ['畫面右手上舉', P({ rua:165 })],
+  ['身體側彎', P({ tilt:16, lua:160, rua:12 })],
+  ['側抬腿（畫面左）', P({ lua:30, rua:30, lfa:-78, rfa:-78, lth:38 })],
+  ['側抬腿（畫面右）', P({ lua:30, rua:30, lfa:-78, rfa:-78, rth:38 })],
+  ['抬膝踏步', P({ lua:30, rua:-15, lfa:-60, rth:28, rsh:-55 })],
+  ['半蹲', P({ lua:80, rua:80, drop:12, lth:28, rth:28, lsh:-42, rsh:-42 })],
+  ['側弓步', P({ lua:30, rua:30, lfa:-78, rfa:-78, rth:42, rsh:-44, lth:12, drop:8 })],
+  ['開合跳', P({ lua:135, rua:135, lth:20, rth:20 })],
+  ['坐姿預備', P({ lth:14, rth:14 }, true)],
+  ['坐姿雙手上舉', P({ lua:165, rua:165, lth:14, rth:14 }, true)],
+  ['坐姿側平舉', P({ lua:90, rua:90, lth:14, rth:14 }, true)],
+  ['坐姿叉腰', P({ lua:30, rua:30, lfa:-78, rfa:-78, lth:14, rth:14 }, true)],
+  ['坐姿腳往外伸', P({ lua:30, rua:30, lfa:-78, rfa:-78, lth:14, rth:62, rsh:0 }, true)],
+  ['坐姿屈肘擴胸', P({ lua:90, rua:90, lfa:90, rfa:90, lth:14, rth:14 }, true)]
+];
+const rad = d => d * Math.PI / 180;
+function rot(v, deg){ const t = rad(deg); return [v[0] * Math.cos(t) - v[1] * Math.sin(t), v[0] * Math.sin(t) + v[1] * Math.cos(t)]; }
+function limb(start, side, ang, len){ const t = rad(ang); return [start[0] + side * Math.sin(t) * len, start[1] + Math.cos(t) * len]; }
+function figureSvg(pose){
+  const a = Object.assign({}, BASE, (pose && pose.a) || {});
+  const sit = !!(pose && pose.sit);
+  const f = n => Math.round(n * 10) / 10;
+  const hip = [60, sit ? 94 : 86 + (+a.drop || 0)];
+  const nk = rot([0, -34], +a.tilt); const neck = [hip[0] + nk[0], hip[1] + nk[1]];
+  const hd = rot([0, -12], +a.tilt); const head = [neck[0] + hd[0], neck[1] + hd[1]];
+  // 手臂：在身體座標算好再跟著側彎旋轉
+  const arm = (side, ua, fa) => {
+    const e0 = limb([0, 0], side, ua, 22), h0 = limb(e0, side, ua + fa, 20);
+    const e = rot(e0, +a.tilt), h = rot(h0, +a.tilt);
+    return [[neck[0] + e[0], neck[1] + e[1]], [neck[0] + h[0], neck[1] + h[1]]];
+  };
+  const leg = (side, th, sh) => {
+    const k = limb(hip, side, th, sit ? 11 : 26), an = limb(k, side, th + sh, 26);
+    return [k, an, [an[0] + side * 6, an[1]]];
+  };
+  const [le, lh] = arm(-1, +a.lua, +a.lfa), [re, rh] = arm(1, +a.rua, +a.rfa);
+  const [lk, la, lf] = leg(-1, +a.lth, +a.lsh), [rk, ra, rf] = leg(1, +a.rth, +a.rsh);
+  const L = (p, q) => `<line x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}"/>`;
+  const chair = sit ? `<g stroke="#b9a891" stroke-width="3" fill="none"><rect x="36" y="52" width="48" height="44" rx="3" fill="#f3ede4"/><line x1="32" y1="97" x2="88" y2="97"/><line x1="36" y1="97" x2="36" y2="141"/><line x1="84" y1="97" x2="84" y2="141"/></g>` : '';
+  return `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
+    <line x1="10" y1="142" x2="110" y2="142" stroke="#c8ccc9" stroke-width="2"/>
+    ${chair}
+    <g stroke="#2b2f2d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      ${L(hip, neck)}${L(neck, le)}${L(le, lh)}${L(neck, re)}${L(re, rh)}
+      ${L(hip, lk)}${L(lk, la)}${L(la, lf)}${L(hip, rk)}${L(rk, ra)}${L(ra, rf)}
+    </g>
+    <circle cx="${f(head[0])}" cy="${f(head[1])}" r="9.5" fill="#fff" stroke="#2b2f2d" stroke-width="4"/>
+  </svg>`;
+}
+
+/* ---------- 動作圖編輯視窗 ---------- */
+let peStep = null, peKey = null, pePose = null;
+function openPoseEditor(s, key, idx){
+  peStep = s; peKey = key;
+  const src = s[key] || (key === 'p2' && s.p1) || PRESETS[0][1];
+  pePose = JSON.parse(JSON.stringify(src));
+  pePose.a = Object.assign({}, BASE, pePose.a);
+  document.getElementById('peTitle').textContent = `第 ${idx + 1} 個動作「${s.name || '未命名'}」・${key === 'p1' ? '起始動作' : '結束動作'}`;
+  document.getElementById('pePresets').innerHTML = PRESETS.map(([n, p], i) => `<button type="button" class="preset" data-i="${i}">${figureSvg(p)}<span>${esc(n)}</span></button>`).join('');
+  document.getElementById('peSliders').innerHTML = POSE_KEYS.map(([k, lb, mn, mx]) =>
+    `<div class="sl"><label><span>${lb}</span><span id="pv_${k}"></span></label><input type="range" min="${mn}" max="${mx}" step="1" data-k="${k}"></div>`).join('');
+  document.getElementById('peClear').style.display = s[key] ? '' : 'none';
+  syncPe();
+  document.getElementById('peModal').classList.add('show');
+}
+function syncPe(){
+  document.getElementById('pePrev').innerHTML = figureSvg(pePose);
+  document.getElementById('peSit').checked = !!pePose.sit;
+  document.querySelectorAll('#peSliders input').forEach(i => { i.value = pePose.a[i.dataset.k]; document.getElementById('pv_' + i.dataset.k).textContent = pePose.a[i.dataset.k]; });
+}
+function closePe(){ document.getElementById('peModal').classList.remove('show'); peStep = null; }
+document.getElementById('pePresets').addEventListener('click', e => {
+  const b = e.target.closest('.preset'); if (!b) return;
+  pePose = JSON.parse(JSON.stringify(PRESETS[+b.dataset.i][1])); syncPe();
+});
+document.getElementById('peSliders').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  pePose.a[k] = +e.target.value;
+  document.getElementById('pv_' + k).textContent = e.target.value;
+  document.getElementById('pePrev').innerHTML = figureSvg(pePose);
+});
+document.getElementById('peSit').onchange = e => { pePose.sit = e.target.checked; syncPe(); };
+document.getElementById('peMirror').onclick = () => {
+  const a = pePose.a;
+  [['lua','rua'],['lfa','rfa'],['lth','rth'],['lsh','rsh']].forEach(([x, y]) => { const t = a[x]; a[x] = a[y]; a[y] = t; });
+  a.tilt = -a.tilt; syncPe();
+};
+document.getElementById('peCancel').onclick = closePe;
+document.getElementById('peClear').onclick = () => { peStep[peKey] = null; closePe(); renderSteps(); scheduleSave(); };
+document.getElementById('peOk').onclick = () => { peStep[peKey] = pePose; closePe(); renderSteps(); scheduleSave(); };
+document.getElementById('peModal').addEventListener('click', e => { if (e.target.id === 'peModal') closePe(); });
+
+/* ================= 列印 ================= */
+async function printRoutine(mode){
+  await flush();
+  const r = cur(); if (!r) return;
+  const brand = (window.LZ_REGISTRY && LZ_REGISTRY.site && LZ_REGISTRY.site.brand || '').split('｜')[0].trim();
+  const figs = s => [s.p1, s.p2].filter(Boolean).map(figureSvg).join(s.p1 && s.p2 ? '<span style="font-size:18px">→</span>' : '');
+  let html;
+  if (mode === 'cards'){
+    if (!r.steps.length) return toast('還沒有動作可以列印');
+    html = `<h1>${esc(r.title)}</h1><p class="sub">${esc([r.music_title ? '音樂：' + r.music_title : '', r.posture, r.duration_min ? r.duration_min + ' 分鐘' : ''].filter(Boolean).join('　'))}</p>
+      <div class="cards">${r.steps.map((s, i) => `<div class="pc"><div class="n">${i + 1}${s.counts ? '　<small>' + esc(s.counts) + '</small>' : ''}</div>${figs(s) || '<div style="height:60px"></div>'}<div class="nm">${esc(s.name || '')}</div>${s.cue ? `<div class="cue">${esc(s.cue)}</div>` : ''}</div>`).join('')}</div>`;
+  } else {
+    const row = (k, v, pre) => v ? `<tr><th>${k}</th><td class="${pre ? 'pre' : ''}">${esc(v)}</td></tr>` : '';
+    const music = [r.music_title, r.music_artist ? '（' + r.music_artist + '）' : '', r.bpm ? '　' + r.bpm + ' BPM' : ''].join('');
+    html = `<h1>${esc(r.title)}</h1><p class="sub">${esc(brand)}　健康促進教案</p>
+      <table>
+        ${row('類型', [r.category, r.posture, r.intensity].filter(Boolean).join('・'))}
+        ${row('時間', r.duration_min ? r.duration_min + ' 分鐘' : '')}
+        ${row('適用對象', r.target)}${row('器材', r.equipment)}
+        ${row('教案來源', r.source_type)}${row('影片連結', r.video_url)}${row('資料來源', r.source_note, true)}
+        ${row('音樂', music.trim())}${row('音樂連結', r.music_url)}${row('音樂備註', r.music_note, true)}
+        ${row('活動目標', r.objectives, true)}${row('安全注意事項', r.safety_notes, true)}${row('帶領提示', r.teaching_tips, true)}
+      </table>
+      ${r.steps.length ? `<table class="stp"><tr><th style="width:36px">#</th><th style="width:130px">段落／時間／拍數</th><th style="width:190px">動作圖</th><th>動作說明</th><th style="width:150px">口令／注意</th></tr>
+        ${r.steps.map((s, i) => `<tr><td>${i + 1}</td><td>${esc([s.section, s.time, s.counts].filter(Boolean).join('\n')).replace(/\n/g, '<br>')}</td><td class="figc">${figs(s)}</td><td><b>${esc(s.name)}</b><div class="pre">${esc(s.desc)}</div></td><td>${esc(s.cue)}${s.caution ? '<br><b>注意：</b>' + esc(s.caution) : ''}</td></tr>`).join('')}
+      </table>` : ''}`;
+  }
+  document.getElementById('printArea').innerHTML = html;
+  window.print();
+}
+
+/* ================= 共用 ================= */
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+function setState(t, cls){ const s = document.getElementById('saveState'); s.textContent = t; s.className = cls || ''; }
+let tt;
+function toast(t){ const m = document.getElementById('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => m.classList.remove('show'), 2600); }
+
+document.getElementById('fStatus').innerHTML = '<option value="">全部狀態</option>' + STATUSES.map(s => `<option>${s}</option>`).join('');
+document.getElementById('fStatus').onchange = renderSide;
+document.getElementById('search').oninput = renderSide;
+document.getElementById('qBtn').onclick = quickAdd;
+document.getElementById('qText').onkeydown = e => { if (e.key === 'Enter') quickAdd(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('peModal').classList.contains('show')) closePe(); });
+window.addEventListener('beforeunload', e => { if (saveTimer || dirty){ save(); e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+
+connect();
+</script>
+</body>
+</html>
