@@ -322,6 +322,7 @@
   .org-cat-btn.org-del:hover:not(:disabled){background:#f8eef1;border-color:#a8556a;color:#824052}
   .org-note{font-size:12.5px;color:var(--cd,#444f82);opacity:.78;font-weight:500}
 
+  .org-sub-menu{margin-top:6px;font-size:12.5px;padding:2px 4px;border-radius:5px;border:1px solid var(--cb,#c7cce3);background:#fff;color:var(--cd,#444f82);width:100%;cursor:pointer}
   .org-sub-panel{margin-top:6px;padding-top:6px;border-top:1px dashed var(--cb,#d6d9ea);display:flex;flex-direction:column;gap:5px}
   .org-sub-btns{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
   .org-sub-course{font-size:12.5px;padding:3px 6px;border-radius:5px;border:1px solid var(--cb,#c7cce3);background:#fff;color:var(--ink);width:100%}
@@ -1911,27 +1912,24 @@ function renderDirectoryBody(){
 
       let orgSubHtml = '';
       if (organizeMode){
-        const parts = [];
+        const o = [];
         if (!isUncatRow){
-          const moveBtns = catObj
-            ? `<button type="button" class="ghost mini-btn" data-org-sub="up" data-cat-id="${catObj.id}" ${regIdx <= 0 ? 'disabled' : ''} title="子分類往上移">↑</button>
-               <button type="button" class="ghost mini-btn" data-org-sub="down" data-cat-id="${catObj.id}" ${regIdx >= regCatsInCourse.length - 1 ? 'disabled' : ''} title="子分類往下移">↓</button>`
-            : '';
-          parts.push(`<div class="org-sub-btns">
-            ${moveBtns}
-            <button type="button" class="ghost mini-btn" data-org-sub="rename" data-cat-id="${catObj ? catObj.id : ''}" data-cat-name="${esc(x.t)}" title="重新命名子分類">✏️ 改名</button>
-            <button type="button" class="danger mini-btn" data-org-sub="del" data-cat-id="${catObj ? catObj.id : ''}" data-cat-name="${esc(x.t)}" title="刪除子分類">刪除</button>
-          </div>`);
-          const curCourse = catObj ? (courses.some(k => k.name === catObj.course) ? catObj.course : '') : '';
-          const phOpt = !curCourse ? `<option value="" selected>${isOrphan ? '未登錄・選主分類歸位…' : '（未歸類・選主分類）'}</option>` : '';
-          parts.push(`<select class="org-sub-course" data-cat-id="${catObj ? catObj.id : ''}" data-cat-name="${esc(x.t)}" title="變更所屬主分類">${phOpt}${courses.map(o => `<option value="${esc(o.name)}" ${o.name === curCourse ? 'selected' : ''}>歸屬：${esc(o.name)}</option>`).join('')}</select>`);
+          if (catObj && regIdx > 0) o.push(`<option value="up">往上移</option>`);
+          if (catObj && regIdx >= 0 && regIdx < regCatsInCourse.length - 1) o.push(`<option value="down">往下移</option>`);
+          o.push(`<option value="rename">改名</option>`, `<option value="del">刪除子分類</option>`);
         }
+        let subIds = [];
         if (x.items.length){
-          const subIds = x.items.map(p => Number(p.id));
-          const checkedN = subIds.filter(id => selectedPlanIds.has(id)).length;
-          parts.push(`<label class="org-sub-sel"><input type="checkbox" class="org-sub-sel-chk" data-plan-ids="${subIds.join(',')}" ${checkedN === subIds.length ? 'checked' : ''}><span>全選本類（${x.items.length}）</span></label>`);
+          subIds = x.items.map(p => Number(p.id));
+          const allOn = subIds.every(id => selectedPlanIds.has(id));
+          o.push(`<option value="sel">${allOn ? '取消勾選本類教案' : `勾選本類全部教案（${x.items.length}）`}</option>`);
         }
-        if (parts.length) orgSubHtml = `<div class="org-sub-panel">${parts.join('')}</div>`;
+        if (!isUncatRow){
+          const curCourse = catObj && courses.some(k => k.name === catObj.course) ? catObj.course : '';
+          const targets = courses.filter(k => k.name !== curCourse);
+          if (targets.length) o.push(`<optgroup label="${curCourse ? '移到其他主分類' : '歸入主分類'}">${targets.map(k => `<option value="mv:${esc(k.name)}">${esc(k.name)}</option>`).join('')}</optgroup>`);
+        }
+        if (o.length) orgSubHtml = `<select class="org-sub-menu" data-cat-id="${catObj ? catObj.id : ''}" data-cat-name="${esc(x.t)}" data-plan-ids="${subIds.join(',')}" title="子分類的排序、改名、刪除、搬移"><option value="" selected>${isOrphan ? '未登錄・編輯／歸位…' : '編輯子分類…'}</option>${o.join('')}</select>`;
       }
 
       let quickMove = '';
@@ -2065,7 +2063,30 @@ function renderDirectoryBody(){
     if (cid) doSetCatCourse(cid, sel.value);
     else doAssignOrphanCourse(sel.dataset.catName, sel.value);
   });
-  treeBox.querySelectorAll('.doc-sub-move').forEach(sel => sel.onclick = e => e.stopPropagation());
+  treeBox.querySelectorAll('.doc-sub-move, .org-sub-menu').forEach(sel => sel.onclick = e => e.stopPropagation());
+  treeBox.querySelectorAll('.org-sub-menu').forEach(sel => sel.onchange = e => {
+    e.stopPropagation();
+    const act = sel.value;
+    sel.value = '';
+    if (!act) return;
+    const cid = sel.dataset.catId ? +sel.dataset.catId : null;
+    const cname = sel.dataset.catName || '';
+    if (act === 'up' && cid) return moveCat(cid, -1);
+    if (act === 'down' && cid) return moveCat(cid, 1);
+    if (act === 'rename') return openRenameCatModal(cid, cname);
+    if (act === 'del') return openDeleteCatModal(cid, cname);
+    if (act === 'sel'){
+      const ids = (sel.dataset.planIds || '').split(',').filter(Boolean).map(Number);
+      const allOn = ids.every(id => selectedPlanIds.has(id));
+      ids.forEach(id => { if (allOn) selectedPlanIds.delete(id); else selectedPlanIds.add(id); });
+      return renderDirectoryBody();
+    }
+    if (act.startsWith('mv:')){
+      const to = act.slice(3);
+      if (!confirm(`要把子分類「${cname}」（連同底下教案）移到「${to}」嗎？`)) return;
+      return cid ? doSetCatCourse(cid, to) : doAssignOrphanCourse(cname, to);
+    }
+  });
   treeBox.querySelectorAll('.org-sub-sel-chk').forEach(chk => chk.onchange = e => {
     e.stopPropagation();
     const ids = (chk.dataset.planIds || '').split(',').filter(Boolean).map(Number);
