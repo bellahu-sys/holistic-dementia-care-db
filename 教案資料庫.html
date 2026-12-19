@@ -337,14 +337,6 @@
   .doc-org-ops{display:inline-flex;align-items:center;gap:4px}
   .org-course-slot{font-size:12.5px;padding:2px 4px;border-radius:5px;border:1px solid var(--cb,#c7cce3);background:#fff;color:var(--cd,#444f82)}
   .doc-cat-bar .doc-cat-ops.org-ops + .doc-cat-ops{margin-left:8px}
-  /* 編輯按鈕平時隱藏，滑鼠移上去才出現（觸控裝置一直顯示） */
-  @media (hover:hover){
-    .org-sub-btns,.org-sub-sel,.doc-org-ops,.plan-chk:not(:checked){opacity:0;transition:opacity .12s}
-    .doc-sub-cell:hover .org-sub-btns,.doc-sub-cell:focus-within .org-sub-btns,
-    .doc-sub-cell:hover .org-sub-sel,.doc-sub-cell:focus-within .org-sub-sel,
-    .doc-row:hover .doc-org-ops,.doc-row:focus-within .doc-org-ops,
-    .doc-row:hover .plan-chk,.plan-chk:focus{opacity:1}
-  }
 
   .name-edit-wrap{display:flex;gap:6px;align-items:center}
   .name-edit-wrap input{flex:1;min-width:120px}
