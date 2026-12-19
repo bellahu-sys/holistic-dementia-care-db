@@ -43,7 +43,7 @@
 
 ## 4. 主要 Supabase 資料表（依使用次數）
 
-`course_schedules`、`lesson_plans`、`lesson_categories`、`app_settings`、`system_options`、`schedule_versions`、`expense_ledger_entries`、`lesson_courses`、`cases`、`case_fields`、`lesson_plan_records`、`daily_work_checklists`、`budget_plans`、`memos`、`work_notes`（工作注意事項）等。核銷注意事項存在 `daily_work_checklists`（`scope_type = 'reimburse_notes'`）。找某頁用哪張表：在該頁搜尋 `from('` 或 `TABLE =`。
+`course_schedules`、`lesson_plans`、`lesson_categories`、`app_settings`、`system_options`、`schedule_versions`、`expense_ledger_entries`、`lesson_courses`、`cases`、`case_fields`、`lesson_plan_records`、`daily_work_checklists`、`budget_plans`、`memos`、`work_notes`（工作注意事項）等。核銷注意事項存在 `daily_work_checklists`（`scope_type = 'reimburse_notes'`）。健康促進教案資料庫用 `health_routines`（動作分解存在 `steps` jsonb，每個動作的火柴人動作圖存在 `p1`／`p2`）。找某頁用哪張表：在該頁搜尋 `from('` 或 `TABLE =`。
 
 ## 5. 容易搞混的頁面
 
