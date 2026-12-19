@@ -13,7 +13,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="pages.js"></script>
   <!-- 本頁直接載入提醒程式（帶版本號，避免手機沿用舊版快取）；備忘錄資料存在 memos 資料表 -->
-  <script src="reminders.js?v=20261216q2" data-lz-remind="1"></script>
+  <script>/* 從通知列或主畫面捷徑快速記錄時：提醒晚點讀、不自動跳出提醒視窗 */ (function(){var q=new URLSearchParams(location.search);if(q.get('quick')||q.get('new'))window.LZ_QUICK=true;})();</script>
+  <script src="reminders.js?v=20261219a" data-lz-remind="1"></script>
   <style>
     /* 全人版柔霧色系：底色最深、欄位次之、項目最亮，用深淺做層次（字色依 readable.css 規範，不用淺灰字） */
     :root {
@@ -433,7 +434,7 @@ alter table memos add column if not exists sort_order double precision;</pre>
     const keepKind = kind;
     resetForm();
     setKind(keepKind);
-    await load();
+    putLocal(r.memo);   // 存好的這筆直接顯示，不用等整份清單重新讀取（雲端清單稍後自動在背景更新）
     document.getElementById('mText').focus();
   }
 
@@ -489,6 +490,22 @@ alter table memos add column if not exists sort_order double precision;</pre>
   }
   // 讀取全部（含已完成）；超過 30 天的已完成不顯示，但不自動刪除（要清理請按「立即清理超過 30 天」）
   let allMemos = [];
+  // 存好或改好的一筆，先更新畫面上的清單
+  function putLocal(m) {
+    if (!m || !m.id) { loadSoon(); return; }
+    const i = allMemos.findIndex(x => x.id === m.id);
+    if (i >= 0) allMemos[i] = m; else allMemos.push(m);
+    memos = allMemos.filter(x => !isExpiredDone(x));
+    render();
+  }
+  function dropLocal(id) {
+    allMemos = allMemos.filter(x => x.id !== id);
+    memos = memos.filter(x => x.id !== id);
+    render();
+  }
+  // 背景重讀雲端清單：短時間內多次變動只讀一次
+  let loadTimer = null;
+  function loadSoon() { clearTimeout(loadTimer); loadTimer = setTimeout(() => { if (R()) load(); }, 600); }
   async function load() {
     allMemos = await R().listMemos({ includeDone: true });
     memos = allMemos.filter(m => !isExpiredDone(m));
@@ -510,17 +527,17 @@ alter table memos add column if not exists sort_order double precision;</pre>
   async function planToday(id) {
     const m = memos.find(x => x.id === id);
     if (!m) return;
-    if (await save(m, { plan: today(), order: nextOrder() })) { await load(); R().refresh(); }
+    if (await save(m, { plan: today(), order: nextOrder() })) render();
   }
   async function unplan(id) {
     const m = memos.find(x => x.id === id);
     if (!m) return;
-    if (await save(m, { plan: '' })) { await load(); R().refresh(); }
+    if (await save(m, { plan: '' })) render();
   }
   async function ideaToTask(id) {
     const m = memos.find(x => x.id === id);
     if (!m) return;
-    if (await save(m, { kind: 'task', date: '', time: '', plan: '', deadline: '' })) { msg('已轉成工作，放進工作清單'); await load(); R().refresh(); }
+    if (await save(m, { kind: 'task', date: '', time: '', plan: '', deadline: '' })) { msg('已轉成工作，放進工作清單'); render(); }
   }
   async function move(id, dir) {
     const list = todayTasks();
@@ -530,21 +547,20 @@ alter table memos add column if not exists sort_order double precision;</pre>
     list.forEach((m, k) => m.order = k + 1);
     render();
     await Promise.all([list[i], list[j]].map(m => R().saveMemo(m)));
-    R().refresh();
   }
   async function carryAll(toToday) {
     const t = today();
     const list = memos.filter(m => !m.done && m.kind === 'task' && m.plan && m.plan < t);
     let ord = nextOrder();
     for (const m of list) await R().saveMemo(Object.assign(m, toToday ? { plan: t, order: ord++ } : { plan: '' }));
-    await load(); R().refresh();
+    render();
   }
   async function toggleDone(id, done) {
     const m = memos.find(x => x.id === id);
     if (!m) return;
     const r = await R().setMemoDone(m, done);
-    if (!r.ok) msg('儲存失敗：' + r.error, true);
-    await load(); R().refresh();
+    if (!r.ok) { msg('儲存失敗：' + r.error, true); loadSoon(); return; }
+    render();
   }
   async function delMemo(id) {
     const m = memos.find(x => x.id === id);
@@ -552,7 +568,7 @@ alter table memos add column if not exists sort_order double precision;</pre>
     const r = await R().removeMemo(id);
     if (!r.ok) { msg('刪除失敗：' + r.error, true); return; }
     if (editing && editing.id === id) resetForm();
-    await load();
+    dropLocal(id);
   }
 
   /* ---------- 畫面 ---------- */
@@ -727,8 +743,8 @@ alter table memos add column if not exists sort_order double precision;</pre>
     try { if (typeof requireLogin === 'function') await requireLogin(); } catch (e) {}
     whenReady(() => { showOldWarn(); load(); qnRender(); });
   })();
-  window.addEventListener('lz-memo-changed', () => { if (R()) load(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && R()) load(); });
+  window.addEventListener('lz-memo-changed', loadSoon);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSoon(); });
 </script>
 </body>
 </html>
