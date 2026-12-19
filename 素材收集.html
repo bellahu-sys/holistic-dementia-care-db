@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>素材收集</title>
 <script src="config.js"></script>
+<script>/* 從手機「分享」打開：提醒晚點讀、不自動跳出提醒視窗，先讓存素材的畫面可以用 */ (function(){var q=new URLSearchParams(location.search);if(q.get('text')||q.get('url')||q.get('title'))window.LZ_QUICK=true;})();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
@@ -95,6 +96,7 @@
 <script>
 const TABLE = 'lesson_sources';
 let sb = null, items = [], courses = [], cats = [], noteTimers = {};
+let readyResolve; const ready = new Promise(r => readyResolve = r);   // 登入完成、可以存檔
 
 /* ---------- 連線 ---------- */
 async function connect(){
@@ -103,10 +105,11 @@ async function connect(){
   if (typeof supabase === 'undefined') return fail('Supabase 程式庫載入失敗，請檢查網路後重新整理');
   try { if (typeof requireLogin === 'function') await requireLogin(); }
   catch (e) { return fail('登入功能發生錯誤：' + (e.message || e)); }
-  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  await loadCats();
-  await load();
-  takeShared();
+  sb = (typeof getClient === 'function') ? getClient() : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  readyResolve();
+  // 類型選單與素材清單同時讀取；存檔不用等清單讀完
+  await Promise.all([loadCats(), load()]);
+  checkDup();
 }
 async function loadCats(){
   const [a, b] = await Promise.all([
@@ -184,7 +187,11 @@ async function onInput(){
     const t = await fetchTitle(url);
     if (t && (!tEl.value || tEl.dataset.auto === '1' || tEl.value === fromText)){ tEl.value = t; tEl.dataset.auto = '1'; }
   }
-  const dup = items.find(x => x.url === url);
+  checkDup();
+}
+function checkDup(){
+  const url = extractUrl(document.getElementById('sIn').value);
+  const dup = url && items.find(x => x.url === url);
   if (dup) toast('這個連結之前存過了：' + (dup.title || ''));
 }
 
@@ -195,6 +202,7 @@ async function saveNew(){
   const title = document.getElementById('sTitle').value.trim() || titleFromText(text, url) || url;
   const row = { url, title, platform: platformOf(url), category: document.getElementById('sCat').value || null, note: document.getElementById('sNote').value.trim() || null, status:'未整理' };
   const btn = document.getElementById('saveBtn'); btn.disabled = true; btn.textContent = '儲存中…';
+  await ready;
   const { data, error } = await sb.from(TABLE).insert(row).select().single();
   btn.disabled = false; btn.textContent = '存進素材庫';
   if (error) return toast('儲存失敗：' + error.message);
@@ -215,7 +223,6 @@ function takeShared(){
   document.getElementById('sIn').value = shared;
   if (q.get('title')) document.getElementById('sTitle').value = q.get('title');
   onInput();
-  document.getElementById('sCat').focus();
   toast('已收到分享的連結，選好類型後按「存進素材庫」');
 }
 
@@ -311,6 +318,7 @@ document.getElementById('saveBtn').onclick = saveNew;
 document.getElementById('fq').oninput = render;
 window.addEventListener('beforeunload', e => { if (Object.keys(noteTimers).length){ e.preventDefault(); e.returnValue = ''; } });
 
+takeShared();   // 分享過來的連結一打開就先填好，不用等雲端資料讀完
 connect();
 </script>
 </body>

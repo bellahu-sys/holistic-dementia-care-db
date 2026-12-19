@@ -324,8 +324,9 @@
   }
   function memoChanged(from) {
     try { window.dispatchEvent(new CustomEvent('lz-memo-changed', { detail: { from: from || 'remind' } })); } catch (e) {}
-    var P = parentRemind();   // 在分頁裡改了備忘：外層導覽列的提醒數一起更新
-    if (P) { try { P.refresh(); } catch (e) {} }
+    // 改了備忘：導覽列的提醒數稍後一起更新（連續存好幾筆只更新一次，不會每存一筆就整個重讀）
+    var P = parentRemind();
+    try { if (P && P.refreshSoon) P.refreshSoon(); else if (P) P.refresh(); else refreshSoon(); } catch (e) {}
   }
   async function saveMemo(m) {
     var c = await getClient();
@@ -479,9 +480,10 @@
       return { items: items, cfg: cfg };
     }
     state.error = '';
+    var jobs = [];   // 各區提醒同時向雲端讀取（不再一項等一項），開頁與存檔後更新快很多
 
     /* --- 1 & 2. 行事曆（course_schedules） --- */
-    try {
+    jobs.push((async function () { try {
       var months = Math.max(0, Math.min(6, parseInt(S.instructorMonths, 10) || 0));
       var lead = Math.max(0, parseInt(S.calLeadDays, 10) || 0);
       var rangeEnd = addDays(t0, Math.max(lead, 0));
@@ -551,10 +553,10 @@
           }
         }
       }
-    } catch (e) {}
+    } catch (e) {} })());
 
     /* --- 3. 定期提醒 --- */
-    try {
+    jobs.push((async function () { try {
       var active = (cfg.tasks || []).filter(function (t) { return t && t.active !== false && parseISO(t.anchor); });
       if (active.length) {
         var maxLead = 0;
@@ -592,10 +594,10 @@
           });
         });
       }
-    } catch (e) {}
+    } catch (e) {} })());
 
     /* --- 4. 每月固定工作檢核 --- */
-    try {
+    jobs.push((async function () { try {
       var monthEnd = parseInt(S.monthEndDays, 10) || 0;
       var prevDays = parseInt(S.prevMonthDays, 10) || 0;
       var y = t0.getFullYear(), m = t0.getMonth() + 1, dd0 = t0.getDate();
@@ -651,10 +653,10 @@
           go: function () { goChecklist('month'); }
         });
       }
-    } catch (e) {}
+    } catch (e) {} })());
 
     /* --- 0e. 課程提醒：要帶的東西、當天活動、集合（行事曆課程勾選，跟著課程日期走） --- */
-    try {
+    jobs.push((async function () { try {
       var rys = [t0.getFullYear() - 1911, t0.getFullYear() - 1910];
       var rr = await c.from(TABLE).select('roc_year,scope_key,note').in('roc_year', rys).eq('scope_type', 'course_remind').eq('is_done', false);
       var rrows = rr.error ? [] : (rr.data || []);
@@ -691,10 +693,10 @@
           });
         });
       }
-    } catch (e) {}
+    } catch (e) {} })());
 
     /* --- 7. 待辦備忘：已到期的跳出；明天的先列在「即將到來」 --- */
-    try {
+    jobs.push((async function () { try {
       var memos = await listMemos();
       var tmrISO = toISO(addDays(t0, 1));
       // 工作清單：截止日快到或已過；今天安排的進度
@@ -770,7 +772,9 @@
           extra: due && !m.lead ? [{ label: '明天再提醒', fn: function () { m.date = tmrISO; m.time = ''; return saveMemo(m); } }] : []
         });
       });
-    } catch (e) {}
+    } catch (e) {} })());
+
+    await Promise.all(jobs);
 
     var RANK = { must: -2, courseremind: -1.3, memo: -1, plan: -0.5, instructor: 0, calendar: 1, recurring: 4, monthly: 5 };
     items.sort(function (a, b) {
@@ -1309,8 +1313,9 @@
   }
 
   var lastCfg = null;
+  var refreshAgain = false, refreshTimer = null;
   async function refresh(keepOpen) {
-    if (state.loading) return;
+    if (state.loading) { refreshAgain = true; return state.visible.length; }   // 讀取中又有變動：讀完再更新一次
     state.loading = true;
     try {
       var r = await collect();
@@ -1319,8 +1324,24 @@
       buildUi();
       updateBadge();
       if (keepOpen) renderPanel();
-    } finally { state.loading = false; }
+    } finally {
+      state.loading = false;
+      if (refreshAgain) { refreshAgain = false; refreshSoon(); }
+    }
     return state.visible.length;
+  }
+  // 稍後更新（1 秒內的多次變動合併成一次）
+  function refreshSoon() {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(function () { refresh(panelIsOpen()); }, 1000);
+  }
+  // 頁面自己的資料先讀完，再讀提醒（不跟頁面搶網路）；手機「分享」或快速記錄打開時更晚一點、也不自動跳出提醒視窗
+  function isQuickOpen() { return !!window.LZ_QUICK; }
+  function afterPageLoad(ms) {
+    return new Promise(function (res) {
+      function go() { setTimeout(res, ms); }
+      if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+    });
   }
 
   function popupMode() { return (lastCfg && lastCfg.settings && lastCfg.settings.popup) || 'daily'; }
@@ -1340,6 +1361,8 @@
   }
   async function start() {
     await waitLogin();
+    var quick = isQuickOpen();
+    await afterPageLoad(quick ? 4000 : 800);
     await refresh(false);
     notifyToday();
     // 每 5 分鐘檢查一次：新加的備忘（例如用手機記的）或設定時間到了，就跳出
@@ -1351,6 +1374,7 @@
       if (un.length && popupMode() !== 'off') { markMemosSeen(un); openPanel(); }
     }, 5 * 60 * 1000);
     var mode = popupMode();
+    if (quick) return;   // 快速記錄（手機分享、通知列）打開：不自動跳出提醒視窗，導覽列「提醒」數字照常顯示
     if (state.visible.length === 0 || mode === 'off') return;
     var td = toISO(today0());
     var last = null;
@@ -1368,7 +1392,7 @@
   var ready = new Promise(function (res) { readyResolve = res; });
 
   window.LZ_REMIND = {
-    version: '20261216q2',
+    version: '20261219a',
     ready: ready,
     defaults: DEFAULT_SETTINGS,
     monthlyDefaults: MONTHLY_DEFAULTS,
@@ -1379,6 +1403,7 @@
     occurrences: occurrences,
     collect: collect,
     cycleText: cycleText,
+    refreshSoon: refreshSoon,
     refresh: function () {
       var P = parentRemind();
       if (P) { try { return P.refresh(); } catch (e) {} }
