@@ -58,6 +58,45 @@
   .jump-pill .jn{font-size:12px;font-weight:600;opacity:.78}
   .jump-pill:hover{filter:brightness(.94);background:var(--cs,#eff0f7);color:var(--cd,#444f82);border-color:var(--cm,#5b6aa8)}
 
+  /* 左右分欄閱讀版面：左側分類導覽、右側只顯示目前選的一類 */
+  .dir-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
+  .dir-side{position:sticky;top:calc(var(--lz-nav-h,56px) + 10px);max-height:calc(100vh - var(--lz-nav-h,56px) - 24px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fcfbf8;padding:8px}
+  .side-tip{font-size:14px;color:#5b5448;background:#fdf6e9;border:1px solid #ead9c2;border-radius:6px;padding:6px 8px;margin-bottom:8px;line-height:1.5}
+  .side-btn{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;text-align:left;border:none;border-radius:5px;background:transparent;color:var(--ink);padding:6px 8px;font-size:15px;font-weight:600;cursor:pointer;line-height:1.35}
+  .side-btn:hover{background:#efece5;color:var(--ink)}
+  .side-btn .n{font-size:13.5px;font-weight:600;color:#5b5448;flex:none}
+  .side-all{margin-bottom:4px;border-bottom:1px solid var(--line);border-radius:5px 5px 0 0}
+  .side-c{border-left:4px solid var(--cm,#5b6aa8);margin-top:3px}
+  .side-c.active{background:var(--cs,#eff0f7);color:var(--cd,#444f82);font-weight:700}
+  .side-c.active .n{color:var(--cd,#444f82)}
+  .side-subs{margin:2px 0 6px 12px;border-left:2px solid var(--cb,#dedcd6);padding-left:4px}
+  .side-t{font-size:14.5px;font-weight:500;padding:5px 8px}
+  .side-t.active,.side-all.active{background:var(--main-dark);color:#fff}
+  .side-t.active .n,.side-all.active .n{color:#fff}
+  .focus-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border-radius:6px;background:var(--cs,#f5f3ee);border-left:4px solid var(--cm,#8a8579)}
+  .focus-bar .fb-path{font-size:14px;color:var(--cd,#5b5448);font-weight:600}
+  .focus-bar .fb-title{font-size:18px;font-weight:700;color:var(--cd,#2b2a28)}
+  .focus-bar .fb-cnt{font-size:14px;color:#5b5448;font-weight:600;margin-left:6px}
+  .focus-bar .fb-r{display:flex;gap:6px;flex-wrap:wrap}
+  .dir-pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .dir-pager button{max-width:48%}
+  .dir-pager .pg-next{margin-left:auto}
+  @media (max-width:900px){
+    .dir-layout{grid-template-columns:1fr}
+    .dir-side{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:4px}
+    .dir-side .side-tip{width:100%}
+    .dir-side .side-btn{width:auto}
+    .side-all{border-bottom:none;border-radius:5px}
+    .side-c{margin-top:0}
+    .side-subs{width:100%;display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px;border-left:none;padding-left:0}
+  }
+
+  /* 管理分類：新增列放在各表格上方 */
+  .catmgr .addrow.addbox{max-width:none;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:4px 0 12px;background:#fdfaf5;border:1px dashed #d9c7ad;border-radius:8px}
+  .catmgr .addbox .add-lbl{font-weight:700;color:var(--main-dark);white-space:nowrap}
+  .catmgr .addbox input{flex:1;min-width:200px}
+  .catmgr .cm-jump{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+
   /* Word 文件式表格 */
   .doc-table-wrap{overflow-x:auto}
   .doc-table{width:100%;border-collapse:collapse;background:#fff;font-size:15px;border:1px solid #d5d0c5}
@@ -433,6 +472,7 @@ let memoOpen = false;             // 備忘預設收合
 let lastPlanId = null;            // 最後檢視或新增的教案，回目錄時標示位置
 let dirScrollY = 0;               // 進入教案前紀錄目錄捲動位置
 let dirSearch = '', dirStatus = '', dirCategory = '', dirSort = 'custom';
+let dirFocus = null;              // 目錄目前只顯示哪一類：{kind:'all'|'c'|'t', name}（畫面狀態，不暫存）
 let organizeMode = false;         // 整理模式開關（平時關閉保持簡潔目錄）
 const selectedPlanIds = new Set();// 整理模式下已勾選待批次刪除的教案 ID
 let movedPlanId = null;           // 剛剛移動順序的教案 ID（短暫高亮）
@@ -1177,14 +1217,18 @@ async function openCatManager(){
       <div class="catmgr-head">
         <button class="ghost small" onclick="openDirectory()">← 返回分類目錄</button>
         <h2>管理分類</h2>
+        <span class="cm-jump">
+          <button type="button" class="ghost small" onclick="document.getElementById('cmSec1').scrollIntoView({behavior:'smooth'})">一、主分類</button>
+          <button type="button" class="ghost small" onclick="document.getElementById('cmSec2').scrollIntoView({behavior:'smooth'})">二、子分類</button>
+        </span>
       </div>
       <p class="tip">分兩層：<b>課表課程（主分類）</b>→ <b>活動類型（子分類）</b>。修改名稱後按 <b>Enter</b> 或點右側「<b>儲存</b>」就會立刻存檔並同步所有教案；刪除有內容的項目時，會跳出視窗讓您挑選移轉去處。</p>
-      <h3>一、課表課程（主分類）</h3>
+      <h3 id="cmSec1">一、課表課程（主分類）</h3>
+      <div class="addrow addbox"><span class="add-lbl">＋ 新增主分類</span><input id="newCourse" placeholder="新主分類名稱（例：社區參與）"><select id="newCourseSlot" style="width:110px">${SLOTS.map(s => `<option>${s}</option>`).join('')}</select><button id="addCourseBtn">新增主分類</button></div>
       <table><tr><th>課程名稱</th><th style="width:110px">時段</th><th style="text-align:center">類型數</th><th style="width:180px">排序／刪除</th></tr>${crs}</table>
-      <div class="addrow"><input id="newCourse" placeholder="新主分類名稱（例：社區參與）"><select id="newCourseSlot" style="width:110px">${SLOTS.map(s => `<option>${s}</option>`).join('')}</select><button id="addCourseBtn">新增主分類</button></div>
-      <h3>二、活動類型（子分類）</h3>
+      <h3 id="cmSec2">二、活動類型（子分類）</h3>
+      <div class="addrow addbox"><span class="add-lbl">＋ 新增子分類</span><input id="newCat" placeholder="新子分類名稱"><select id="newCatCourse" style="width:230px">${courses.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('')}</select><button id="addCatBtn">新增子分類</button></div>
       <table><tr><th>類型名稱</th><th style="width:230px">屬於哪堂課（主分類）</th><th style="text-align:center">教案數</th><th style="width:180px">排序／刪除</th></tr>${typeRows}${orphanRows}</table>
-      <div class="addrow"><input id="newCat" placeholder="新子分類名稱"><select id="newCatCourse" style="width:230px">${courses.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('')}</select><button id="addCatBtn">新增子分類</button></div>
     </div>`;
 
   const bindInlineRename = (inpSel, btnSel, saveFn) => {
@@ -1529,11 +1573,13 @@ function jumpToCategory(kind, name){
   dirCategory = '';
   if (kind === 'c'){
     collapsedGroups.delete('c:' + name);
+    dirFocus = { kind: 'c', name };
     openDirectory({ scrollToCourse: name });
   } else {
     const c = name === '（未分類）' ? NOCOURSE : courseOf(name);
     collapsedGroups.delete('c:' + c);
     collapsedGroups.delete('t:' + name);
+    dirFocus = { kind: 't', name };
     openDirectory({ scrollToType: name });
   }
 }
@@ -1568,8 +1614,14 @@ function renderDirectory(){
       <button class="ghost small" id="dirClearFilter" style="display:none">清除篩選</button>
     </div>
     <div id="dirOrgBar"></div>
-    <div id="dirJump"></div>
-    <div id="dirTree" class="dir-tree"></div>`;
+    <div class="dir-layout">
+      <aside class="dir-side" id="dirSide" aria-label="分類導覽"></aside>
+      <div class="dir-main" id="dirMain">
+        <div id="dirJump"></div>
+        <div id="dirTree" class="dir-tree"></div>
+        <div id="dirPager"></div>
+      </div>
+    </div>`;
 
   fillCategoryFilter();
 
@@ -1609,10 +1661,12 @@ function renderDirectory(){
   document.getElementById('dirOrgToggle').onclick = toggleOrganizeMode;
   document.getElementById('dirExpAll').onclick = () => {
     collapsedGroups.clear();
+    dirFocus = { kind: 'all', name: '' };
     renderDirectoryBody();
   };
   document.getElementById('dirColAll').onclick = () => {
     courseNames().forEach(k => collapsedGroups.add('c:' + k));
+    dirFocus = { kind: 'all', name: '' };
     renderDirectoryBody();
   };
   document.getElementById('dirPrintBtn').onclick = printDirectory;
@@ -1648,21 +1702,115 @@ function updateOrgBarSelection(visibleIds){
   });
 }
 
+/* ---------- 分欄閱讀：一次只看一類 ---------- */
+function isSearching(){ return !!(dirSearch.trim() || dirCategory); }
+function ensureDirFocus(fullTree){
+  if (!fullTree.length) return;
+  if (dirFocus && dirFocus.kind === 'all') return;
+  if (dirFocus && dirFocus.kind === 'c' && fullTree.some(g => g.course === dirFocus.name)) return;
+  if (dirFocus && dirFocus.kind === 't' && fullTree.some(g => g.types.some(x => x.t === dirFocus.name))) return;
+  const first = fullTree.find(g => g.types.some(x => x.items.length)) || fullTree[0];
+  dirFocus = { kind: 'c', name: first.course };
+}
+function focusTree(fullTree){
+  ensureDirFocus(fullTree);
+  if (!dirFocus || dirFocus.kind === 'all') return fullTree;
+  if (dirFocus.kind === 'c') return fullTree.filter(g => g.course === dirFocus.name);
+  return fullTree
+    .map(g => ({ course: g.course, types: g.types.filter(x => x.t === dirFocus.name) }))
+    .filter(g => g.types.length);
+}
+// 上一類／下一類：看主分類就逐一主分類，看子分類就逐一子分類
+function focusSeq(fullTree){
+  if (!dirFocus || dirFocus.kind === 'all') return [];
+  if (dirFocus.kind === 'c') return fullTree.map(g => ({ kind: 'c', name: g.course, label: g.course }));
+  return fullTree.flatMap(g => g.types.map(x => ({ kind: 't', name: x.t, label: x.t })));
+}
+function setDirFocus(kind, name){
+  dirFocus = { kind, name: name || '' };
+  if (isSearching()){
+    dirSearch = ''; dirCategory = '';
+    const sInp = document.getElementById('search');
+    const sClr = document.getElementById('dirSearchClear');
+    const fc = document.getElementById('fCategory');
+    if (sInp) sInp.value = '';
+    if (sClr) sClr.style.display = 'none';
+    if (fc) fc.value = '';
+  }
+  if (kind === 'c') collapsedGroups.delete('c:' + name);
+  renderDirectoryBody();
+  const main = document.getElementById('dirMain');
+  if (main){
+    const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--lz-nav-h'), 10) || 56;
+    const top = main.getBoundingClientRect().top + window.scrollY - navH - 12;
+    if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+  }
+}
+function renderDirSide(fullTree, searching){
+  const side = document.getElementById('dirSide');
+  if (!side) return;
+  const total = fullTree.reduce((s, g) => s + g.types.reduce((a, x) => a + x.items.length, 0), 0);
+  const f = searching ? null : dirFocus;
+  const activeCourse = !f ? '' : f.kind === 'c' ? f.name
+    : f.kind === 't' ? ((fullTree.find(g => g.types.some(x => x.t === f.name)) || {}).course || '') : '';
+  let html = searching ? `<div class="side-tip">搜尋／篩選中：右側列出所有符合的教案。點任一分類會清除搜尋。</div>` : '';
+  html += `<button type="button" class="side-btn side-all${f && f.kind === 'all' ? ' active' : ''}" data-fk="all"><span>全部教案（長清單）</span><span class="n">${total}</span></button>`;
+  html += fullTree.map(g => {
+    const n = g.types.reduce((s, x) => s + x.items.length, 0);
+    const isAct = g.course === activeCourse;
+    const subs = isAct && g.types.length ? `<div class="side-subs">${g.types.map(x =>
+      `<button type="button" class="side-btn side-t${f && f.kind === 't' && f.name === x.t ? ' active' : ''}" data-fk="t" data-fn="${esc(x.t)}"><span>${esc(x.t)}</span><span class="n">${x.items.length}</span></button>`
+    ).join('')}</div>` : '';
+    return `<div style="${courseStyle(g.course)}"><button type="button" class="side-btn side-c${isAct && f && f.kind === 'c' ? ' active' : ''}" data-fk="c" data-fn="${esc(g.course)}"><span>${esc(g.course)}</span><span class="n">${n}</span></button>${subs}</div>`;
+  }).join('');
+  side.innerHTML = html;
+  side.querySelectorAll('[data-fk]').forEach(b => b.onclick = () => setDirFocus(b.dataset.fk, b.dataset.fn));
+}
+function renderFocusBars(fullTree, tree, searching){
+  const jumpBox = document.getElementById('dirJump');
+  const pager = document.getElementById('dirPager');
+  if (!jumpBox || !pager) return;
+  jumpBox.className = '';
+  if (searching || !dirFocus || dirFocus.kind === 'all' || !tree.length){
+    jumpBox.innerHTML = '';
+    pager.innerHTML = '';
+    return;
+  }
+  const seq = focusSeq(fullTree);
+  const at = seq.findIndex(o => o.kind === dirFocus.kind && o.name === dirFocus.name);
+  const prev = at > 0 ? seq[at - 1] : null;
+  const next = at >= 0 && at < seq.length - 1 ? seq[at + 1] : null;
+  const g = tree[0];
+  const n = tree.reduce((s, x) => s + x.types.reduce((a, t) => a + t.items.length, 0), 0);
+  const path = dirFocus.kind === 't' ? `<span class="fb-path">${esc(g.course)} ›</span> ` : '';
+  const btn = (o, cls, txt) => o ? `<button type="button" class="ghost small ${cls}" data-fk="${o.kind}" data-fn="${esc(o.name)}">${txt}</button>` : '';
+  jumpBox.innerHTML = `<div class="focus-bar" style="${courseStyle(g.course)}">
+    <div class="fb-l">${path}<span class="fb-title">${esc(dirFocus.name)}</span><span class="fb-cnt">共 ${n} 筆</span></div>
+    <div class="fb-r">${n && !organizeMode ? `<button type="button" class="ghost small" data-exp="word">Word</button><button type="button" class="ghost small" data-exp="print">列印</button>` : ''}${btn(prev, '', '‹ 上一類')}${btn(next, '', '下一類 ›')}</div>
+  </div>`;
+  pager.innerHTML = (prev || next) ? `<div class="dir-pager">${btn(prev, 'pg-prev', '‹ 上一類：' + (prev ? esc(prev.label) : ''))}${btn(next, 'pg-next', '下一類：' + (next ? esc(next.label) : '') + ' ›')}</div>` : '';
+  [jumpBox, pager].forEach(box => box.querySelectorAll('[data-fk]').forEach(b => b.onclick = () => setDirFocus(b.dataset.fk, b.dataset.fn)));
+  jumpBox.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => groupExport(dirFocus.kind, dirFocus.name, b.dataset.exp));
+}
+
 function renderDirectoryBody(){
   const treeBox = document.getElementById('dirTree');
   if (!treeBox) return;
   const rows = filteredRows();
   const filtering = isFiltering();
-  const tree = treeOf(rows, !filtering);
-  const subCount = tree.reduce((s, g) => s + g.types.length, 0);
+  const searching = isSearching();
+  const fullTree = treeOf(rows, !filtering);
+  const tree = searching ? fullTree : focusTree(fullTree);
+  const focusOn = !searching && !!dirFocus && dirFocus.kind !== 'all';
+  const subCount = fullTree.reduce((s, g) => s + g.types.length, 0);
   const visiblePlanIds = tree.flatMap(g => {
-    const openC = filtering || !collapsedGroups.has('c:' + g.course);
+    const openC = filtering || focusOn || !collapsedGroups.has('c:' + g.course);
     return openC ? g.types.flatMap(x => x.items.map(p => Number(p.id))) : [];
   });
 
   document.getElementById('dirMeta').textContent = filtering
     ? `符合 ${rows.length} 筆（全部 ${plans.length} 筆）`
-    : `共 ${plans.length} 筆教案・${tree.length} 個主分類・${subCount} 個子分類`;
+    : `共 ${plans.length} 筆教案・${fullTree.length} 個主分類・${subCount} 個子分類`;
   document.getElementById('dirClearFilter').style.display = filtering ? '' : 'none';
 
   const orgBarBox = document.getElementById('dirOrgBar');
@@ -1698,25 +1846,8 @@ function renderDirectoryBody(){
     }
   }
 
-  const jumpBox = document.getElementById('dirJump');
-  if (tree.length >= 2){
-    jumpBox.className = 'dir-jump';
-    jumpBox.innerHTML = `<span class="dir-jump-lbl">快速跳轉：</span>` + tree.map((g, idx) => {
-      const n = g.types.reduce((s, x) => s + x.items.length, 0);
-      return `<button type="button" class="jump-pill" style="${courseStyle(g.course)}" data-idx="${idx}" data-course="${esc(g.course)}">${esc(g.course)}<span class="jn">(${n})</span></button>`;
-    }).join('');
-    jumpBox.querySelectorAll('.jump-pill').forEach(btn => {
-      btn.onclick = () => {
-        const cname = btn.dataset.course;
-        if (collapsedGroups.delete('c:' + cname)) renderDirectoryBody();
-        const sec = document.getElementById('dir-course-' + btn.dataset.idx);
-        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      };
-    });
-  } else {
-    jumpBox.className = '';
-    jumpBox.innerHTML = '';
-  }
+  renderDirSide(fullTree, searching);
+  renderFocusBars(fullTree, tree, searching);
 
   if (!tree.length){
     treeBox.innerHTML = '<div class="empty">沒有符合條件的教案，試試清除篩選或按上方「新增完整教案」。</div>';
@@ -1729,7 +1860,7 @@ function renderDirectoryBody(){
 
   const tbodyHtml = tree.map((g, idx) => {
     const n = g.types.reduce((s, x) => s + x.items.length, 0);
-    const openC = filtering || !collapsedGroups.has('c:' + g.course);
+    const openC = filtering || focusOn || !collapsedGroups.has('c:' + g.course);
     const courseObj = courses.find(c => c.name === g.course) || null;
     const courseIdx = courseObj ? courses.indexOf(courseObj) : -1;
     const slot = courseObj ? (courseObj.slot || '') : '';
@@ -1752,7 +1883,7 @@ function renderDirectoryBody(){
       catOps = `<span class="doc-cat-ops"><button type="button" class="doc-txt-btn" data-act="word" data-kind="c" data-name="${esc(g.course)}" title="整類下載 Word">Word</button><button type="button" class="doc-txt-btn" data-act="print" data-kind="c" data-name="${esc(g.course)}" title="整類列印">列印</button></span>`;
     }
 
-    let html = `<tr class="dir-course doc-cat-row" id="dir-course-${idx}" style="${st}" data-course-name="${esc(g.course)}" data-key="c:${esc(g.course)}">
+    let html = (focusOn && !organizeMode) ? '' : `<tr class="dir-course doc-cat-row" id="dir-course-${idx}" style="${st}" data-course-name="${esc(g.course)}" data-key="c:${esc(g.course)}">
       <td colspan="${colSpanAll}">
         <div class="doc-cat-bar">
           <span class="doc-cat-l">
@@ -1893,6 +2024,7 @@ function renderDirectoryBody(){
     }
     const actBtn = e.target.closest('button[data-act]');
     if (actBtn){ e.stopPropagation(); return groupExport(actBtn.dataset.kind, actBtn.dataset.name, actBtn.dataset.act); }
+    if (focusOn) return;   // 分欄閱讀時只顯示一類，不需收合
     const k = tr.dataset.key;
     if (collapsedGroups.has(k)) collapsedGroups.delete(k); else collapsedGroups.add(k);
     renderDirectoryBody();
