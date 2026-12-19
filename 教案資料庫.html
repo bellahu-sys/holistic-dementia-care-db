@@ -335,6 +335,17 @@
   .doc-row.moved td.doc-title-cell,.doc-row.moved td.doc-status-cell,.doc-row.moved td.doc-info-cell,.doc-row.moved td.doc-org-cell{background:#fff6e3}
   .doc-org-cell{text-align:center;white-space:nowrap;background:#fff;vertical-align:middle}
   .doc-org-ops{display:inline-flex;align-items:center;gap:4px}
+  .org-course-slot{font-size:12.5px;padding:2px 4px;border-radius:5px;border:1px solid var(--cb,#c7cce3);background:#fff;color:var(--cd,#444f82)}
+  .doc-cat-bar .doc-cat-ops.org-ops + .doc-cat-ops{margin-left:8px}
+  /* 編輯按鈕平時隱藏，滑鼠移上去才出現（觸控裝置一直顯示） */
+  @media (hover:hover){
+    .doc-cat-ops.org-ops,.org-sub-btns,.org-sub-sel,.doc-org-ops,.plan-chk:not(:checked){opacity:0;transition:opacity .12s}
+    .doc-cat-row:hover .doc-cat-ops.org-ops,.doc-cat-row:focus-within .doc-cat-ops.org-ops,
+    .doc-sub-cell:hover .org-sub-btns,.doc-sub-cell:focus-within .org-sub-btns,
+    .doc-sub-cell:hover .org-sub-sel,.doc-sub-cell:focus-within .org-sub-sel,
+    .doc-row:hover .doc-org-ops,.doc-row:focus-within .doc-org-ops,
+    .doc-row:hover .plan-chk,.plan-chk:focus{opacity:1}
+  }
 
   .name-edit-wrap{display:flex;gap:6px;align-items:center}
   .name-edit-wrap input{flex:1;min-width:120px}
@@ -381,8 +392,6 @@
   <button class="ghost active-nav" id="dirBtn">分類目錄</button>
   <button class="ghost" id="newBtn">新增完整教案</button>
   <button class="ghost" id="boardBtn">整體構思</button>
-  <button class="ghost" id="catBtn">管理分類</button>
-  <button class="ghost" id="reloadBtn">重新讀取</button>
 </header>
 
 <!-- 備忘區：一張備忘，記錄教案設計的構思與想做的事（預設收合） -->
@@ -474,7 +483,7 @@ let lastPlanId = null;            // 最後檢視或新增的教案，回目錄�
 let dirScrollY = 0;               // 進入教案前紀錄目錄捲動位置
 let dirSearch = '', dirStatus = '', dirCategory = '', dirSort = 'custom';
 let dirFocus = null;              // 目錄目前只顯示哪一類：{kind:'all'|'c'|'t', name}（畫面狀態，不暫存）
-let organizeMode = false;         // 整理模式開關（平時關閉保持簡潔目錄）
+const organizeMode = true;        // 分類目錄直接可編輯（已取消整理模式與管理分類頁）
 const selectedPlanIds = new Set();// 整理模式下已勾選待批次刪除的教案 ID
 let movedPlanId = null;           // 剛剛移動順序的教案 ID（短暫高亮）
 const PLAN_ORDER_KEY = 'hd_lesson_plan_order_v1';
@@ -1541,17 +1550,6 @@ function treeOf(rows, includeEmpty){
 }
 const gBtns = (kind, name) => `<button class="mini" data-act="word" data-kind="${kind}" data-name="${esc(name)}" title="全部下載成一份 Word">Word</button><button class="mini" data-act="print" data-kind="${kind}" data-name="${esc(name)}" title="全部列印">列印</button>`;
 
-function toggleOrganizeMode(){
-  organizeMode = !organizeMode;
-  if (!organizeMode) selectedPlanIds.clear();
-  const btn = document.getElementById('dirOrgToggle');
-  if (btn){
-    btn.classList.toggle('on', organizeMode);
-    btn.textContent = organizeMode ? '✓ 結束整理模式' : '⚙️ 整理模式';
-  }
-  renderDirectoryBody();
-  toast(organizeMode ? '已開啟整理模式：可直接排序、改名、搬移分類或勾選批次刪除' : '已關閉整理模式，恢復簡潔目錄');
-}
 
 async function openDirectory(opts = {}){
   await flushPlan();
@@ -1598,7 +1596,6 @@ function renderDirectory(){
       <h2>教案分類目錄</h2>
       <span class="dir-meta" id="dirMeta">載入中…</span>
       <div class="dir-actions">
-        <button type="button" class="org-toggle small${organizeMode ? ' on' : ''}" id="dirOrgToggle">${organizeMode ? '✓ 結束整理模式' : '⚙️ 整理模式'}</button>
         <button class="ghost small" id="dirExpAll">全部展開</button>
         <button class="ghost small" id="dirColAll">全部收合</button>
         <button class="ghost small" id="dirPrintBtn">列印目錄總表</button>
@@ -1666,7 +1663,6 @@ function renderDirectory(){
     document.getElementById('fCategory').value = '';
     renderDirectoryBody();
   };
-  document.getElementById('dirOrgToggle').onclick = toggleOrganizeMode;
   document.getElementById('dirExpAll').onclick = () => {
     collapsedGroups.clear();
     dirFocus = { kind: 'all', name: '' };
@@ -1794,7 +1790,7 @@ function renderFocusBars(fullTree, tree, searching){
   const btn = (o, cls, txt) => o ? `<button type="button" class="ghost small ${cls}" data-fk="${o.kind}" data-fn="${esc(o.name)}">${txt}</button>` : '';
   jumpBox.innerHTML = `<div class="focus-bar" style="${courseStyle(g.course)}">
     <div class="fb-l">${path}<span class="fb-title">${esc(dirFocus.name)}</span><span class="fb-cnt">共 ${n} 筆</span></div>
-    <div class="fb-r">${n && !organizeMode ? `<button type="button" class="ghost small" data-exp="word">Word</button><button type="button" class="ghost small" data-exp="print">列印</button>` : ''}${btn(prev, '', '‹ 上一類')}${btn(next, '', '下一類 ›')}</div>
+    <div class="fb-r">${n ? `<button type="button" class="ghost small" data-exp="word">Word</button><button type="button" class="ghost small" data-exp="print">列印</button>` : ''}${btn(prev, '', '‹ 上一類')}${btn(next, '', '下一類 ›')}</div>
   </div>`;
   pager.innerHTML = (prev || next) ? `<div class="dir-pager">${btn(prev, 'pg-prev', '‹ 上一類：' + (prev ? esc(prev.label) : ''))}${btn(next, 'pg-next', '下一類：' + (next ? esc(next.label) : '') + ' ›')}</div>` : '';
   [jumpBox, pager].forEach(box => box.querySelectorAll('[data-fk]').forEach(b => b.onclick = () => setDirFocus(b.dataset.fk, b.dataset.fn)));
@@ -1826,8 +1822,7 @@ function renderDirectoryBody(){
     if (organizeMode){
       orgBarBox.innerHTML = `<div class="org-bar">
         <div class="org-bar-l">
-          <span class="org-pill">⚙️ 整理模式中</span>
-          <span>可直接改名、↑↓ 調整順序、變更所屬主分類，或勾選多筆教案批次刪除</span>
+          <span>滑鼠移到分類或教案上，就會出現改名、↑↓ 排序、刪除；勾選教案可批次刪除</span>
         </div>
         <div class="org-bar-r">
           <button type="button" class="ghost small" id="orgAddCourseBtn">＋ 新增主分類</button>
@@ -1882,10 +1877,11 @@ function renderDirectoryBody(){
           <button type="button" class="org-cat-btn" data-org-course="down" data-cid="${courseObj.id}" ${courseIdx >= courses.length - 1 ? 'disabled' : ''} title="主分類往下移">↓</button>
           <button type="button" class="org-cat-btn" data-org-course="rename" data-cid="${courseObj.id}" title="重新命名主分類">✏️ 改名</button>
           <button type="button" class="org-cat-btn" data-org-course="addsub" data-cname="${esc(courseObj.name)}" title="在此主分類下新增子分類">＋ 子分類</button>
+          <select class="org-course-slot" data-cid="${courseObj.id}" title="時段">${SLOTS.map(s => `<option ${s === courseObj.slot ? 'selected' : ''}>${s}</option>`).join('')}</select>
           <button type="button" class="org-cat-btn org-del" data-org-course="del" data-cid="${courseObj.id}" title="刪除主分類">刪除</button>
-        </span>`;
+        </span>${n ? `<span class="doc-cat-ops"><button type="button" class="doc-txt-btn" data-act="word" data-kind="c" data-name="${esc(g.course)}" title="整類下載 Word">Word</button><button type="button" class="doc-txt-btn" data-act="print" data-kind="c" data-name="${esc(g.course)}" title="整類列印">列印</button></span>` : ''}`;
       } else {
-        catOps = `<span class="org-note">（系統分組，請將底下子分類移至主分類）</span>`;
+        catOps = `<span class="org-note">（系統分組，請用子分類下方的選單移到主分類）</span>`;
       }
     } else if (n){
       catOps = `<span class="doc-cat-ops"><button type="button" class="doc-txt-btn" data-act="word" data-kind="c" data-name="${esc(g.course)}" title="整類下載 Word">Word</button><button type="button" class="doc-txt-btn" data-act="print" data-kind="c" data-name="${esc(g.course)}" title="整類列印">列印</button></span>`;
@@ -1909,7 +1905,7 @@ function renderDirectoryBody(){
     if (!g.types.length){
       const emptyTip = organizeMode && courseObj
         ? `此主分類尚未建立子分類，可點右上方「＋ 子分類」直接新增。`
-        : `此主分類尚未建立子分類，可開啟「整理模式」或到上方「管理分類」新增。`;
+        : `此主分類尚未建立子分類。`;
       html += `<tr style="${st}"><td colspan="${colSpanAll}" class="doc-empty-cell">${emptyTip}</td></tr>`;
       return html;
     }
@@ -1923,7 +1919,7 @@ function renderDirectoryBody(){
       const isOrphan = !isUncatRow && !catObj;
       const regIdx = catObj ? regCatsInCourse.indexOf(catObj) : -1;
 
-      const subExp = !organizeMode && x.items.length
+      const subExp = x.items.length
         ? `<span class="doc-sub-exp"><button type="button" class="doc-txt-btn" style="font-size:12px" data-act="word" data-kind="t" data-name="${esc(x.t)}" title="此子分類下載 Word">Word</button><button type="button" class="doc-txt-btn" style="font-size:12px" data-act="print" data-kind="t" data-name="${esc(x.t)}" title="此子分類列印">列印</button></span>`
         : '';
 
@@ -2025,6 +2021,15 @@ function renderDirectoryBody(){
     </table>
   </div>`;
 
+  treeBox.querySelectorAll('.org-course-slot').forEach(sel => {
+    sel.onclick = e => e.stopPropagation();
+    sel.onchange = async e => {
+      e.stopPropagation();
+      const { error } = await sb.from('lesson_courses').update({ slot: sel.value }).eq('id', +sel.dataset.cid);
+      if (error) return toast('儲存失敗：' + error.message);
+      await refreshAfterCatChange(); toast('已儲存時段');
+    };
+  });
   treeBox.querySelectorAll('.doc-cat-row').forEach(tr => tr.onclick = e => {
     const orgCourseBtn = e.target.closest('button[data-org-course]');
     if (orgCourseBtn){
@@ -2584,9 +2589,7 @@ document.getElementById('quickBtn').onclick = quickSave;
 document.getElementById('quickInput').onkeydown = e => { if (e.key === 'Enter') quickSave(); };
 document.getElementById('dirBtn').onclick = () => openDirectory();
 document.getElementById('newBtn').onclick = () => newPlan();
-document.getElementById('catBtn').onclick = () => openCatManager();
 document.getElementById('boardBtn').onclick = () => pageView === 'board' ? openDirectory() : openBoard();
-document.getElementById('reloadBtn').onclick = async () => { await flushPlan(); await Promise.all([loadCats(), loadPlanOrder()]); await loadPlans(pageView === 'plan' && current ? current.id : null); loadMemo(); };
 document.getElementById('memoHead').onclick = toggleMemo;
 
 /* ================= 帶去《課程教案規畫》備課 ================= */
