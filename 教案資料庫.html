@@ -126,6 +126,7 @@
   .doc-sub-tools{margin-top:5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .doc-sub-add{background:transparent;border:none;padding:0;font-size:12.5px;font-weight:600;color:var(--cm,#5b6aa8);cursor:pointer}
   .doc-sub-add:hover{background:transparent;color:var(--cd,#444f82);text-decoration:underline}
+  .doc-sub-move{font-size:12.5px;padding:1px 4px;border-radius:5px;border:1px solid var(--cb,#c7cce3);background:#fff;color:var(--cd,#444f82);max-width:100%;cursor:pointer}
   .doc-sub-exp{opacity:0;transition:opacity .12s;display:inline-flex;gap:6px}
   .doc-sub-cell:hover .doc-sub-exp,.doc-sub-cell:focus-within .doc-sub-exp{opacity:1}
 
@@ -833,9 +834,18 @@ async function doDeleteCourse(id, moveToCourse){
   if (!k) return { error: '找不到這個主分類' };
   const nt = cats.filter(c => c.course === k.name).length;
   if (nt){
-    if (!moveToCourse) return { error: `請先選擇這 ${nt} 個子分類要移到哪個主分類` };
-    const r = await sb.from('lesson_categories').update({ course: moveToCourse }).eq('course', k.name);
-    if (r.error) return { error: '移動子分類失敗：' + r.error.message };
+    if (!moveToCourse) return { error: `請先選擇這 ${nt} 個子分類要怎麼處理` };
+    if (moveToCourse === '__delsubs__'){
+      const names = cats.filter(c => c.course === k.name).map(c => c.name);
+      const used = plans.filter(p => names.includes(p.category)).length;
+      if (used) return { error: `這些子分類底下還有 ${used} 份教案，不能一併刪除，請改選移到其他主分類` };
+      const r = await sb.from('lesson_categories').delete().eq('course', k.name);
+      if (r.error) return { error: '刪除子分類失敗：' + r.error.message };
+      names.forEach(n => collapsedGroups.delete('t:' + n));
+    } else {
+      const r = await sb.from('lesson_categories').update({ course: moveToCourse === '__uncat__' ? '' : moveToCourse }).eq('course', k.name);
+      if (r.error) return { error: '移動子分類失敗：' + r.error.message };
+    }
   }
   const { error } = await sb.from('lesson_courses').delete().eq('id', id);
   if (error) return { error: '刪除失敗：' + error.message };
@@ -1028,20 +1038,18 @@ function openDeleteCourseModal(id){
   if (!k) return;
   const subList = cats.filter(c => c.course === k.name);
   const others = courses.filter(o => o.id !== id);
-  if (subList.length && !others.length){
-    return toast('至少需要保留一個其他主分類，才能先移走底下的子分類');
-  }
+  const usedN = plans.filter(p => subList.some(c => c.name === p.category)).length;
   const bodyHtml = subList.length
-    ? `<p class="pm-sub">主分類「<b>${esc(k.name)}</b>」底下還有 <b>${subList.length}</b> 個子分類（${subList.slice(0, 5).map(c => esc(c.name)).join('、')}${subList.length > 5 ? '…' : ''}）。請先選擇要把它們移到哪個主分類，再刪除：</p>
-       <div class="pm-fg"><label for="omMoveCourse">將這 ${subList.length} 個子分類移到：</label>
-         <select id="omMoveCourse"><option value="">請選擇目標主分類…</option>${others.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('')}</select>
+    ? `<p class="pm-sub">主分類「<b>${esc(k.name)}</b>」底下還有 <b>${subList.length}</b> 個子分類（${subList.slice(0, 5).map(c => esc(c.name)).join('、')}${subList.length > 5 ? '…' : ''}），共 <b>${usedN}</b> 份教案。請選擇這些子分類要怎麼處理，再刪除：</p>
+       <div class="pm-fg"><label for="omMoveCourse">這 ${subList.length} 個子分類：</label>
+         <select id="omMoveCourse"><option value="">請選擇處理方式…</option>${usedN ? '' : `<option value="__delsubs__">一併刪除（底下沒有教案）</option>`}<option value="__uncat__">移到「未歸類」，之後再整理</option>${others.map(o => `<option value="${esc(o.name)}">移到：${esc(o.name)}</option>`).join('')}</select>
        </div>`
     : `<p class="pm-sub">確定要刪除主分類「<b>${esc(k.name)}</b>」嗎？（目前底下沒有子分類）</p>`;
   openOrgModal({
     title: '🗑️ 刪除主分類',
     danger: true,
     bodyHtml,
-    confirmText: subList.length ? '移動子分類並刪除' : '確定刪除',
+    confirmText: '確定刪除',
     onConfirm: async setErr => {
       const to = subList.length ? document.getElementById('omMoveCourse').value : '';
       const r = await doDeleteCourse(id, to);
@@ -1944,9 +1952,17 @@ function renderDirectoryBody(){
         if (parts.length) orgSubHtml = `<div class="org-sub-panel">${parts.join('')}</div>`;
       }
 
+      let quickMove = '';
+      if (!organizeMode && !isUncatRow && courses.length){
+        const curC = catObj && courses.some(k => k.name === catObj.course) ? catObj.course : '';
+        const opts = courses.filter(o => o.name !== curC);
+        if (opts.length) quickMove = `<select class="doc-sub-move" data-cat-id="${catObj ? catObj.id : ''}" data-cat-name="${esc(x.t)}" title="把這個子分類（連同底下教案）移到其他主分類"><option value="" selected>${isOrphan || !curC ? '歸入主分類…' : '移到其他主分類…'}</option>${opts.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('')}</select>`;
+      }
+
       const subCellInner = `<div class="doc-sub-name">${esc(x.t)}<span class="doc-sub-cnt">(${x.items.length})</span>${isOrphan ? '<span class="orphan-tag">未登錄</span>' : ''}</div>
         <div class="doc-sub-tools">
           <button type="button" class="doc-sub-add" data-add-cat="${esc(addVal)}" title="在此子分類下新增教案">＋ 新增</button>
+          ${quickMove}
           ${subExp}
         </div>
         ${orgSubHtml}`;
@@ -2050,13 +2066,15 @@ function renderDirectoryBody(){
     if (act === 'rename') return openRenameCatModal(cid, cname);
     if (act === 'del') return openDeleteCatModal(cid, cname);
   });
-  treeBox.querySelectorAll('.org-sub-course').forEach(sel => sel.onchange = e => {
+  treeBox.querySelectorAll('.org-sub-course, .doc-sub-move').forEach(sel => sel.onchange = e => {
     e.stopPropagation();
     if (!sel.value) return;
+    if (sel.classList.contains('doc-sub-move') && !confirm(`要把子分類「${sel.dataset.catName}」（連同底下教案）移到「${sel.value}」嗎？`)){ sel.value = ''; return; }
     const cid = sel.dataset.catId ? +sel.dataset.catId : null;
     if (cid) doSetCatCourse(cid, sel.value);
     else doAssignOrphanCourse(sel.dataset.catName, sel.value);
   });
+  treeBox.querySelectorAll('.doc-sub-move').forEach(sel => sel.onclick = e => e.stopPropagation());
   treeBox.querySelectorAll('.org-sub-sel-chk').forEach(chk => chk.onchange = e => {
     e.stopPropagation();
     const ids = (chk.dataset.planIds || '').split(',').filter(Boolean).map(Number);
