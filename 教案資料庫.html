@@ -306,8 +306,8 @@
   button.danger-solid:hover:not(:disabled){background:#824052;border-color:#67303f;color:#fff}
   button.mini-btn{padding:2px 7px;font-size:12.5px;border-radius:5px;line-height:1.35;font-weight:700}
 
-  .org-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 14px;margin-bottom:10px;background:#fdfaf5;border:1px solid #ead9c2;border-left:4px solid #b7793a;border-radius:8px;position:sticky;top:calc(var(--lz-nav-h,56px) + 6px);z-index:20;box-shadow:0 2px 8px rgba(43,42,40,.06)}
-  .org-bar-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:#6f451c}
+  .org-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .org-bar-l{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
   .org-bar-l .org-pill{background:#b7793a;color:#fff;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700}
   .org-bar-r{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
   .org-sel-cnt{font-size:14px;font-weight:700;color:#824052;background:#f8eef1;border:1px solid #ead4da;padding:3px 10px;border-radius:999px}
@@ -1595,11 +1595,6 @@ function renderDirectory(){
     <div class="dir-head">
       <h2>教案分類目錄</h2>
       <span class="dir-meta" id="dirMeta">載入中…</span>
-      <div class="dir-actions">
-        <button class="ghost small" id="dirExpAll">全部展開</button>
-        <button class="ghost small" id="dirColAll">全部收合</button>
-        <button class="ghost small" id="dirPrintBtn">列印目錄總表</button>
-      </div>
     </div>
     <div class="dir-filters">
       <div class="dir-search-wrap">
@@ -1663,17 +1658,6 @@ function renderDirectory(){
     document.getElementById('fCategory').value = '';
     renderDirectoryBody();
   };
-  document.getElementById('dirExpAll').onclick = () => {
-    collapsedGroups.clear();
-    dirFocus = { kind: 'all', name: '' };
-    renderDirectoryBody();
-  };
-  document.getElementById('dirColAll').onclick = () => {
-    courseNames().forEach(k => collapsedGroups.add('c:' + k));
-    dirFocus = { kind: 'all', name: '' };
-    renderDirectoryBody();
-  };
-  document.getElementById('dirPrintBtn').onclick = printDirectory;
 
   renderDirectoryBody();
 }
@@ -1688,10 +1672,12 @@ function updateOrgBarSelection(visibleIds){
   if (cntEl){
     cntEl.textContent = `已勾選 ${picked.length} 筆`;
     cntEl.classList.toggle('zero', picked.length === 0);
+    cntEl.style.display = picked.length ? '' : 'none';
   }
   if (batchBtn){
     batchBtn.disabled = picked.length === 0;
-    batchBtn.textContent = `🗑️ 批次刪除已勾選（${picked.length}）`;
+    batchBtn.style.display = picked.length ? '' : 'none';
+    batchBtn.textContent = `批次刪除（${picked.length}）`;
   }
   if (selAllBtn){
     const allChecked = visibleIds.length > 0 && picked.length === visibleIds.length;
@@ -1822,16 +1808,17 @@ function renderDirectoryBody(){
     if (organizeMode){
       orgBarBox.innerHTML = `<div class="org-bar">
         <div class="org-bar-l">
-          <span>滑鼠移到分類或教案上，就會出現改名、↑↓ 排序、刪除；勾選教案可批次刪除</span>
+          <button type="button" class="ghost small" id="orgAddCourseBtn">＋ 新增主分類</button>
+          <button type="button" class="ghost small" id="dirPrintBtn">列印目錄總表</button>
         </div>
         <div class="org-bar-r">
-          <button type="button" class="ghost small" id="orgAddCourseBtn">＋ 新增主分類</button>
-          <span class="org-sel-cnt zero" id="orgSelCnt">已勾選 0 筆</span>
+          <span class="org-sel-cnt zero" id="orgSelCnt" style="display:none">已勾選 0 筆</span>
+          <button type="button" class="danger-solid small" id="orgBatchDelBtn" style="display:none" disabled>批次刪除（0）</button>
           <button type="button" class="ghost small" id="orgSelAllBtn">全選目前顯示</button>
-          <button type="button" class="danger-solid small" id="orgBatchDelBtn" disabled>🗑️ 批次刪除已勾選（0）</button>
         </div>
       </div>`;
       document.getElementById('orgAddCourseBtn').onclick = openAddCourseModal;
+      document.getElementById('dirPrintBtn').onclick = printDirectory;
       document.getElementById('orgSelAllBtn').onclick = () => {
         const allChecked = visiblePlanIds.length > 0 && visiblePlanIds.every(id => selectedPlanIds.has(id));
         visiblePlanIds.forEach(id => { if (allChecked) selectedPlanIds.delete(id); else selectedPlanIds.add(id); });
