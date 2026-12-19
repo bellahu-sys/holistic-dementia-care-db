@@ -36,21 +36,34 @@
   .cat{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:16px;overflow:hidden}
   .cat h2{margin:0;font-size:18px;padding:10px 14px;background:var(--main-soft);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
   .cat h2 .n{font-size:14px;font-weight:600;color:#444}
-  .rule{display:grid;grid-template-columns:32px 1fr 180px 150px;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start}
-  .rule:last-child{border-bottom:none}
-  .rule .no{font-weight:700;padding-top:8px;text-align:right}
-  .rule .body{display:grid;gap:6px}
-  .rule .body input.title{font-weight:700}
-  .rule .ops{display:flex;gap:4px;flex-wrap:wrap;padding-top:2px}
-  .rule.draft{background:#fffdf6}
-  .rule .meta{font-size:14px;color:#444}
+  table.rt{width:100%;border-collapse:collapse;table-layout:fixed}
+  table.rt th,table.rt td{border:1px solid var(--line);padding:0;vertical-align:top}
+  table.rt th{background:#fafaf5;font-size:15px;padding:6px 8px;text-align:left;color:#333}
+  table.rt td.no{text-align:center;font-weight:700;padding:8px 4px;width:48px}
+  table.rt .cell{min-height:40px;padding:8px 10px;white-space:pre-wrap;word-break:break-word;outline:none;line-height:1.6}
+  table.rt .cell:focus{background:#fffbe8;box-shadow:inset 0 0 0 2px #d9c97a}
+  table.rt .cell:empty::before{content:attr(data-ph);color:#666}
+  table.rt .cell.title{font-weight:700}
+  table.rt td.st,table.rt td.ops{padding:6px}
+  table.rt td select{font-size:15px;padding:4px 6px}
+  table.rt tr.draft td{background:#fffdf6}
+  .cat h2 .r{display:flex;gap:10px;align-items:center}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-start;justify-content:center;z-index:950;padding:60px 16px;overflow:auto}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:10px;max-width:640px;width:100%;padding:18px 20px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+  .modal h3{margin:0 0 10px;font-size:19px}
+  .modal .fg{margin:10px 0}
+  .modal .fg label{display:block;font-weight:700;margin-bottom:4px}
+  .modal .pv{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#fafaf5;font-size:15px}
+  .modal .pv ol{margin:0;padding-left:1.4em}
+  .modal .act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+  .modal .err{color:var(--warn);font-weight:700;min-height:1.4em}
   .empty{padding:40px;text-align:center;color:#444}
   .msg{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900}
   .msg.show{opacity:.94}
   #printArea{display:none}
   @media (max-width:800px){
-    .rule{grid-template-columns:26px 1fr}
-    .rule .st,.rule .ops{grid-column:2}
+    table.rt col.c-desc{width:auto}
     .quick{min-width:0;flex-wrap:wrap}.quick input.cat{width:100%}
   }
   /* 列印：給長輩看的大字版 */
@@ -89,16 +102,27 @@
   <select id="fStatus"><option value="">全部</option><option>草稿</option><option>定稿</option></select>
   <input id="search" placeholder="搜尋規則" style="width:220px">
   <div class="right">
+    <button class="ghost" id="importBtn">從教案資料庫搬入</button>
+    <button class="ghost" id="wordBtn">下載 Word</button>
     <button class="ghost" id="printBtn">列印給長輩（只印定稿）</button>
     <button class="ghost" id="printAllBtn">列印全部（含草稿）</button>
   </div>
 </div>
-<p class="hint">平時想到的教室規則都記在這裡，先存成「草稿」；確定要用的改成「定稿」。據點開始運作後，可以一次列印成大字版，向長輩與家屬說明。修改後會自動存入雲端。</p>
+<p class="hint">平時想到的教室規則都記在這裡，點表格的格子就能直接修改，停止打字後自動存入雲端。先存成「草稿」，確定要用的改成「定稿」。據點開始運作後，可以列印成大字版向長輩與家屬說明，或下載 Word 表格再編輯。</p>
 
 <datalist id="catList"></datalist>
 <div class="wrap" id="list"><div class="empty">載入中…</div></div>
 <div id="printArea" class="pr"></div>
 <div class="msg" id="msg"></div>
+<div class="modal-bg" id="impBg"><div class="modal">
+  <h3>從教案資料庫搬入規則</h3>
+  <p style="margin:0 0 6px">選一個教案子分類，裡面的每份教案會變成一條規則（教案名稱＝規則，其他內容整理成說明），搬入後會從教案資料庫刪除這些教案。</p>
+  <div class="fg"><label for="impSrc">教案子分類</label><select id="impSrc"><option value="">讀取中…</option></select></div>
+  <div class="fg"><label for="impCat">放到哪個規則類別</label><input id="impCat" list="catList" placeholder="例：上課與教室規範"></div>
+  <div class="pv" id="impPv">請先選擇子分類</div>
+  <div class="err" id="impErr"></div>
+  <div class="act"><button class="ghost" id="impCancel">取消</button><button class="danger" id="impOk">搬入並從教案刪除</button></div>
+</div></div>
 
 <script>
 const TABLE = 'station_rules';
@@ -196,7 +220,6 @@ async function move(id, d){
 
 /* ---------- 畫面 ---------- */
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 
 function render(){
   document.getElementById('catList').innerHTML = cats().map(c => `<option value="${esc(c)}">`).join('');
@@ -209,47 +232,155 @@ function render(){
     const list = shown.filter(r => r.category === c).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id);
     if (!list.length) return '';
     const done = list.filter(r => r.status === '定稿').length;
-    return `<div class="cat"><h2><span>${esc(c)}</span><span class="n">${list.length} 條（定稿 ${done}）</span></h2>` +
-      list.map((r, i) => `
-      <div class="rule ${r.status === '草稿' ? 'draft' : ''}" data-id="${r.id}">
-        <div class="no">${i + 1}.</div>
-        <div class="body">
-          <input class="title" data-f="title" value="${esc(r.title)}" placeholder="規則（一句話）">
-          <textarea data-f="content" rows="1" placeholder="補充說明（為什麼、怎麼做、例外情況）">${esc(r.content)}</textarea>
-        </div>
-        <div class="st">
-          <select data-f="status"><option ${r.status === '草稿' ? 'selected' : ''}>草稿</option><option ${r.status === '定稿' ? 'selected' : ''}>定稿</option></select>
-          <input data-f="category" list="catList" value="${esc(r.category)}" title="類別" style="margin-top:6px">
-        </div>
-        <div class="ops">
-          <button class="ghost small" onclick="move(${r.id},-1)" title="上移">↑</button>
-          <button class="ghost small" onclick="move(${r.id},1)" title="下移">↓</button>
-          <button class="danger small" onclick="delRule(${r.id})">刪除</button>
-        </div>
-      </div>`).join('') + '</div>';
+    const others = cats().filter(x => x !== c);
+    return `<div class="cat"><h2><span>${esc(c)}</span><span class="r"><span class="n">${list.length} 條（定稿 ${done}）</span><button class="ghost small" data-add="${esc(c)}">＋ 新增一列</button></span></h2>
+      <table class="rt"><colgroup><col style="width:48px"><col style="width:30%"><col class="c-desc"><col style="width:96px"><col style="width:120px"></colgroup>
+      <tr><th style="text-align:center">編號</th><th>規則</th><th>說明（為什麼、怎麼做、例外）</th><th>狀態</th><th>操作</th></tr>` +
+      list.map((r, i) => `<tr class="${r.status === '草稿' ? 'draft' : ''}" data-id="${r.id}">
+        <td class="no">${i + 1}</td>
+        <td><div class="cell title" contenteditable="plaintext-only" data-f="title" data-ph="規則（一句話）">${esc(r.title)}</div></td>
+        <td><div class="cell" contenteditable="plaintext-only" data-f="content" data-ph="點此輸入說明…">${esc(r.content)}</div></td>
+        <td class="st"><select data-f="status"><option ${r.status === '草稿' ? 'selected' : ''}>草稿</option><option ${r.status === '定稿' ? 'selected' : ''}>定稿</option></select></td>
+        <td class="ops"><select data-op="1"><option value="" selected>編輯…</option>${i > 0 ? '<option value="up">往上移</option>' : ''}${i < list.length - 1 ? '<option value="down">往下移</option>' : ''}<optgroup label="移到類別">${others.map(o => `<option value="cat:${esc(o)}">${esc(o)}</option>`).join('')}<option value="newcat">新類別…</option></optgroup><option value="del">刪除</option></select></td>
+      </tr>`).join('') + '</table></div>';
   }).join('');
   box.innerHTML = html || '<div class="empty">沒有符合的規則</div>';
-  box.querySelectorAll('textarea').forEach(grow);
 }
 
 document.getElementById('list').addEventListener('input', e => {
-  const t = e.target, row = t.closest('.rule');
+  const t = e.target, row = t.closest('tr[data-id]');
   if (!row || !t.dataset.f) return;
   const r = rules.find(x => x.id === +row.dataset.id);
-  if (t.tagName === 'TEXTAREA') grow(t);
-  r[t.dataset.f] = t.value;
+  if (!r) return;
+  r[t.dataset.f] = t.tagName === 'SELECT' ? t.value : t.innerText.replace(/\n+$/, '');
   if (t.dataset.f === 'status') row.classList.toggle('draft', t.value === '草稿');
   scheduleSave(r.id);
 });
-// 類別改完（離開欄位）才重新分組，避免打字中畫面跳動
+document.getElementById('list').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.f === 'title'){ e.preventDefault(); e.target.blur(); }
+});
 document.getElementById('list').addEventListener('change', e => {
-  if (e.target.dataset.f === 'category'){
-    const r = rules.find(x => x.id === +e.target.closest('.rule').dataset.id);
-    r.category = e.target.value.trim() || '其他';
-    r.sort_order = Math.max(0, ...rules.filter(x => x.category === r.category && x.id !== r.id).map(x => x.sort_order || 0)) + 10;
-    scheduleSave(r.id); render();
+  const t = e.target;
+  if (t.dataset.f === 'status'){
+    const r = rules.find(x => x.id === +t.closest('tr').dataset.id);
+    if (r){ r.status = t.value; scheduleSave(r.id); }
+    return;
+  }
+  if (!t.dataset.op) return;
+  const id = +t.closest('tr').dataset.id, act = t.value;
+  t.value = '';
+  if (act === 'up') return move(id, -1);
+  if (act === 'down') return move(id, 1);
+  if (act === 'del') return delRule(id);
+  if (act === 'newcat' || act.startsWith('cat:')){
+    const r = rules.find(x => x.id === id);
+    const nc = act === 'newcat' ? (prompt('新類別名稱：') || '').trim() : act.slice(4);
+    if (!r || !nc) return;
+    r.category = nc;
+    r.sort_order = Math.max(0, ...rules.filter(x => x.category === nc && x.id !== r.id).map(x => x.sort_order || 0)) + 10;
+    scheduleSave(r.id); render(); toast(`已移到「${nc}」`);
   }
 });
+document.getElementById('list').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-add]');
+  if (!b) return;
+  const category = b.dataset.add;
+  const maxSort = Math.max(0, ...rules.filter(r => r.category === category).map(r => r.sort_order || 0));
+  setState('儲存中…', 'busy');
+  const { data, error } = await sb.from(TABLE).insert({ category, title:'新規則', status:'草稿', sort_order: maxSort + 10 }).select().single();
+  if (error){ setState('儲存失敗', 'err'); return toast('新增失敗：' + error.message); }
+  rules.push(data); setState('已儲存'); render();
+  const cell = document.querySelector(`tr[data-id="${data.id}"] .cell.title`);
+  if (cell){ cell.focus(); document.getSelection().selectAllChildren(cell); }
+});
+
+/* ---------- 下載 Word（可直接在 Word 裡編輯的表格，每類多留空白列可手寫補充） ---------- */
+async function downloadWord(){
+  await flushAll();
+  if (!rules.length) return toast('還沒有規則');
+  const td = 'border:1px solid #888;padding:5pt 6pt;vertical-align:top;';
+  const th = td + 'background:#eeeeee;font-weight:bold;';
+  const body = cats().map(c => {
+    const rs = rules.filter(r => r.category === c).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id);
+    if (!rs.length) return '';
+    const blank = [1, 2, 3].map(k => `<tr style="height:28pt"><td style="${td}text-align:center">${rs.length + k}</td><td style="${td}"></td><td style="${td}"></td><td style="${td}"></td></tr>`).join('');
+    return `<p style="font-size:14pt;font-weight:bold;margin:14pt 0 4pt">${esc(c)}</p>
+      <table width="100%" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12pt">
+      <tr><td style="${th}width:8%;text-align:center">編號</td><td style="${th}width:30%">規則</td><td style="${th}">說明</td><td style="${th}width:10%">狀態</td></tr>
+      ${rs.map((r, i) => `<tr><td style="${td}text-align:center">${i + 1}</td><td style="${td}font-weight:bold">${esc(r.title)}</td><td style="${td}white-space:pre-wrap">${esc(r.content).replace(/\n/g, '<br>')}</td><td style="${td}">${esc(r.status)}</td></tr>`).join('')}
+      ${blank}</table>`;
+  }).join('');
+  const brand = (window.LZ_REGISTRY && LZ_REGISTRY.site && LZ_REGISTRY.site.brand || '').split('｜')[0].trim();
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>上課規則說明</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+<style>@page WordSection1{size:21cm 29.7cm;margin:2cm}div.WordSection1{page:WordSection1}body{font-family:'Microsoft JhengHei';font-size:12pt}</style>
+</head><body><div class="WordSection1"><p style="text-align:center;font-size:18pt;font-weight:bold;margin:0">上課規則說明</p><p style="text-align:center;font-size:12pt;margin:2pt 0 8pt">${esc(brand)}</p>${body}</div></body></html>`;
+  const blob = new Blob(['\ufeff', html], { type:'application/msword' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '規則說明.doc';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- 從教案資料庫搬入（教案 → 規則，搬完刪除教案） ---------- */
+const PLAN_FIELDS = [['theme','單元主題'],['target_group','適用對象'],['duration_min','時間（分鐘）'],['group_size','人數'],['objectives','活動目標'],['materials','準備材料'],['procedure','活動流程'],['adaptations','分級調整'],['safety_notes','安全注意事項'],['inspiration','靈感來源／筆記'],['tags','標籤']];
+let impPlans = [];
+function impClose(){ document.getElementById('impBg').classList.remove('open'); }
+async function openImport(){
+  document.getElementById('impErr').textContent = '';
+  document.getElementById('impPv').textContent = '請先選擇子分類';
+  document.getElementById('impBg').classList.add('open');
+  const { data, error } = await sb.from('lesson_plans').select('id,category');
+  const sel = document.getElementById('impSrc');
+  if (error){ sel.innerHTML = '<option value="">讀取失敗</option>'; return; }
+  const cnt = {};
+  (data || []).forEach(p => { if (p.category) cnt[p.category] = (cnt[p.category] || 0) + 1; });
+  sel.innerHTML = '<option value="">請選擇…</option>' + Object.keys(cnt).sort().map(c => `<option value="${esc(c)}">${esc(c)}（${cnt[c]} 份）</option>`).join('');
+}
+async function impPreview(){
+  const src = document.getElementById('impSrc').value;
+  const pv = document.getElementById('impPv');
+  impPlans = [];
+  if (!src){ pv.textContent = '請先選擇子分類'; return; }
+  if (!document.getElementById('impCat').value.trim()) document.getElementById('impCat').value = src;
+  pv.textContent = '讀取中…';
+  const { data, error } = await sb.from('lesson_plans').select('*').eq('category', src).order('id');
+  if (error){ pv.textContent = '讀取失敗：' + error.message; return; }
+  impPlans = data || [];
+  pv.innerHTML = `共 ${impPlans.length} 份，會變成以下規則：<ol>${impPlans.map(p => `<li>${esc(p.title)}</li>`).join('')}</ol>`;
+}
+async function doImport(){
+  const err = document.getElementById('impErr');
+  const category = document.getElementById('impCat').value.trim();
+  if (!impPlans.length) return err.textContent = '請先選擇有教案的子分類';
+  if (!category) return err.textContent = '請填規則類別';
+  if (!confirm(`確定把 ${impPlans.length} 份教案搬到規則「${category}」，並從教案資料庫刪除嗎？刪除後無法復原。`)) return;
+  const ids = impPlans.map(p => p.id);
+  const { data: recs } = await sb.from('lesson_plan_records').select('*').in('plan_id', ids).order('run_date');
+  let sort = Math.max(0, ...rules.filter(r => r.category === category).map(r => r.sort_order || 0));
+  const rows = impPlans.map(p => {
+    const parts = PLAN_FIELDS.filter(([k]) => p[k] !== null && p[k] !== undefined && String(p[k]).trim() !== '').map(([k, l]) => `【${l}】\n${String(p[k]).trim()}`);
+    const rr = (recs || []).filter(r => r.plan_id === p.id);
+    if (rr.length) parts.push('【執行紀錄】\n' + rr.map(r => [r.run_date, r.participants ? r.participants + ' 人' : '', r.leader, r.observation, r.improvement ? '改進：' + r.improvement : ''].filter(Boolean).join('｜')).join('\n'));
+    sort += 10;
+    return { category, title: p.title || '（未命名）', content: parts.join('\n\n') || null, status: p.status === '定稿' ? '定稿' : '草稿', sort_order: sort };
+  });
+  err.textContent = '搬入中…';
+  const ins = await sb.from(TABLE).insert(rows).select();
+  if (ins.error) return err.textContent = '搬入失敗（教案沒有刪除）：' + ins.error.message;
+  await sb.from('lesson_plan_records').delete().in('plan_id', ids);
+  const del = await sb.from('lesson_plans').delete().in('id', ids);
+  rules = rules.concat(ins.data || []);
+  impClose(); render();
+  toast(del.error ? '規則已搬入，但刪除教案失敗：' + del.error.message : `已搬入 ${rows.length} 條規則，並從教案資料庫刪除`);
+}
+document.getElementById('importBtn').onclick = openImport;
+document.getElementById('impSrc').onchange = impPreview;
+document.getElementById('impCancel').onclick = impClose;
+document.getElementById('impOk').onclick = doImport;
+document.getElementById('wordBtn').onclick = downloadWord;
 
 /* ---------- 列印（大字版） ---------- */
 async function printRules(onlyFinal){
