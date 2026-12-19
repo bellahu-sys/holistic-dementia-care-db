@@ -314,7 +314,8 @@
   .org-sel-cnt.zero{color:var(--sub);background:#f3f1ec;border-color:var(--line)}
 
   .doc-table.org-on thead th.c-sub{width:255px}
-  .doc-table thead th.c-org{width:152px;text-align:center}
+  .doc-table thead th.c-org{width:120px;text-align:center}
+  .plan-menu{width:100%;max-width:110px}
   .doc-cat-ops.org-ops{gap:5px;flex-wrap:wrap}
   .org-cat-btn{padding:2px 8px;font-size:12.5px;border-radius:5px;border:1px solid var(--cb,#c7cce3);background:rgba(255,255,255,.85);color:var(--cd,#444f82);font-weight:700;cursor:pointer}
   .org-cat-btn:hover:not(:disabled){background:#fff;border-color:var(--cm,#5b6aa8);color:var(--cd,#444f82)}
@@ -688,6 +689,40 @@ function cleanupPlanOrderIds(removedIds){
     }
   });
   return changed;
+}
+// 「移到子分類」選項：依主分類分組列出所有子分類（排除目前所在的子分類）
+function planTargetOptions(cur){
+  let h = '';
+  courseNames().forEach(k => {
+    const ts = typesOf(k).filter(t => t !== cur);
+    if (ts.length) h += `<optgroup label="移到：${esc(k)}">${ts.map(t => `<option value="to:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup>`;
+  });
+  return h;
+}
+function openMovePlansModal(ids, cur){
+  const p = ids.length === 1 ? plans.find(x => Number(x.id) === Number(ids[0])) : null;
+  openOrgModal({
+    title: '移到其他子分類',
+    bodyHtml: `<p class="pm-sub">${p ? `教案「<b>${esc(p.title)}</b>」` : `已勾選的 <b>${ids.length}</b> 份教案`}要移到哪個子分類？</p>
+      <div class="pm-fg"><label for="omMovePlan">目標子分類</label><select id="omMovePlan"><option value="">請選擇…</option>${planTargetOptions(cur || null)}</select></div>`,
+    confirmText: '移動',
+    onConfirm: async setErr => {
+      const v = document.getElementById('omMovePlan').value;
+      if (!v){ setErr('請選擇目標子分類'); return true; }
+      await movePlansToCat(ids, v.slice(3));
+    }
+  });
+}
+async function movePlansToCat(ids, cat){
+  ids = ids.map(Number).filter(Boolean);
+  if (!ids.length || !cat) return;
+  const { error } = await sb.from('lesson_plans').update({ category: cat }).in('id', ids);
+  if (error) return toast('移動失敗：' + error.message);
+  plans.forEach(p => { if (ids.includes(Number(p.id))) p.category = cat; });
+  ids.forEach(id => selectedPlanIds.delete(id));
+  fillCategoryFilter();
+  renderDirectoryBody();
+  toast(`已把 ${ids.length} 份教案移到「${cat}」`);
 }
 async function movePlanInCat(planId, catName, delta){
   if (isFiltering()) return toast('目前正在篩選中，請先按「清除篩選」再調整教案順序');
@@ -1668,6 +1703,8 @@ function updateOrgBarSelection(visibleIds){
     cntEl.classList.toggle('zero', picked.length === 0);
     cntEl.style.display = picked.length ? '' : 'none';
   }
+  const bm = document.getElementById('orgBatchMove');
+  if (bm) bm.style.display = picked.length ? '' : 'none';
   if (batchBtn){
     batchBtn.disabled = picked.length === 0;
     batchBtn.style.display = picked.length ? '' : 'none';
@@ -1892,6 +1929,7 @@ function renderDirectoryBody(){
         </div>
         <div class="org-bar-r">
           <span class="org-sel-cnt zero" id="orgSelCnt" style="display:none">已勾選 0 筆</span>
+          <button type="button" class="ghost small" id="orgBatchMove" style="display:none">移到其他子分類</button>
           <button type="button" class="danger-solid small" id="orgBatchDelBtn" style="display:none" disabled>批次刪除（0）</button>
           <button type="button" class="ghost small" id="orgSelAllBtn">全選目前顯示</button>
         </div>
@@ -1902,6 +1940,10 @@ function renderDirectoryBody(){
         const allChecked = visiblePlanIds.length > 0 && visiblePlanIds.every(id => selectedPlanIds.has(id));
         visiblePlanIds.forEach(id => { if (allChecked) selectedPlanIds.delete(id); else selectedPlanIds.add(id); });
         renderDirectoryBody();
+      };
+      document.getElementById('orgBatchMove').onclick = () => {
+        const picked = visiblePlanIds.filter(id => selectedPlanIds.has(id));
+        if (picked.length) openMovePlansModal(picked, null);
       };
       document.getElementById('orgBatchDelBtn').onclick = () => {
         const picked = visiblePlanIds.filter(id => selectedPlanIds.has(id));
@@ -2009,11 +2051,7 @@ function renderDirectoryBody(){
         const info = [p.theme ? esc(p.theme) : '', p.duration_min ? p.duration_min + ' 分鐘' : ''].filter(Boolean).join('・');
         const moveTip = filtering ? '清除篩選後即可調整教案順序' : '';
         const orgCellHtml = organizeMode
-          ? `<td class="doc-org-cell"><div class="doc-org-ops">
-              <button type="button" class="ghost mini-btn org-plan-move" data-pid="${pid}" data-cat="${esc(x.t)}" data-dir="-1" ${i === 0 || filtering ? 'disabled' : ''} title="${moveTip || '教案往前移'}">↑</button>
-              <button type="button" class="ghost mini-btn org-plan-move" data-pid="${pid}" data-cat="${esc(x.t)}" data-dir="1" ${i === span - 1 || filtering ? 'disabled' : ''} title="${moveTip || '教案往後移'}">↓</button>
-              <button type="button" class="danger mini-btn org-plan-del" data-pid="${pid}" title="刪除此教案">刪除</button>
-            </div></td>`
+          ? `<td class="doc-org-cell"><select class="dir-menu plan-menu" data-pid="${pid}" data-cat="${esc(x.t)}" title="${moveTip || '排序、移到其他子分類、刪除'}"><option value="" selected>編輯…</option>${i > 0 && !filtering ? '<option value="up">往上移</option>' : ''}${i < span - 1 && !filtering ? '<option value="down">往下移</option>' : ''}<option value="move">移到其他子分類…</option><option value="del">刪除教案</option></select></td>`
           : '';
         html += `<tr class="${i === 0 ? 'dir-sub ' : ''}doc-row${lastPlanId === p.id ? ' recent' : ''}${isSel ? ' selected' : ''}${isMoved ? ' moved' : ''}" style="${st}" data-plan-row="${pid}"${i === 0 ? ` data-type-name="${esc(x.t)}"` : ''}>
           ${i === 0 ? `<td class="doc-sub-cell" rowspan="${span}">${subCellInner}</td>` : ''}
@@ -2044,7 +2082,7 @@ function renderDirectoryBody(){
           <th>教案名稱（點擊開啟）</th>
           <th class="c-st">狀態</th>
           <th class="c-info">單元主題／時間</th>
-          ${organizeMode ? '<th class="c-org">排序／刪除</th>' : ''}
+          ${organizeMode ? '<th class="c-org">操作</th>' : ''}
         </tr>
       </thead>
       <tbody>${tbodyHtml}</tbody>
@@ -2123,6 +2161,17 @@ function renderDirectoryBody(){
     const row = chk.closest('tr');
     if (row) row.classList.toggle('selected', chk.checked);
     updateOrgBarSelection(visiblePlanIds);
+  });
+  treeBox.querySelectorAll('.plan-menu').forEach(sel => {
+    sel.onclick = e => e.stopPropagation();
+    sel.onchange = e => {
+      e.stopPropagation();
+      const act = sel.value; sel.value = '';
+      const pid = +sel.dataset.pid;
+      if (act === 'up' || act === 'down') return movePlanInCat(pid, sel.dataset.cat, act === 'up' ? -1 : 1);
+      if (act === 'del') return openDeletePlansModal([pid], () => { fillCategoryFilter(); renderDirectoryBody(); });
+      if (act === 'move') return openMovePlansModal([pid], sel.dataset.cat);
+    };
   });
   treeBox.querySelectorAll('.org-plan-move').forEach(btn => btn.onclick = e => {
     e.stopPropagation();
