@@ -48,16 +48,6 @@
   table.rt td select{font-size:15px;padding:4px 6px}
   table.rt tr.draft td{background:#fffdf6}
   .cat h2 .r{display:flex;gap:10px;align-items:center}
-  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-start;justify-content:center;z-index:950;padding:60px 16px;overflow:auto}
-  .modal-bg.open{display:flex}
-  .modal{background:#fff;border-radius:10px;max-width:640px;width:100%;padding:18px 20px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
-  .modal h3{margin:0 0 10px;font-size:19px}
-  .modal .fg{margin:10px 0}
-  .modal .fg label{display:block;font-weight:700;margin-bottom:4px}
-  .modal .pv{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#fafaf5;font-size:15px}
-  .modal .pv ol{margin:0;padding-left:1.4em}
-  .modal .act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-  .modal .err{color:var(--warn);font-weight:700;min-height:1.4em}
   .empty{padding:40px;text-align:center;color:#444}
   .msg{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900}
   .msg.show{opacity:.94}
@@ -102,7 +92,6 @@
   <select id="fStatus"><option value="">全部</option><option>草稿</option><option>定稿</option></select>
   <input id="search" placeholder="搜尋規則" style="width:220px">
   <div class="right">
-    <button class="ghost" id="importBtn">從教案資料庫搬入</button>
     <button class="ghost" id="wordBtn">下載 Word</button>
     <button class="ghost" id="printBtn">列印給長輩（只印定稿）</button>
     <button class="ghost" id="printAllBtn">列印全部（含草稿）</button>
@@ -114,15 +103,6 @@
 <div class="wrap" id="list"><div class="empty">載入中…</div></div>
 <div id="printArea" class="pr"></div>
 <div class="msg" id="msg"></div>
-<div class="modal-bg" id="impBg"><div class="modal">
-  <h3>從教案資料庫搬入規則</h3>
-  <p style="margin:0 0 6px">選一個教案子分類，裡面的每份教案會變成一條規則（教案名稱＝規則，其他內容整理成說明），搬入後會從教案資料庫刪除這些教案。</p>
-  <div class="fg"><label for="impSrc">教案子分類</label><select id="impSrc"><option value="">讀取中…</option></select></div>
-  <div class="fg"><label for="impCat">放到哪個規則類別</label><input id="impCat" list="catList" placeholder="例：上課與教室規範"></div>
-  <div class="pv" id="impPv">請先選擇子分類</div>
-  <div class="err" id="impErr"></div>
-  <div class="act"><button class="ghost" id="impCancel">取消</button><button class="danger" id="impOk">搬入並從教案刪除</button></div>
-</div></div>
 
 <script>
 const TABLE = 'station_rules';
@@ -324,62 +304,6 @@ async function downloadWord(){
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-/* ---------- 從教案資料庫搬入（教案 → 規則，搬完刪除教案） ---------- */
-const PLAN_FIELDS = [['theme','單元主題'],['target_group','適用對象'],['duration_min','時間（分鐘）'],['group_size','人數'],['objectives','活動目標'],['materials','準備材料'],['procedure','活動流程'],['adaptations','分級調整'],['safety_notes','安全注意事項'],['inspiration','靈感來源／筆記'],['tags','標籤']];
-let impPlans = [];
-function impClose(){ document.getElementById('impBg').classList.remove('open'); }
-async function openImport(){
-  document.getElementById('impErr').textContent = '';
-  document.getElementById('impPv').textContent = '請先選擇子分類';
-  document.getElementById('impBg').classList.add('open');
-  const { data, error } = await sb.from('lesson_plans').select('id,category');
-  const sel = document.getElementById('impSrc');
-  if (error){ sel.innerHTML = '<option value="">讀取失敗</option>'; return; }
-  const cnt = {};
-  (data || []).forEach(p => { if (p.category) cnt[p.category] = (cnt[p.category] || 0) + 1; });
-  sel.innerHTML = '<option value="">請選擇…</option>' + Object.keys(cnt).sort().map(c => `<option value="${esc(c)}">${esc(c)}（${cnt[c]} 份）</option>`).join('');
-}
-async function impPreview(){
-  const src = document.getElementById('impSrc').value;
-  const pv = document.getElementById('impPv');
-  impPlans = [];
-  if (!src){ pv.textContent = '請先選擇子分類'; return; }
-  if (!document.getElementById('impCat').value.trim()) document.getElementById('impCat').value = src;
-  pv.textContent = '讀取中…';
-  const { data, error } = await sb.from('lesson_plans').select('*').eq('category', src).order('id');
-  if (error){ pv.textContent = '讀取失敗：' + error.message; return; }
-  impPlans = data || [];
-  pv.innerHTML = `共 ${impPlans.length} 份，會變成以下規則：<ol>${impPlans.map(p => `<li>${esc(p.title)}</li>`).join('')}</ol>`;
-}
-async function doImport(){
-  const err = document.getElementById('impErr');
-  const category = document.getElementById('impCat').value.trim();
-  if (!impPlans.length) return err.textContent = '請先選擇有教案的子分類';
-  if (!category) return err.textContent = '請填規則類別';
-  if (!confirm(`確定把 ${impPlans.length} 份教案搬到規則「${category}」，並從教案資料庫刪除嗎？刪除後無法復原。`)) return;
-  const ids = impPlans.map(p => p.id);
-  const { data: recs } = await sb.from('lesson_plan_records').select('*').in('plan_id', ids).order('run_date');
-  let sort = Math.max(0, ...rules.filter(r => r.category === category).map(r => r.sort_order || 0));
-  const rows = impPlans.map(p => {
-    const parts = PLAN_FIELDS.filter(([k]) => p[k] !== null && p[k] !== undefined && String(p[k]).trim() !== '').map(([k, l]) => `【${l}】\n${String(p[k]).trim()}`);
-    const rr = (recs || []).filter(r => r.plan_id === p.id);
-    if (rr.length) parts.push('【執行紀錄】\n' + rr.map(r => [r.run_date, r.participants ? r.participants + ' 人' : '', r.leader, r.observation, r.improvement ? '改進：' + r.improvement : ''].filter(Boolean).join('｜')).join('\n'));
-    sort += 10;
-    return { category, title: p.title || '（未命名）', content: parts.join('\n\n') || null, status: p.status === '定稿' ? '定稿' : '草稿', sort_order: sort };
-  });
-  err.textContent = '搬入中…';
-  const ins = await sb.from(TABLE).insert(rows).select();
-  if (ins.error) return err.textContent = '搬入失敗（教案沒有刪除）：' + ins.error.message;
-  await sb.from('lesson_plan_records').delete().in('plan_id', ids);
-  const del = await sb.from('lesson_plans').delete().in('id', ids);
-  rules = rules.concat(ins.data || []);
-  impClose(); render();
-  toast(del.error ? '規則已搬入，但刪除教案失敗：' + del.error.message : `已搬入 ${rows.length} 條規則，並從教案資料庫刪除`);
-}
-document.getElementById('importBtn').onclick = openImport;
-document.getElementById('impSrc').onchange = impPreview;
-document.getElementById('impCancel').onclick = impClose;
-document.getElementById('impOk').onclick = doImport;
 document.getElementById('wordBtn').onclick = downloadWord;
 
 /* ---------- 列印（大字版） ---------- */
