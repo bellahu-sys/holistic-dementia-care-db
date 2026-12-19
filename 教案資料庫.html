@@ -465,7 +465,7 @@ const FIELDS = [
 
 let sb = null, plans = [], courses = [], cats = [], memo = null, current = null, records = [];
 let pageView = 'dir';             // 目前主畫面：'dir' 分類目錄｜'plan' 單份教案｜'board' 整體構思｜'cat' 管理分類
-let viewMode = 'review';          // 開啟教案時預設「檢閱模式」（畫面狀態，不暫存）
+const viewMode = 'review';        // 教案只剩一個畫面：直接在文件式表格上修改（已取消檢閱／編輯模式切換）
 let saveTimer = null;             // 教案自動儲存計時
 let memoTimer = null;             // 備忘自動儲存計時
 const collapsedGroups = new Set();// 目錄中已收合的主分類（c:）與子分類（t:）
@@ -1438,7 +1438,7 @@ async function addRecord(){
   if (error) return toast('新增失敗：' + error.message);
   if (current.status !== '已執行'){
     fieldChanged('status', '已執行', true);
-    const s = document.getElementById('f_status'); if (s) s.value = '已執行';
+    const s = document.getElementById('f_status') || document.querySelector('#editor select[data-k="status"]'); if (s) s.value = '已執行';
   }
   ['r_n','r_leader','r_obs','r_imp','r_photo'].forEach(id => document.getElementById(id).value = '');
   toast('已新增執行紀錄');
@@ -1460,7 +1460,7 @@ function renderRecords(){
       <td>${esc(r.run_date)}</td><td>${esc(r.participants)}</td><td>${esc(r.leader)}</td>
       <td style="white-space:pre-wrap">${esc(r.observation)}</td><td style="white-space:pre-wrap">${esc(r.improvement)}</td>
       <td>${r.photo_link ? `<a href="${esc(r.photo_link)}" target="_blank" rel="noopener">開啟</a>` : ''}</td>
-      <td>${viewMode === 'review' ? '' : `<button class="danger" style="padding:2px 8px" onclick="delRecord(${r.id})">刪</button>`}</td></tr>`).join('')}
+      <td><button class="danger" style="padding:2px 8px" onclick="delRecord(${r.id})">刪</button></td></tr>`).join('')}
   </table>`;
 }
 
@@ -2159,10 +2159,10 @@ function openPlan(p, opts = {}){
 function modeBar(){
   return `<div class="modebar">
     <button class="ghost" onclick="backToDirectory()">← 返回分類目錄</button>
-    <div class="seg"><button class="${viewMode === 'review' ? 'on' : ''}" onclick="setMode('review')">檢閱模式</button><button class="${viewMode === 'edit' ? 'on' : ''}" onclick="setMode('edit')">編輯模式</button></div>
     <span id="rvState" class="rvstate">已儲存</span>
     <div class="right">
       <button onclick="openSendToPrepModal()">📋 帶去課前備課</button>
+      <button class="ghost" onclick="duplicatePlan()">複製成新草稿</button>
       <button class="ghost" onclick="copyPlanLink(${current.id})">複製教案連結</button>
       <button class="ghost" onclick="printPlan()">列印</button>
       <button class="ghost" onclick="downloadWord()">下載 Word</button>
@@ -2199,12 +2199,6 @@ function updateBreadcrumb(){
   }
   const sheet = document.querySelector('#editor .sheet');
   if (sheet) sheet.setAttribute('style', st);
-}
-async function setMode(m){
-  if (m === viewMode) return;
-  await flushPlan();
-  viewMode = m;
-  openPlan(current, { skipHistory: true, keepScroll: true });
 }
 
 function catOptions(v){ return '<option value=""></option>' + typeOptions(v, false); }
@@ -2280,7 +2274,16 @@ function renderReview(){
       <table class="rv"><colgroup><col style="width:128px"><col><col style="width:128px"><col></colgroup>${rows}</table>
       <h3>執行紀錄</h3>
       <div id="recTable">載入中…</div>
-      <p class="rv-tip">點任何格子就能直接修改，停止打字後自動存入雲端；刪除教案可直接點右上方「刪除教案」，新增執行紀錄或複製教案請切換到「編輯模式」。</p>
+      <div class="rec-form">
+        <input id="r_date" type="date" value="${new Date().toLocaleDateString('sv-SE')}">
+        <input id="r_n" type="number" placeholder="人數">
+        <input id="r_leader" placeholder="帶領人">
+        <textarea id="r_obs" class="full" rows="2" placeholder="長輩反應／觀察"></textarea>
+        <textarea id="r_imp" class="full" rows="2" placeholder="下次改進"></textarea>
+        <input id="r_photo" class="full" placeholder="照片連結（Google 雲端硬碟資料夾或相簿網址）">
+        <div class="full"><button onclick="addRecord()">新增執行紀錄</button></div>
+      </div>
+      <p class="rv-tip">點任何格子就能直接修改，停止打字後自動存入雲端。</p>
     </div>`;
   bindBreadcrumb();
   const ed = document.getElementById('editor');
