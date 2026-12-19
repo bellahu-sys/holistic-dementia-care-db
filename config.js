@@ -3,8 +3,8 @@
 // Dropbox App key（活動照片頁「從 Dropbox 選照片」用）：把 App key 貼在下面引號中間，留空就不顯示按鈕
 const DROPBOX_APP_KEY = 'i3lz3xtssbyw2b9';
 
-const SUPABASE_URL = 'https://suhgbmgiliivzbqzoitx.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_Ov_J6Kyd77FOIvE_yNTebg_ZFJXybcB';
+const SUPABASE_URL = 'https://gwaqgvvceavzbjvvroor.supabase.co';   // 2026-12-19 起改連東京（舊雪梨 suhgbmgiliivzbqzoitx 暫留備份）
+const SUPABASE_ANON_KEY = 'sb_publishable_79KCP-ywF5o8CH-4BA-ZKA_J6FJq8d0';
 
 let _sb = null;
 let _loginUser = null;   // 目前登入的帳號（登入後自動記住）
