@@ -374,6 +374,7 @@
 </style>
 <link rel="stylesheet" href="readable.css">
 <script src="pages.js"></script>
+<script src="lesson-pack-export.js"></script>
 <script src="nav.js" defer></script>
 </head>
 <body>
@@ -1703,6 +1704,12 @@ function updateOrgBarSelection(visibleIds){
     cntEl.classList.toggle('zero', picked.length === 0);
     cntEl.style.display = picked.length ? '' : 'none';
   }
+  const ex = document.getElementById('orgExportPack');
+  if (ex){
+    const all = selectedPlanIds.size;
+    ex.style.display = all ? '' : 'none';
+    ex.textContent = all > picked.length ? `匯出教案集網頁（共 ${all} 筆，含其他分類）` : `匯出教案集網頁（${all}）`;
+  }
   const bm = document.getElementById('orgBatchMove');
   if (bm) bm.style.display = picked.length ? '' : 'none';
   if (batchBtn){
@@ -1720,6 +1727,32 @@ function updateOrgBarSelection(visibleIds){
     const n = ids.filter(id => selectedPlanIds.has(id)).length;
     chk.checked = ids.length > 0 && n === ids.length;
     chk.indeterminate = n > 0 && n < ids.length;
+  });
+}
+
+/* ---------- 匯出教案集網頁（勾選多份教案 → 單一離線 html，共用 lesson-pack-export.js） ---------- */
+const PACK_FIELDS = ['title','status','category','theme','target_group','duration_min','group_size','objectives','materials','safety_notes','procedure','adaptations','inspiration','tags'];
+function exportOrderedPlans(){
+  const set = new Set([...selectedPlanIds].map(Number));
+  const picked = plans.filter(p => set.has(Number(p.id)));
+  const out = [];
+  allCategories().forEach(c => { out.push(...sortPlansInCat(c, picked.filter(p => p.category === c))); });
+  return out.concat(picked.filter(p => !out.includes(p)).sort(cmpUpdatedDesc));
+}
+function exportSelectedPack(){
+  if (!window.HD_PACK_EXPORT) { alert('匯出功能沒有載入，請按 Ctrl＋F5 重新整理後再試。'); return; }
+  const list = exportOrderedPlans();
+  if (!list.length) { alert('請先勾選要匯出的教案。'); return; }
+  const catSet = [...new Set(list.map(p => p.category || ''))];
+  const pick = p => { const o = {}; PACK_FIELDS.forEach(k => { o[k] = p[k] == null ? '' : p[k]; }); if (o.duration_min === '') o.duration_min = null; return o; };
+  HD_PACK_EXPORT.open({
+    kind: '教案集',
+    table: 'lesson_plans',
+    importLabel: '教案資料庫（教案）',
+    defaultTitle: catSet.length === 1 && catSet[0] ? catSet[0] + ' 教案集' : `教案集（${list.length} 份）`,
+    lessons: list.map(pick),
+    dbRows: list.map(pick),
+    onDone: name => toast('已下載：' + name)
   });
 }
 
@@ -1929,6 +1962,7 @@ function renderDirectoryBody(){
         </div>
         <div class="org-bar-r">
           <span class="org-sel-cnt zero" id="orgSelCnt" style="display:none">已勾選 0 筆</span>
+          <button type="button" class="ghost small" id="orgExportPack" style="display:none" title="把勾選的教案做成一個教案集網頁檔（含 Word 下載與匯入檔）">匯出教案集網頁</button>
           <button type="button" class="ghost small" id="orgBatchMove" style="display:none">移到其他子分類</button>
           <button type="button" class="danger-solid small" id="orgBatchDelBtn" style="display:none" disabled>批次刪除（0）</button>
           <button type="button" class="ghost small" id="orgSelAllBtn">全選目前顯示</button>
@@ -1941,6 +1975,7 @@ function renderDirectoryBody(){
         visiblePlanIds.forEach(id => { if (allChecked) selectedPlanIds.delete(id); else selectedPlanIds.add(id); });
         renderDirectoryBody();
       };
+      document.getElementById('orgExportPack').onclick = exportSelectedPack;
       document.getElementById('orgBatchMove').onclick = () => {
         const picked = visiblePlanIds.filter(id => selectedPlanIds.has(id));
         if (picked.length) openMovePlansModal(picked, null);

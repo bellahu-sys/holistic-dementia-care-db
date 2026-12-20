@@ -38,6 +38,11 @@
   .side h3 span{font-weight:600;color:#444;font-size:14px}
   .item{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:none;border-radius:5px;padding:6px 8px;font-weight:600;font-size:15px;white-space:normal;line-height:1.4}
   .item:hover{background:#eef3f0}
+  .irow{display:flex;gap:2px;align-items:flex-start}
+  .irow .pick{width:20px;height:20px;margin:8px 2px 0 0;flex:none;cursor:pointer}
+  .irow .item{flex:1;min-width:0}
+  .selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+  .selbar .cnt{font-size:14px;font-weight:700;color:var(--main-dark)}
   .item.active{background:var(--main-dark);color:#fff}
   .item small{display:block;font-weight:500;font-size:13.5px;color:#4a4a4a}
   .item.active small{color:#e6f0ec}
@@ -134,6 +139,7 @@
 </style>
 <link rel="stylesheet" href="readable.css">
 <script src="pages.js"></script>
+<script src="lesson-pack-export.js"></script>
 <script src="nav.js" defer></script>
 </head>
 <body>
@@ -152,6 +158,12 @@
     <div class="filters">
       <input id="search" placeholder="搜尋名稱、音樂、來源、動作">
       <select id="fStatus"><option value="">全部狀態</option></select>
+    </div>
+    <div class="selbar">
+      <button type="button" class="ghost small" id="selAll">全選目前顯示</button>
+      <span class="cnt" id="selCnt" style="display:none"></span>
+      <button type="button" class="small" id="selExport" style="display:none" title="把勾選的教案做成一個教案集網頁檔（含 Word 下載與匯入檔）">匯出教案集網頁</button>
+      <button type="button" class="ghost small" id="selClear" style="display:none">清除勾選</button>
     </div>
     <div id="sideList"><div class="hint">載入中…</div></div>
   </aside>
@@ -351,10 +363,13 @@ function renderSide(){
     if (!list.length) return '';
     return `<h3>${esc(c)}<span>${list.length}</span></h3>` + list.map(r => {
       const meta = [r.status, r.posture, r.duration_min ? r.duration_min + ' 分' : '', r.music_title ? '♪ ' + r.music_title : ''].filter(Boolean).join('・');
-      return `<button type="button" class="item${r.id === curId ? ' active' : ''}" data-id="${r.id}">${esc(r.title || '未命名')}<small>${esc(meta)}</small></button>`;
+      return `<div class="irow"><input type="checkbox" class="pick" data-id="${r.id}" title="勾選後可匯出教案集網頁" ${packSel.has(r.id) ? 'checked' : ''}><button type="button" class="item${r.id === curId ? ' active' : ''}" data-id="${r.id}">${esc(r.title || '未命名')}<small>${esc(meta)}</small></button></div>`;
     }).join('');
   }).join('');
   box.innerHTML = html || '<div class="hint">沒有符合的教案</div>';
+  shownIds = shown.map(r => r.id);
+  box.querySelectorAll('.pick').forEach(c => c.onchange = () => { const id = +c.dataset.id; if (c.checked) packSel.add(id); else packSel.delete(id); updateSelBar(); });
+  updateSelBar();
   box.querySelectorAll('.item').forEach(b => b.onclick = async () => {
     await flush();
     curId = +b.dataset.id;
@@ -699,6 +714,62 @@ document.getElementById('peCancel').onclick = closePe;
 document.getElementById('peClear').onclick = () => { peStep[peKey] = null; closePe(); renderSteps(); scheduleSave(); };
 document.getElementById('peOk').onclick = () => { peStep[peKey] = pePose; closePe(); renderSteps(); scheduleSave(); };
 document.getElementById('peModal').addEventListener('click', e => { if (e.target.id === 'peModal') closePe(); });
+
+/* ================= 匯出教案集網頁（勾選多份 → 單一離線 html，共用 lesson-pack-export.js） ================= */
+const packSel = new Set();
+let shownIds = [];
+function updateSelBar(){
+  [...packSel].forEach(id => { if (!rows.some(r => r.id === id)) packSel.delete(id); });
+  const n = packSel.size, all = shownIds.length > 0 && shownIds.every(id => packSel.has(id));
+  const sa = document.getElementById('selAll');
+  sa.textContent = all ? '取消全選' : `全選目前顯示（${shownIds.length}）`;
+  sa.disabled = !shownIds.length;
+  const c = document.getElementById('selCnt'); c.style.display = n ? '' : 'none'; c.textContent = `已勾選 ${n} 筆`;
+  const ex = document.getElementById('selExport'); ex.style.display = n ? '' : 'none'; ex.textContent = `匯出教案集網頁（${n}）`;
+  document.getElementById('selClear').style.display = n ? '' : 'none';
+}
+document.getElementById('selAll').onclick = () => {
+  const all = shownIds.length > 0 && shownIds.every(id => packSel.has(id));
+  shownIds.forEach(id => { if (all) packSel.delete(id); else packSel.add(id); });
+  renderSide();
+};
+document.getElementById('selClear').onclick = () => { packSel.clear(); renderSide(); };
+document.getElementById('selExport').onclick = async () => {
+  if (!window.HD_PACK_EXPORT) return toast('匯出功能沒有載入，請按 Ctrl＋F5 重新整理後再試');
+  await flush();
+  const list = cats().flatMap(c => rows.filter(r => (r.category || '其他') === c && packSel.has(r.id)));
+  if (!list.length) return toast('請先勾選要匯出的教案');
+  const figs = s => [s.p1, s.p2].filter(Boolean).map(figureSvg).join(s.p1 && s.p2 ? '<span style="font-size:18px">→</span>' : '');
+  const toLesson = r => {
+    const music = [r.music_title, r.music_artist ? '（' + r.music_artist + '）' : '', r.bpm ? '　' + r.bpm + ' BPM' : ''].join('').trim();
+    const steps = r.steps || [];
+    const stepTbl = steps.length ? `<div class="extra"><h3>動作分解（共 ${steps.length} 個動作）</h3><table class="step-tbl"><tr><th style="width:36px">#</th><th style="width:130px">段落／時間／拍數</th><th>動作圖</th><th>動作說明</th><th style="width:170px">口令／注意</th></tr>
+      ${steps.map((s, i) => `<tr><td>${i + 1}</td><td>${esc([s.section, s.time, s.counts].filter(Boolean).join('\n')).replace(/\n/g, '<br>')}</td><td class="figc">${figs(s)}</td><td><b>${esc(s.name)}</b><div style="white-space:pre-wrap">${esc(s.desc)}</div>${s.img ? `<div>圖片：<a href="${esc(s.img)}" target="_blank" rel="noopener">${esc(s.img)}</a></div>` : ''}</td><td>${esc(s.cue)}${s.caution ? '<br><b>注意：</b>' + esc(s.caution) : ''}</td></tr>`).join('')}
+      </table></div>` : '';
+    return {
+      title: r.title || '未命名', status: r.status || '', category: r.category || '其他', duration_min: r.duration_min || null,
+      rows: [['姿勢／強度', [r.posture, r.intensity].filter(Boolean).join('・')], ['時間', r.duration_min ? r.duration_min + ' 分鐘' : ''],
+        ['適用對象', r.target], ['器材', r.equipment], ['教案來源', r.source_type], ['影片連結', r.video_url], ['資料來源', r.source_note],
+        ['音樂', music], ['音樂連結', r.music_url], ['音樂備註', r.music_note], ['活動目標', r.objectives], ['安全注意事項', r.safety_notes],
+        ['帶領提示', r.teaching_tips], ['標籤', r.tags]],
+      extra_html: stepTbl,
+      demo_title: steps.length ? '帶操口令（可複製）' : '',
+      demo_text: steps.map((s, i) => `${i + 1}. ${s.name || '動作'}${s.counts ? '｜' + s.counts : ''}${s.cue ? '｜' + s.cue : ''}`).join('\n')
+    };
+  };
+  const toDb = r => { const o = {}; EDIT_FIELDS.forEach(k => { if (k !== 'sort_order' && k in r) o[k] = r[k]; }); return o; };
+  const catSet = [...new Set(list.map(r => r.category || '其他'))];
+  HD_PACK_EXPORT.open({
+    kind: '健康促進教案集',
+    table: TABLE,
+    importLabel: '健康促進教案資料庫',
+    boxTitle: '帶操口令',
+    defaultTitle: catSet.length === 1 ? catSet[0] + ' 教案集' : `健康促進教案集（${list.length} 份）`,
+    lessons: list.map(toLesson),
+    dbRows: list.map(toDb),
+    onDone: name => toast('已下載：' + name)
+  });
+};
 
 /* ================= 列印 ================= */
 async function printRoutine(mode){
