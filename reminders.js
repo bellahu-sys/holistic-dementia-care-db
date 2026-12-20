@@ -810,8 +810,10 @@
     '#lz-remind-box .rm-empty{text-align:center;color:#64748b;padding:26px 8px}',
     '#lz-remind-box .rm-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #e2e8f0;padding:10px 18px;background:#f8fafc;font-size:.84rem;color:#64748b}',
     '#lz-remind-box .rm-foot a{color:#444f82;font-weight:bold;text-decoration:none}',
-    '#lz-memo-fab{position:fixed;right:18px;bottom:18px;z-index:1100;border:none;border-radius:999px;background:#b45309;color:#fff;font-family:"Microsoft JhengHei",sans-serif;font-weight:bold;font-size:.95rem;padding:11px 18px;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer}',
-    '#lz-memo-fab:hover{background:#92400e}',
+    '#lz-memo-fab{position:fixed;right:18px;bottom:18px;z-index:1100;border:none;border-radius:999px;background:#0f766e;color:#fff;font-family:"Microsoft JhengHei",sans-serif;font-weight:bold;font-size:1rem;padding:12px 20px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}',
+    '#lz-memo-fab:hover{background:#115e59}',
+    '@media (max-width:640px){#lz-memo-fab{right:12px;bottom:14px;padding:11px 16px;font-size:.95rem}}',
+    'body.lz-has-fab .msg{bottom:82px!important}body.lz-has-fab .to-top{bottom:82px!important}',
     '#lz-memo-ov{display:none;position:fixed;inset:0;background:rgba(35,48,61,.42);z-index:1250;align-items:flex-start;justify-content:center;padding:64px 12px 20px;overflow-y:auto}',
     '#lz-memo-ov.open{display:flex}',
     '#lz-memo-ov,#lz-memo-ov *{box-sizing:border-box;font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC",sans-serif}',
@@ -1301,15 +1303,17 @@
     } catch (e) {}
   }
   function addFab() {
-    // 導覽列已有「＋ 備忘」按鈕時，不再顯示右下角的浮動按鈕
-    if (document.getElementById('lz-memo-btn')) return;
+    // 右下角常駐「記錄靈感」浮動按鈕（仿 TRIZ 資料庫）：按了直接開備忘視窗、預設切到「靈感」分頁
+    // 備忘錄頁本身已有輸入框，不再顯示；頁面可用 <body data-lz-memo-fab="off"> 關閉
     if (document.getElementById('lz-memo-fab') || document.body.getAttribute('data-lz-memo-fab') === 'off') return;
+    if (/備忘錄\.html$/.test(decodeURIComponent(location.pathname))) return;
     buildUi();
     var b = document.createElement('button');
-    b.type = 'button'; b.id = 'lz-memo-fab'; b.textContent = '＋ 備忘';
-    b.title = '隨手記下要做的事，到時候會跳出提醒（手機也能用）';
-    b.addEventListener('click', function () { openMemo(); });
+    b.type = 'button'; b.id = 'lz-memo-fab'; b.textContent = '💡 記錄靈感';
+    b.title = '隨時快速記下靈感（也可在視窗上方切換成提醒或工作清單），即時存到雲端';
+    b.addEventListener('click', function () { openMemo({ kind: 'idea' }); });
     document.body.appendChild(b);
+    document.body.classList.add('lz-has-fab');   // 頁面右下角的存檔提示、回到頂端按鈕往上移，不被擋住
   }
 
   var lastCfg = null;
