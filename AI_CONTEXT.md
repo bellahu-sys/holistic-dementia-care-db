@@ -9,7 +9,7 @@
 3. **頁面清單只改 `pages.js`**：首頁卡片、導覽列下拉選單、快速切換列都從 `pages.js`（`window.LZ_REGISTRY`）產生。新增、刪除或改名頁面時改 `pages.js`，不必改 `nav.js`。
 4. **金鑰只放 `config.js`**：Supabase 網址、publishable key、Dropbox App key 只在 `config.js`。絕對不可把 service_role key 或任何私密金鑰寫進任何檔案（這是公開儲存庫）。
 4-1. **每張資料表都要開保護**：頁面附的建表 SQL 一律 `enable row level security`，規則只給登入者（`to authenticated`），**絕對不可寫 `to anon` 或關閉保護**。分享連結要讓沒登入的人看資料時，一律透過 `share_` 開頭、`security definer` 的資料庫函式（見 `share.js`），不可直接開放資料表給 anon。
-5. **個資不進儲存庫**：這是公開儲存庫，不可 commit 真實的個案、照顧者、講師資料，或匯出的 Excel、備份檔、活動照片。範例資料一律用假名。
+5. **個資不進儲存庫**：這是公開儲存庫，不可 commit 真實的個案、照顧者、講師資料，或匯出的 Excel、備份檔、活動照片。範例資料一律用假名。也不可寫成程式裡的內建名單、預設值或備用資料；完整規則見 `AGENTS.md` 最上方。
 6. **教案匯入格式不可亂改**：《教案集匯入網頁》的 14 個標準欄位與匯入方式以 `教案集匯入網頁規格說明.md` 為準，改 `教案資料庫.html` 的欄位前先對照它。
 7. **語法防呆**：JS 字串內換行一律用 `\n`。改完做 JS 語法檢查（見第 6 節）。
 7-1. **改 `reminders.js` 要更新版本號**：`nav.js` 的 `REMIND_SRC = 'reminders.js?v=…'` 與 `備忘錄.html` 載入 reminders.js 的 `?v=` 一起改新（目前 `20261220a`），否則手機與瀏覽器會沿用舊版。
