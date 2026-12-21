@@ -69,6 +69,13 @@
 <div class="wrap">
   <h1>素材收集</h1>
 
+  <!-- 從手機「分享」進來時才出現：政府通知可轉存成必辦提醒 -->
+  <section class="save" id="shareAsk" style="display:none; margin-bottom:14px;">
+    <strong style="font-size:18px;">剛才分享的是哪一種？</strong>
+    <button class="big" id="toMust" type="button">政府通知：存成必辦提醒</button>
+    <button class="big ghost" id="toSource" type="button" style="margin-top:8px;">影片或素材：存進素材庫</button>
+  </section>
+
   <section class="save">
     <label for="sIn" style="margin-top:0">貼上影片連結（或手機「分享」過來的文字）</label>
     <textarea id="sIn" rows="2" placeholder="例：https://youtube.com/shorts/xxxx 或整段分享文字"></textarea>
@@ -223,7 +230,23 @@ function takeShared(){
   document.getElementById('sIn').value = shared;
   if (q.get('title')) document.getElementById('sTitle').value = q.get('title');
   onInput();
-  toast('已收到分享的連結，選好類型後按「存進素材庫」');
+  const ask = document.getElementById('shareAsk');
+  ask.style.display = '';
+  ask.scrollIntoView({ block: 'center' });
+  document.getElementById('toSource').onclick = () => { ask.style.display = 'none'; document.getElementById('sIn').scrollIntoView({ block: 'center' }); toast('選好類型後按「存進素材庫」'); };
+  document.getElementById('toMust').onclick = () => toMust([q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n'));
+}
+
+// 交給老庄的「LINE通知」頁處理（同一個網域）：自動抓期限，可存到全人、老庄。
+// 內容放在這支手機的暫存區帶過去，不放進網址；存放位置預先勾好「全人」。
+async function toMust(text){
+  try {
+    const c = await caches.open('lz-share');
+    await c.put('/laozhuang-care/shared-text', new Response(text));
+    let to = null; try { to = JSON.parse(localStorage.getItem('lz_line_to')); } catch (e) {}
+    localStorage.setItem('lz_line_to', JSON.stringify({ lz: to ? !!to.lz : true, qr: true }));
+    location.href = '../laozhuang-care/LINE%E9%80%9A%E7%9F%A5.html';
+  } catch (e) { toast('無法帶過去：' + (e.message || e)); }
 }
 
 /* ---------- 清單 ---------- */
