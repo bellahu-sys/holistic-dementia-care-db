@@ -23,6 +23,7 @@ window.LZ_REGISTRY = {
     staff:   { main: '#4a86a8', dark: '#366581', bg: '#edf4f8', border: '#d1e2ec', badgeBg: '#e1edf4', badgeText: '#366581', hotBg: '#f4f8fb', hotBorder: '#a3c4d7', tint: '#ffffff' },
     fund:    { main: '#a8556a', dark: '#824052', bg: '#f8eef1', border: '#ead4da', badgeBg: '#f2e2e7', badgeText: '#824052', hotBg: '#fbf5f7', hotBorder: '#d4a5b2', tint: '#ffffff' },
     share:   { main: '#7d6a9e', dark: '#5f5079', bg: '#f2eff7', border: '#ddd6e9', badgeBg: '#e9e4f1', badgeText: '#5f5079', hotBg: '#f7f5fa', hotBorder: '#bcb0d2', tint: '#ffffff' },
+    print:   { main: '#2f7f86', dark: '#225f65', bg: '#eaf4f5', border: '#cbe0e2', badgeBg: '#dceced', badgeText: '#225f65', hotBg: '#f2f8f9', hotBorder: '#98c2c6', tint: '#ffffff' },
     system:  { main: '#6b7280', dark: '#4b5160', bg: '#f1f1f0', border: '#dedcd6', badgeBg: '#e8e7e3', badgeText: '#4b5160', hotBg: '#f6f6f4', hotBorder: '#b8b6ae', tint: '#ffffff' },
   },
 
@@ -36,6 +37,7 @@ window.LZ_REGISTRY = {
     equip:    { file: '設備材料.html', desc: '列出設備費（≥1萬元）與材料費（＜1萬元），標記優先購買等級並勾選列入計算，即時同步雲端。', badge: '採購試算・雲端即時儲存' },
     capacity: { file: '服務量能記錄.html', desc: '每日登錄各時段出席人次，依 115 年須知自動試算服務費與照顧者課程費，並控管每月可動用的業務費。', badge: '服務費試算・雲端即時儲存', hot: true },
     lecture:  { file: '講師鐘點費試算.html', desc: '依每週請講師的時段數試算鐘點費（每週、每月、全年），對照服務費收入與延緩失能模組上限，附 115 年須知規定摘要，可列印給主管。', badge: '鐘點費試算・可列印' },
+    lyrics:   { file: '歌詞套印.html', desc: '貼上歌詞就自動排成一張 A4 四格，附裁切線、歌名粗體，太長自動印到背面，裁開可發給 4 個人。歌詞存在雲端，下次選歌就能再印。', badge: 'A4 四格・可雙面列印' },
     audit:    { file: '資料修改紀錄.html', desc: '所有頁面的新增、修改、刪除都由資料庫自動記錄：誰、什麼時候、改了哪一頁、改前改後的內容，可依日期、頁面、修改人查詢。', badge: '稽核紀錄・自動記錄' },
     shares:   { file: '分享連結管理.html', desc: '產生給老闆或其他人看的唯讀連結（不用登入、只能看不能改），一張表列出分享了哪些頁面、給了誰、開啟幾次，可隨時停用或刪除。', badge: '唯讀分享・隨時可停用' },
     ledger:   { file: '核銷支出記帳.html', desc: '依市府核銷表格式每日記帳：人事費、業務費、管理費、認知促進模組分欄，自動加總核定經費、累計支用與剩餘，可匯出 Excel、列印，即時存入雲端。', badge: '核銷記帳・雲端即時儲存', hot: true },
@@ -126,7 +128,14 @@ window.LZ_REGISTRY = {
       ] } ]
     },
     {
-      key: 'system', title: '八、報表與系統', short: '報表與系統', tag: '石板灰專區',
+      key: 'print', title: '八、報表套印', short: '報表套印', tag: '湖水綠專區',
+      plan: '各種固定格式的列印套版。',
+      tabs: [ { key: 'main', title: '', items: [
+        'lyrics',
+      ] } ]
+    },
+    {
+      key: 'system', title: '九、報表與系統', short: '報表與系統', tag: '石板灰專區',
       plan: '政府報表、統計分析、資料修改紀錄與系統設定。',
       tabs: [ { key: 'main', title: '', items: [
         'audit',
@@ -158,6 +167,7 @@ window.LZ_REGISTRY = {
     { key: 'course', title: '課程與活動', from: ['course'] },
     { key: 'fund', title: '經費與核銷', from: ['fund'] },
     { key: 'share', title: '分享連結', from: ['share'] },
+    { key: 'print', title: '報表套印', from: ['print'] },
     { key: 'system', title: '報表與系統', from: ['system'] }
   ]
 };

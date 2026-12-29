@@ -23,7 +23,7 @@
 | `config.js` | Supabase 連線、Dropbox App key、登入閘門 `requireLogin()`、目前登入者 `currentUserName()` |
 | `local-config.js` | 本機版 config：「交接打包」時自動放進 zip 取代雲端版 `config.js`，雲端版不會載入它 |
 | `cloud-store.js` | 把原本只存在瀏覽器的設定同步到雲端（`daily_work_checklists`，`scope_type = 'local_sync'`）；要加同步項目改它的 `SYNC_EXACT`／`SYNC_PREFIX` |
-| `pages.js` | 全站設定（`site`）、八大區塊顏色、每頁名稱說明、首頁區塊（`sections`） |
+| `pages.js` | 全站設定（`site`）、九大區塊顏色、每頁名稱說明、首頁區塊（`sections`） |
 | `nav.js` | 共用置頂導覽列與快速切換列；自動載入 reminders、text-mode、goal-tips，並註冊 PWA；頁面在 `注意事項.html` 分頁（iframe）裡時不顯示導覽列 |
 | `reminders.js` | 導覽列「提醒」按鈕與選單、提醒中心、必辦閃爍按鈕、「＋ 記一筆」、手機通知（仿老庄版）；備忘錄資料存 `memos`，定期提醒與工作事項存 `daily_work_checklists`（`recurring_tasks`、`recurring_done`、`work_items`、`monthly`…）；另提供 `window.LZ_MEMO` 給行事曆用 |
 | `memo.js` | 舊版備忘錄按鈕（2026-12-16 起不再載入，由 `reminders.js` 取代；`pages.js` 的 `site.memo: false`） |
@@ -37,13 +37,13 @@
 
 ## 3. 首頁區塊（來自 `pages.js` 的 `sections`）
 
-一、個案與照顧者　二、服務與評估記錄　三、行政與記錄　四、課程與活動　五、人員與志工　六、經費與核銷　七、分享連結　八、報表與系統
+一、個案與照顧者　二、服務與評估記錄　三、行政與記錄　四、課程與活動　五、人員與志工　六、經費與核銷　七、分享連結　八、報表套印　九、報表與系統
 
 `注意事項.html` 是分頁集合頁（`pages.js` 的 `hub`）：工作檢核、備忘錄、工作注意事項、核銷注意事項，這四頁在 `pages` 標 `inHub: true`，不放首頁。
 
 ## 4. 主要 Supabase 資料表（依使用次數）
 
-`course_schedules`、`lesson_plans`、`lesson_categories`、`app_settings`、`system_options`、`schedule_versions`、`expense_ledger_entries`、`lesson_courses`、`cases`、`case_fields`、`lesson_plan_records`、`daily_work_checklists`、`budget_plans`、`memos`、`work_notes`（工作注意事項）等。核銷注意事項存在 `daily_work_checklists`（`scope_type = 'reimburse_notes'`）。健康促進教案資料庫用 `health_routines`（動作分解存在 `steps` jsonb，每個動作的火柴人動作圖存在 `p1`／`p2`）。找某頁用哪張表：在該頁搜尋 `from('` 或 `TABLE =`。
+`course_schedules`、`lesson_plans`、`lesson_categories`、`app_settings`、`system_options`、`schedule_versions`、`expense_ledger_entries`、`lesson_courses`、`cases`、`case_fields`、`lesson_plan_records`、`daily_work_checklists`、`budget_plans`、`memos`、`work_notes`（工作注意事項）等。核銷注意事項存在 `daily_work_checklists`（`scope_type = 'reimburse_notes'`）。歌詞套印也存在這張表（`scope_type = 'lyrics_sheet'`），歌詞不可寫進檔案。健康促進教案資料庫用 `health_routines`（動作分解存在 `steps` jsonb，每個動作的火柴人動作圖存在 `p1`／`p2`）。找某頁用哪張表：在該頁搜尋 `from('` 或 `TABLE =`。
 
 ## 5. 容易搞混的頁面
 
