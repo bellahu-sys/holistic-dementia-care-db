@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="lz-file" content="歌詞套印.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歌詞套印｜全人關懷失智社區服務據點</title>
+<style>
+  :root{--main:#2f7f86;--dark:#225f65;--soft:#e2f0f1;--line:#cfdfe0;--text:#2b2a28}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f6f5;color:var(--text);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif;font-size:16px}
+  .page-head{max-width:1360px;margin:0 auto;padding:16px 16px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .page-head h1{margin:0;font-size:24px;color:var(--dark)}
+  .status{font-size:15px;font-weight:700;color:#1e6b34}
+  .status.warn{color:#8a5a00}.status.err{color:#b3261e}
+  main{max-width:1360px;margin:0 auto;padding:14px 16px 60px;display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:16px;align-items:start}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-weight:700;margin-bottom:4px}
+  select,textarea{width:100%;font-size:16px;font-family:inherit;padding:8px 10px;border:1px solid #8aa5a7;border-radius:6px;background:#fff}
+  textarea{height:400px;line-height:1.6;resize:vertical}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  button{font-size:16px;font-family:inherit;padding:8px 16px;border:1px solid var(--main);border-radius:6px;background:#fff;color:var(--dark);font-weight:700;cursor:pointer}
+  button.primary{background:var(--main);color:#fff}
+  button.danger{border-color:#b3261e;color:#b3261e}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .hint{font-size:15px;color:#3d4a4b;margin:4px 0 0;line-height:1.6}
+  .result{background:var(--soft);border-radius:6px;padding:9px 12px;margin:0 0 12px;font-size:15px;line-height:1.6}
+  .result.bad{background:#fbe9e7;color:#8c1d18;font-weight:700}
+  .side-name{font-weight:700;margin:0 0 6px}
+  .sheet-box{margin-bottom:20px}
+
+  /* ===== A4 版面：每格 105 × 148.4 mm ===== */
+  .sheet{position:relative;width:210mm;height:296.8mm;background:#fff;color:#000;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148.4mm 148.4mm;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+  .cell{position:relative;padding:7mm 7mm 0;overflow:hidden}
+  .lyric{width:91mm;height:132mm;line-height:1.32;white-space:nowrap;text-align:center}
+  .lyric.left{text-align:left}
+  .lyric.wrap,.lyric.wrap .t{white-space:normal;overflow-wrap:anywhere}
+  .lyric .t{font-weight:700;font-size:1.2em;padding-bottom:.35em}
+  .lyric .g{height:.55em}
+  .turn{position:absolute;left:0;right:0;bottom:4.5mm;text-align:center;font-size:10pt;line-height:1.2}
+  .cut-v,.cut-h{position:absolute;pointer-events:none}
+  .cut-v{left:105mm;top:0;bottom:0;border-left:.35mm dashed #555}
+  .cut-h{top:148.4mm;left:0;right:0;border-top:.35mm dashed #555}
+  #measure{position:fixed;left:0;top:0;width:91mm;height:132mm;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict}
+
+  @media (max-width:980px){main{grid-template-columns:minmax(0,1fr)}textarea{height:300px}}
+  @page{size:A4 portrait;margin:0}
+  @media print{
+    html,body{margin:0!important;padding:0!important;background:#fff!important}
+    .no-print,#measure{display:none!important}
+    main{display:block;max-width:none;margin:0;padding:0}
+    #sheets{zoom:1!important}
+    .sheet-box{margin:0}
+    .sheet{box-shadow:none}
+    .sheet-box + .sheet-box{break-before:page;page-break-before:always}
+    body[data-only="front"] .back,body[data-only="back"] .front{display:none}
+    body[data-only="back"] .back{break-before:auto;page-break-before:auto}
+  }
+</style>
+<script src="config.js"></script>
+<script src="cloud-store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="readable.css">
+<script src="pages.js"></script>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<div class="page-head no-print">
+  <h1>歌詞套印</h1>
+  <div id="status" class="status warn" role="status">連線中…</div>
+</div>
+<main>
+  <section class="panel no-print">
+    <div class="field">
+      <label for="songSel">已存的歌</label>
+      <select id="songSel"></select>
+    </div>
+    <div class="row field">
+      <button type="button" id="btnNew">新增一首</button>
+      <button type="button" id="btnDel" class="danger">刪除這首</button>
+    </div>
+    <div class="field">
+      <label for="lyrics">歌詞（第一行是歌名，段落之間空一行）</label>
+      <textarea id="lyrics" placeholder="把歌詞貼在這裡，第一行會變成粗體歌名" disabled></textarea>
+      <p class="hint">貼上後會自動排版並存到雲端，下次從「已存的歌」選就能再印。</p>
+    </div>
+    <div class="opts">
+      <div class="field"><label for="optSide">正反面</label>
+        <select id="optSide"><option value="auto">自動（太長才印背面）</option><option value="1">只用正面</option><option value="2">正反兩面</option></select></div>
+      <div class="field"><label for="optSize">字的大小</label>
+        <select id="optSize"><option value="auto">自動（放得下的最大字）</option></select></div>
+      <div class="field"><label for="optAlign">對齊</label>
+        <select id="optAlign"><option value="center">置中</option><option value="left">靠左</option></select></div>
+      <div class="field"><label for="optCut">裁切線</label>
+        <select id="optCut"><option value="1">要印</option><option value="0">不印</option></select></div>
+    </div>
+    <p id="result" class="result">還沒有歌詞</p>
+    <div class="row">
+      <button type="button" id="btnPrint" class="primary">列印</button>
+      <button type="button" id="btnFront">只印正面</button>
+      <button type="button" id="btnBack">只印背面</button>
+    </div>
+    <p class="hint"><b>雙面列印：</b>印表機選「雙面列印」「沿長邊翻轉」，紙張 A4、縮放 100%。<br>
+      <b>印表機不能雙面：</b>先按「只印正面」，把紙翻面放回去，再按「只印背面」。</p>
+  </section>
+  <section id="preview" aria-label="列印預覽"><div id="sheets"></div></section>
+</main>
+<div id="measure" aria-hidden="true"></div>
+
+<script>
+  /* 資料存放：沿用 daily_work_checklists（不必新增資料表）
+   *   roc_year = 0, scope_type = 'lyrics_sheet', scope_key = 歌曲編號, task_key = 'song'
+   *   note = JSON { text, side, size, align, cut, created }
+   * 這是公開儲存庫：歌詞只存在雲端資料庫，不可寫進本檔 */
+  const TABLE = 'daily_work_checklists', SCOPE = 'lyrics_sheet', SAVE_DELAY = 1000;
+  const MAX_PT = 24, MIN_PT = 9, ONE_SIDE_PT = 16;   // 單面至少能用 16 pt 才只印正面
+  const $ = id => document.getElementById(id);
+  let sb = null, ready = false, songs = [], cur = null, timer = null, saving = Promise.resolve();
+
+  function setStatus(t, type) { $('status').textContent = t; $('status').className = 'status ' + (type || ''); }
+  function hhmm() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function blank() { return { id: 'ly_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: '', side: 'auto', size: 'auto', align: 'center', cut: '1', created: new Date().toISOString(), saved: false }; }
+  function titleOf(s) { return (s.text.trim().split(/\r?\n/)[0] || '').trim() || '（未命名）'; }
+
+  /* ---------- 排版 ---------- */
+  function parse(text) {   // 連續空行只算一個段落間隔
+    const out = [];
+    text.replace(/\r/g, '').trim().split('\n').forEach(l => {
+      l = l.trim();
+      if (l) out.push({ k: out.length ? 'l' : 't', s: l });
+      else if (out.length > 1 && out[out.length - 1].k !== 'g') out.push({ k: 'g', s: '' });
+    });
+    return out;
+  }
+  function lyricEl(items, pt, wrap, align) {
+    const d = document.createElement('div');
+    d.className = 'lyric' + (wrap ? ' wrap' : '') + (align === 'left' ? ' left' : '');
+    d.style.fontSize = pt + 'pt';
+    items.forEach(i => { const e = document.createElement('div'); e.className = i.k; e.textContent = i.s; d.appendChild(e); });
+    return d;
+  }
+  function trimGaps(a) { a = a.slice(); while (a.length && a[0].k === 'g') a.shift(); while (a.length && a[a.length - 1].k === 'g') a.pop(); return a; }
+
+  // 每一行的高度。不折行時高度、寬度與字級成正比，量一次再換算；要折行時才逐一字級量
+  let cache = {};
+  function measureRaw(items, pt, wrap) {
+    const box = lyricEl(items, pt, wrap, 'left');
+    if (!wrap) box.style.width = 'max-content';
+    $('measure').replaceChildren(box);
+    const area = $('measure').getBoundingClientRect(), r = box.getBoundingClientRect();
+    return { w: r.width, W: area.width, H: area.height * 0.985, h: Array.from(box.children).map(e => e.getBoundingClientRect().height) };   // 高度留一點餘裕，避免列印時差一行
+  }
+  function measure(items, pt, wrap) {
+    if (wrap) { const m = cache[pt] || (cache[pt] = measureRaw(items, pt, true)); return { wide: false, H: m.H, h: m.h }; }
+    const m = cache.base || (cache.base = measureRaw(items, 20, false)), k = pt / 20;
+    return { wide: m.w * k > m.W * 0.995, H: m.H, h: m.h.map(x => x * k) };
+  }
+  // 這個字級放不放得下；放得下就回傳切在第幾行（單面回傳全長）
+  function tryFit(items, pt, sides, wrap, byLine) {
+    const { wide, H, h } = measure(items, pt, wrap);
+    if (wide) return 0;
+    const total = h.reduce((a, b) => a + b, 0);
+    if (sides === 1) return total <= H ? items.length : 0;
+    let best = 0, bestDiff = Infinity, front = 0;
+    for (let i = 0; i < items.length - 1; i++) {
+      front += h[i];
+      const gap = items[i + 1].k === 'g';
+      if (i < 1 || items[i].k === 'g' || (!gap && !byLine)) continue;
+      const back = total - front - (gap ? h[i + 1] : 0);
+      if (front > H || back > H || back <= 0) continue;
+      const diff = Math.abs(front - back);
+      if (diff < bestDiff) { bestDiff = diff; best = i + 1; }
+    }
+    return best;
+  }
+  function biggest(items, sides, wrap, byLine, fixed) {
+    for (let pt = fixed || MAX_PT; pt >= (fixed || MIN_PT); pt -= 0.5) {
+      const cut = tryFit(items, pt, sides, wrap, byLine);
+      if (cut) return { pt, cut, sides, wrap };
+    }
+    return null;
+  }
+  // 優先不折行、在段落之間分正反面；字會小太多時才折行或從段落中間分
+  function bestFor(items, sides, fixed) {
+    let best = null;
+    [[false, false, 1], [false, true, 1.2], [true, false, 1.2], [true, true, 1.35]].forEach(([wrap, byLine, need]) => {
+      if (sides === 1 && byLine) return;
+      if (wrap) {   // 折行只在「句子太寬」時有幫助；連最小字都太高就不用試
+        const low = measure(items, fixed || MIN_PT, false);
+        if (low.h.reduce((a, b) => a + b, 0) > low.H * sides + low.h[0] || (best && (best.pt >= MAX_PT || !measure(items, best.pt + 0.5, false).wide))) return;
+      }
+      const r = biggest(items, sides, wrap, byLine, fixed);
+      if (r && (!best || r.pt >= best.pt * need && r.pt > best.pt)) best = r;
+    });
+    return best;
+  }
+  function layout(s) {
+    const items = trimGaps(parse(s.text)), fixed = s.size === 'auto' ? 0 : Number(s.size);
+    if (!items.length) return null;
+    cache = {};
+    const one = s.side !== '2' ? bestFor(items, 1, fixed) : null;
+    const two = s.side !== '1' ? bestFor(items, 2, fixed) : null;
+    let r = s.side === '1' ? one : s.side === '2' ? (two || bestFor(items, 1, fixed))
+      : (one && (fixed || one.pt >= ONE_SIDE_PT || !two || one.pt >= two.pt)) ? one : two;
+    if (!r) return { fail: true };
+    return { ...r, front: trimGaps(items.slice(0, r.cut)), back: trimGaps(items.slice(r.cut)) };
+  }
+
+  function sheetBox(name, cls, items, r, s) {
+    const box = document.createElement('div'); box.className = 'sheet-box ' + cls;
+    const p = document.createElement('p'); p.className = 'side-name no-print'; p.textContent = name;
+    const sh = document.createElement('div'); sh.className = 'sheet';
+    for (let i = 0; i < 4; i++) {
+      const c = document.createElement('div'); c.className = 'cell';
+      c.appendChild(lyricEl(items, r.pt, r.wrap, s.align));
+      if (cls === 'front' && r.back.length) { const t = document.createElement('div'); t.className = 'turn'; t.textContent = '（接背面）'; c.appendChild(t); }
+      sh.appendChild(c);
+    }
+    if (cls === 'front' && s.cut !== '0') ['cut-v', 'cut-h'].forEach(k => { const l = document.createElement('div'); l.className = k; sh.appendChild(l); });
+    box.append(p, sh);
+    return box;
+  }
+  function render() {
+    const r = cur ? layout(cur) : null, res = $('result');
+    $('sheets').replaceChildren();
+    res.className = 'result' + (r && r.fail ? ' bad' : '');
+    const ok = !!(r && !r.fail);
+    $('btnPrint').disabled = $('btnFront').disabled = !ok;
+    $('btnBack').disabled = !(ok && r.back.length);
+    if (!r) { res.textContent = '還沒有歌詞'; return; }
+    if (r.fail) { res.textContent = '放不下：請把字的大小改成「自動」，或改用正反兩面，或刪掉重複的段落。'; return; }
+    res.textContent = `一張 A4 裁成 4 份，${r.back.length ? '正反兩面' : '只用正面'}，字的大小 ${r.pt} pt。`;
+    $('sheets').append(sheetBox('正面', 'front', r.front, r, cur));
+    if (r.back.length) $('sheets').append(sheetBox('背面', 'back', r.back, r, cur));
+    fitPreview();
+  }
+  function fitPreview() {   // 螢幕較窄時把預覽縮小，不影響列印
+    const sh = $('sheets'), one = sh.querySelector('.sheet');
+    if (!one) return;
+    sh.style.zoom = 1;
+    sh.style.zoom = Math.min(1, $('preview').clientWidth / one.offsetWidth);
+  }
+
+  /* ---------- 雲端：打字停下來就存 ---------- */
+  function save(s) {
+    clearTimeout(timer); timer = null;
+    if (!ready || !s || (!s.text.trim() && !s.saved)) return saving;
+    const row = {
+      roc_year: 0, scope_type: SCOPE, scope_key: s.id, task_key: 'song', task_label: titleOf(s).slice(0, 200), is_done: false,
+      note: JSON.stringify({ text: s.text, side: s.side, size: s.size, align: s.align, cut: s.cut, created: s.created }),
+      updated_at: new Date().toISOString()
+    };
+    s.dirty = false;
+    setStatus('儲存中…', 'warn');
+    saving = saving.then(async () => {
+      let error;
+      try { ({ error } = await sb.from(TABLE).upsert([row], { onConflict: 'roc_year,scope_type,scope_key,task_key' })); } catch (e) { error = e; }
+      if (error) { s.dirty = true; setStatus('儲存失敗：' + error.message, 'err'); return; }
+      s.saved = true;
+      if (!songs.includes(s)) songs.push(s);
+      fillList();
+      setStatus('已自動儲存 ' + hhmm());
+    });
+    return saving;
+  }
+  let drawTimer = null;
+  function changed() { cur.dirty = true; clearTimeout(drawTimer); drawTimer = setTimeout(render, 200); clearTimeout(timer); const s = cur; timer = setTimeout(() => save(s), SAVE_DELAY); }
+  function flush() { if (cur && cur.dirty) save(cur); }
+  function fillList() {
+    songs.sort((a, b) => titleOf(a).localeCompare(titleOf(b), 'zh-Hant'));
+    const sel = $('songSel'); sel.replaceChildren();
+    if (!songs.includes(cur)) sel.add(new Option(songs.length ? '（新的一首）' : '尚無資料，請在下方貼上歌詞', ''));
+    songs.forEach(s => sel.add(new Option(titleOf(s), s.id)));
+    sel.value = songs.includes(cur) ? cur.id : '';
+    $('btnDel').disabled = !songs.includes(cur);
+  }
+  function open(s) {
+    flush();
+    cur = s;
+    $('lyrics').value = s.text;
+    $('optSide').value = s.side; $('optSize').value = s.size; $('optAlign').value = s.align; $('optCut').value = s.cut;
+    fillList(); render();
+  }
+  async function load() {
+    const res = await sb.from(TABLE).select('scope_key,note').eq('roc_year', 0).eq('scope_type', SCOPE);
+    if (res.error) { setStatus('讀取失敗：' + res.error.message, 'err'); return; }
+    songs = (res.data || []).map(r => { let o = {}; try { o = JSON.parse(r.note) || {}; } catch (e) {} return Object.assign(blank(), o, { id: r.scope_key, saved: true }); });
+    ready = true;
+    $('lyrics').disabled = false;
+    songs.sort((a, b) => titleOf(a).localeCompare(titleOf(b), 'zh-Hant'));
+    open(songs[0] || blank());
+    setStatus(`已載入雲端資料（${songs.length} 首）`);
+  }
+
+  /* ---------- 操作 ---------- */
+  for (let p = MAX_PT; p >= MIN_PT; p--) $('optSize').add(new Option(p + ' pt', String(p)));
+  $('lyrics').addEventListener('input', e => { cur.text = e.target.value; changed(); });
+  [['optSide', 'side'], ['optSize', 'size'], ['optAlign', 'align'], ['optCut', 'cut']].forEach(([id, k]) =>
+    $(id).addEventListener('change', e => { if (!cur) return; cur[k] = e.target.value; changed(); }));
+  $('songSel').addEventListener('change', e => { const s = songs.find(x => x.id === e.target.value); if (s) open(s); });
+  $('btnNew').addEventListener('click', () => { if (!ready) return; open(blank()); $('lyrics').focus(); });
+  $('btnDel').addEventListener('click', async () => {
+    const s = cur;
+    if (!songs.includes(s) || !confirm(`確定刪除「${titleOf(s)}」？`)) return;
+    clearTimeout(timer); s.dirty = false;
+    await saving;
+    const { error } = await sb.from(TABLE).delete().eq('roc_year', 0).eq('scope_type', SCOPE).eq('scope_key', s.id);
+    if (error) { setStatus('刪除失敗：' + error.message, 'err'); return; }
+    songs = songs.filter(x => x !== s);
+    open(songs[0] || blank());
+    setStatus('已刪除');
+  });
+  function doPrint(only) { clearTimeout(drawTimer); render(); flush(); document.body.dataset.only = only; window.print(); }
+  $('btnPrint').addEventListener('click', () => doPrint(''));
+  $('btnFront').addEventListener('click', () => doPrint('front'));
+  $('btnBack').addEventListener('click', () => doPrint('back'));
+  window.addEventListener('afterprint', () => { document.body.dataset.only = ''; });
+  window.addEventListener('resize', fitPreview);
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+  render();
+  (async () => {
+    try { await requireLogin(); sb = getClient(); await load(); }
+    catch (e) { setStatus('無法連線雲端：' + e.message, 'err'); }
+  })();
+</script>
+</body>
+</html>
