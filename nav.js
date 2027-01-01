@@ -85,7 +85,7 @@
       var mt = document.createElement('meta'); mt.name = 'theme-color'; mt.content = '#444f82'; head.appendChild(mt);
     }
     if (!document.querySelector('link[rel="icon"]')) {
-      var li = document.createElement('link'); li.rel = 'icon'; li.href = 'icon-192.png'; head.appendChild(li);
+      var li = document.createElement('link'); li.rel = 'icon'; li.type = 'image/svg+xml'; li.href = 'tab-care.svg'; head.appendChild(li);
     }
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('App 安裝功能註冊失敗', e); });
