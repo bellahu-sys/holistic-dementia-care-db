@@ -99,6 +99,7 @@ select{padding:5px 9px;border:1px solid #d5d0c5;border-radius:6px;font-size:.95r
 .course-cell:hover{background:#f5f6fb}
 .cc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:4px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px dashed var(--c-bd)}
 .cc-cat{font-weight:bold;font-size:.95rem;color:var(--c-dark);line-height:1.35}
+.copy-bar{display:flex;justify-content:flex-end;margin:0 0 8px}
 .cc-edit-hint{font-size:.8rem;color:var(--mut);background:#f3f1ec;padding:1px 6px;border-radius:4px;white-space:nowrap}
 .course-cell:hover .cc-edit-hint{background:var(--c);color:#fff}
 .cc-body{font-size:.92rem;color:var(--tx);white-space:pre-line;line-height:1.5}
@@ -239,6 +240,7 @@ button.chip:hover{background:#f3e6d4}
           <input type="text" id="qThemeGoalInput" placeholder="輸入本季教學目標" onchange="saveQuarterTheme()">
         </div>
       </div>
+      <div class="copy-bar"><button type="button" class="btn btn-out" onclick="copySchedule(this)">複製課表（貼到 Word）</button></div>
       <div class="tw" id="editTableBox"></div>
       <div class="note-footer">
         點課程格子可編輯內容，也能直接<strong>複製 AI 生成教案指令</strong>或一鍵<strong>送去《課程教案規畫》備課</strong>；滑鼠移到有「構思筆記」標記的格子，可直接預覽設計想法與活動點子；點綠色或米色固定時段列可改時間與文字（四季共用）。所有修改即時存入雲端。
@@ -260,6 +262,7 @@ button.chip:hover{background:#f3e6d4}
       <label class="chk"><input type="checkbox" id="optNote" onchange="renderPrint()">備註</label>
       <span style="flex:1"></span>
       <button type="button" class="btn btn-pri" onclick="window.print()">列印／存 PDF</button>
+      <button type="button" class="btn btn-out" onclick="copySchedule(this)">複製課表（貼到 Word）</button>
       <button type="button" class="btn btn-out" onclick="downloadWordDoc()">下載 Word (.doc)</button>
     </div>
 
@@ -1198,9 +1201,9 @@ function buildTable(mode, o) {
     const x = c(w, p);
     if (isEdit) {
       const nIdea = ideaList(ideaBank[courseName(x)]).length;
-      const ideaTag = (x.idea || nIdea) ? `<div class="cc-idea">構思筆記${nIdea ? `・點子 ${nIdea} 項` : ''}</div>` : '';
+      const ideaTag = (x.idea || nIdea) ? `<div class="cc-idea" data-lz-nocopy>構思筆記${nIdea ? `・點子 ${nIdea} 項` : ''}</div>` : '';
       return `<td class="course-cell" data-w="${w}" data-p="${p}" onclick="openCell(${w},'${p}')">
-        <div class="cc-head"><span class="cc-cat">${esc(courseName(x))}</span><span class="cc-edit-hint">編輯／備課</span></div>
+        <div class="cc-head"><span class="cc-cat">${esc(courseName(x))}</span><span class="cc-edit-hint" data-lz-nocopy>編輯／備課</span></div>
         <div class="cc-body">${esc(x.content)}</div>
         ${x.instructor ? `<div class="cc-inst">帶領／講師：${esc(x.instructor)}</div>` : ''}
         ${ideaTag}
@@ -1224,7 +1227,7 @@ function buildTable(mode, o) {
 
   const head = `<thead><tr><th class="tc">${isEdit ? '時段' : ''}</th>${DAYS.map(w => `<th class="d${w}">${DAY_NAMES[w]}</th>`).join('')}</tr></thead>`;
   const body = fixedRow('arrive') + block('am', 'AM') + fixedRow('mouth') + fixedRow('lunch') + block('pm', 'PM') + fixedRow('end');
-  return `<table class="${isEdit ? 'wk-table' : 'sh-table'}">${head}<tbody>${body}</tbody></table>`;
+  return `<table data-lz-word="on" class="${isEdit ? 'wk-table' : 'sh-table'}">${head}<tbody>${body}</tbody></table>`;
 }
 
 function buildSheet() {
@@ -1246,6 +1249,12 @@ function buildSheet() {
 function renderPrint() {
   if (!cur() || !cells) return;
   document.getElementById('printArea').innerHTML = buildSheet();
+}
+
+// 複製目前看到的課表（編輯畫面或列印預覽），直接貼到 Word
+function copySchedule(btn) {
+  const t = document.querySelector((viewMode === 'print' ? '#printArea' : '#editTableBox') + ' table');
+  if (t && window.LZ_WORD) window.LZ_WORD.copyTable(t, btn);
 }
 
 function downloadWordDoc() {
