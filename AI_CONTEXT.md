@@ -23,6 +23,7 @@
 | `config.js` | Supabase 連線、Dropbox App key、登入閘門 `requireLogin()`、目前登入者 `currentUserName()` |
 | `local-config.js` | 本機版 config：「交接打包」時自動放進 zip 取代雲端版 `config.js`，雲端版不會載入它 |
 | `cloud-store.js` | 把原本只存在瀏覽器的設定同步到雲端（`daily_work_checklists`，`scope_type = 'local_sync'`）；要加同步項目改它的 `SYNC_EXACT`／`SYNC_PREFIX` |
+| `materials-pick.js`、`cloud-login.js` | 教案資料庫上方的「待用素材」：讀素材收藏（design-db 的 Supabase，另外登入一次）裡用途含「全人」的素材，加入後新增一筆「靈感」或附加到正在看的教案，並在素材的 `used` 記錄用在哪份教案。素材格式看 design-db 的 `materials.js` `clean()`。做法和 `triz-idea-lab` 相同，改 `cloud-login.js` 要同步另一邊。手機和本機版不顯示 |
 | `phone-view.js`、`手機顯示設定.html` | 手機精簡檢視：`config.js` 在每頁最前面載入，只在手機作用。只列出勾選的頁面、擋下對雲端的寫入、收起新增與刪除按鈕。設定存 `daily_work_checklists`（`scope_type = 'phone_view'`）。老庄、全人共用同一份，改一邊要同步另一邊。新增「按完成」類的提醒時，要把 scope_type 補進檔內的 `DONE`，否則手機按不了 |
 | `pages.js` | 全站設定（`site`）、九大區塊顏色、每頁名稱說明、首頁區塊（`sections`） |
 | `nav.js` | 共用置頂導覽列與快速切換列；自動載入 reminders、word-table、goal-tips，並註冊 PWA；頁面在 `注意事項.html` 分頁（iframe）裡時不顯示導覽列 |

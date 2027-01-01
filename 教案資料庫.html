@@ -286,6 +286,14 @@
   .flow-step.cur small{color:var(--main-dark)}
   .flow-arr{color:#a8a298;font-weight:700;font-size:13px;user-select:none}
 
+  .mat-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:8px 12px;margin-bottom:10px;background:#fff;border:1px solid var(--line);border-radius:8px}
+  .mat-bar[hidden]{display:none}
+  .mp-dlg{width:min(800px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:1px solid var(--line);border-radius:12px;padding:16px 20px;color:var(--ink)}
+  .mp-head{display:flex;justify-content:space-between;align-items:center}.mp-head h3{margin:0}
+  .mp-to{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}.mp-to label{flex:1 1 220px;font-size:14px;color:var(--sub)}.mp-to input{flex:1 1 200px;width:auto}
+  .mp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mp-msg{min-height:1.8em;margin:8px 0}
+  .mp-card{display:flex;gap:12px;border-top:1px solid var(--line);padding:12px 0}.mp-card img,.mp-no{flex:0 0 128px;width:128px;height:80px;object-fit:cover;border-radius:6px;background:var(--bg)}.mp-no{display:flex;align-items:center;justify-content:center;color:var(--sub)}
+  .mp-body{min-width:0;overflow-wrap:anywhere}.mp-body p{margin:2px 0 6px;white-space:pre-wrap;max-height:6.4em;overflow:auto}
   .prep-modal-bg{display:none;position:fixed;inset:0;background:rgba(43,42,40,.46);z-index:960;justify-content:center;align-items:center;padding:16px}
   .prep-modal-bg.open{display:flex}
   .prep-modal{background:#fff;border-radius:12px;width:100%;max-width:540px;padding:20px 22px;box-shadow:0 14px 36px rgba(43,42,40,.22);border-top:4px solid var(--main)}
@@ -375,6 +383,8 @@
 <link rel="stylesheet" href="readable.css">
 <script src="pages.js"></script>
 <script src="lesson-pack-export.js"></script>
+<script src="cloud-login.js"></script>
+<script src="materials-pick.js"></script>
 <script src="nav.js" defer></script>
 </head>
 <body>
@@ -411,6 +421,7 @@
     <span class="flow-arr">→</span>
     <a class="flow-step" href="課程教案規畫.html"><b>③ 課程教案規畫</b><small>課前寫教案・課後修訂檢討</small></a>
   </div>
+  <div class="mat-bar" id="matBar" hidden></div>
   <main class="panel editor" id="editor">
     <div class="empty">載入中…</div>
   </main>
@@ -505,6 +516,7 @@ async function connect(){
   await Promise.all([loadCats(), loadPlanOrder()]);
   loadPlans();
   loadMemo();
+  MatPick.start();
 }
 
 /* ================= 兩層分類：課表課程 → 活動類型（含主分類專屬配色） ================= */
