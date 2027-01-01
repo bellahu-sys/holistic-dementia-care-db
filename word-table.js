@@ -9,6 +9,7 @@
  *   複製時會自動略過按鈕、順序欄、刪除欄等操作用的欄位。完全不改動資料，也不影響各頁原本的自動存檔。
  *
  * 載入方式：nav.js 自動載入，各頁面不用另外加。pages.js 的 site.wordTable: false 可整站關閉。
+ *   沒有輸入欄位的表格要能拖曳選取，在 <table> 加 data-lz-word="on"；不想被複製出去的字樣，在該元素加 data-lz-nocopy。
  *   某張表格（或某一塊）不想套用，在該元素加 data-lz-word="off"。
  * 手機（寬度 760px 以下）維持各頁原本的欄位外觀，只保留自動長高與複製按鈕。
  */
@@ -88,6 +89,9 @@
       }
       if (el.tagName === 'TEXTAREA') watch(el);
     }
+    // 沒有輸入欄位、點格子開小視窗編輯的表格（例：四季週課表），標上 data-lz-word="on" 也能拖曳選取與複製
+    var on = document.querySelectorAll('table[data-lz-word="on"]:not(.lzw)');
+    for (var j = 0; j < on.length; j++) on[j].classList.add('lzw');
     paintSel();
   }
 
@@ -197,7 +201,7 @@
     }
     if (n.nodeType !== 1) return '';
     var tag = n.tagName.toUpperCase();
-    if (DROP.test(tag) || n.id === 'lz-nav' || n.id === 'lzw-bar') return '';
+    if (DROP.test(tag) || n.hasAttribute('data-lz-nocopy') || n.id === 'lz-nav' || n.id === 'lzw-bar') return '';
     if (tag === 'BR') return '<br>';
     var cs = getComputedStyle(n);
     if (cs.display === 'none' || cs.visibility === 'hidden') return '';
@@ -222,7 +226,7 @@
     return body;
   }
   function plain(html) {
-    var d = new DOMParser().parseFromString(html.replace(/<br>/g, '\n').replace(/<\/(div|p|li|h[1-6])>/g, '\n'), 'text/html');
+    var d = new DOMParser().parseFromString(html.replace(/<br>/g, '\n').replace(/(?:<\/(?:div|p|li|h[1-6])>\s*)+/g, '\n'), 'text/html');
     return d.body.textContent.replace(/ +\n/g, '\n').replace(/\n+$/, '').replace(/^\s+|\s+$/g, '');
   }
   function tableOut(g, x) {
@@ -360,6 +364,12 @@
     e.preventDefault();
     e.stopImmediatePropagation();
   }, true);
+
+  // 給各頁自己的「複製」按鈕用：LZ_WORD.copyTable(表格, 按鈕)
+  window.LZ_WORD = { copyTable: function (t, btn) {
+    var g = gridOf(t);
+    copyOut(tableOut(g, { r1: 0, c1: 0, r2: g.rows - 1, c2: g.cols - 1 }), btn);
+  } };
 
   function copyOut(out, btn) {
     var done = function (ok) {
