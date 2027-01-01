@@ -122,20 +122,20 @@
 
     /* 可直接編輯的格子 */
     .ledger td.ed { padding: 0; }
-    .ledger input.cell {
+    .ledger .cell {
       border: none; border-radius: 0; background: transparent; width: 100%; min-width: 78px;
       padding: 5px 6px; font-size: 15px; text-align: right; color: #0f172a; font-variant-numeric: tabular-nums;
     }
-    .ledger input.cell.txt { text-align: left; min-width: 110px; }
-    .ledger td.fix input.cell { min-width: 220px; }
-    .ledger input.cell.date { min-width: 128px; text-align: center; font-size: 14px; padding: 4px 2px; }
-    .ledger input.cell.voucher { min-width: 120px; font-size: 14px; }
-    .ledger input.cell:focus { outline: 2px solid var(--primary); outline-offset: -2px; background: #fff; }
+    .ledger .cell.txt { text-align: left; min-width: 110px; }
+    .ledger td.fix .cell { min-width: 220px; }
+    .ledger .cell.date { min-width: 128px; text-align: center; font-size: 14px; padding: 4px 2px; }
+    .ledger .cell.voucher { min-width: 120px; font-size: 14px; }
+    .ledger .cell:focus { outline: 2px solid var(--primary); outline-offset: -2px; background: #fff; }
     .ledger td.ed.has { background: var(--hasbg); font-weight: bold; }
-    .ledger tr.approved input.cell { font-weight: bold; }
+    .ledger tr.approved .cell { font-weight: bold; }
     .ledger tr.newrow td { background: #f0fdf4; border-top: 2px dashed #16a34a; }
     .ledger tr.newrow td.fix { background: #f0fdf4; }
-    .ledger tr.newrow input.cell::placeholder { color: #166534; font-weight: bold; }
+    .ledger tr.newrow .cell::placeholder { color: #166534; font-weight: bold; }
     .ledger .hedit { outline: none; cursor: text; border-radius: 4px; padding: 1px 2px; }
     .ledger .hedit:hover { background: rgba(255,255,255,.6); }
     .ledger .hedit:focus { background: #fff; outline: 2px solid var(--primary); }
@@ -187,7 +187,7 @@
       .table-wrap { max-height: none; overflow: visible; border: none; }
       .ledger thead th, .ledger th.fix, .ledger td.fix { position: static; }
       .ledger { font-size: 11px; }
-      .ledger input.cell { font-size: 11px; min-width: 0 !important; padding: 2px; }
+      .ledger .cell { font-size: 11px; min-width: 0 !important; padding: 2px; }
       .ledger tr.newrow { display: none; }
       .ledger .ops-col { display: none; }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -844,7 +844,7 @@ function renderLedger() {
   const rowHtml = (e, isNew) => {
     const id = isNew ? 'new' : e.id;
     let r = `<tr class="${isNew ? 'newrow' : 'entry'}" data-id="${id}">` +
-      `<td class="fix ed"><input class="cell txt" data-kind="item" value="${esc(e.item)}"${isNew ? ' placeholder="＋ 新增一筆：輸入項目"' : ''}></td>` +
+      `<td class="fix ed"><textarea rows="1" class="cell txt" data-kind="item"${isNew ? ' placeholder="＋ 新增一筆：輸入項目"' : ''}>${esc(e.item)}</textarea></td>` +
       `<td class="ed"><input class="cell date" type="date" data-kind="date" value="${esc(e.entry_date)}"></td>` +
       `<td class="ed"><input class="cell txt voucher" data-kind="voucher" value="${esc(e.voucher_no)}"></td>`;
     const idx = colIdx[e.col_key];
@@ -853,7 +853,7 @@ function renderLedger() {
       r += `<td class="ed${has ? ' has' : ''}" style="--hasbg:${bgLight[c.key]}"><input class="cell" data-kind="amt" data-key="${esc(c.key)}" inputmode="numeric" value="${has ? fmt(e.amount) : ''}"></td>`;
     });
     r += `<td class="num total-col" id="t-${id}">${!isNew && Number(e.amount) ? fmt(e.amount) : ''}</td>` +
-      `<td class="ed note"><input class="cell txt" data-kind="note" value="${esc(e.note)}">${!isNew && idx === undefined ? '<b style="color:#b91c1c">（科目已不存在）</b>' : ''}</td>` +
+      `<td class="ed note"><textarea rows="1" class="cell txt" data-kind="note">${esc(e.note)}</textarea>${!isNew && idx === undefined ? '<b style="color:#b91c1c">（科目已不存在）</b>' : ''}</td>` +
       `<td class="ops ops-col no-print">${isNew ? '' : (e.detail && e.detail.type === 'share' ? `<button type="button" class="btn sm" onclick="printShare(${e.id})" title="列印這一筆的分攤表">分攤表</button>` : '') + `<button type="button" class="btn sm red" onclick="deleteEntry(${e.id})">刪</button>`}</td></tr>`;
     return r;
   };
@@ -912,7 +912,7 @@ function refreshSums() {
 
 /* ================= 表格直接編輯（像 Excel） ================= */
 let newRowDate = '';
-function rowInputs(tr, kind) { return [...tr.querySelectorAll(`input[data-kind="${kind}"]`)]; }
+function rowInputs(tr, kind) { return [...tr.querySelectorAll(`.cell[data-kind="${kind}"]`)]; }
 
 function bindLedgerEditing() {
   const tb = $('ledger');
@@ -952,7 +952,7 @@ function bindLedgerEditing() {
     const ci = [...tr.children].indexOf(td);
     let next = up ? tr.previousElementSibling : tr.nextElementSibling;
     while (next) {
-      const inp = next.children[ci] && next.children[ci].querySelector('input.cell');
+      const inp = next.children[ci] && next.children[ci].querySelector('.cell');
       if (inp) { inp.focus(); if (inp.select) inp.select(); return; }
       next = up ? next.previousElementSibling : next.nextElementSibling;
     }
@@ -1029,7 +1029,7 @@ async function newRowChanged(tr, t) {
   if (kind === 'amt' && parseNum(t.value) > 0) {
     rowInputs(tr, 'amt').forEach(inp => { if (inp !== t) inp.value = ''; });
   }
-  const get = k => (tr.querySelector(`input[data-kind="${k}"]`) || {}).value || '';
+  const get = k => (tr.querySelector(`.cell[data-kind="${k}"]`) || {}).value || '';
   const amtInp = rowInputs(tr, 'amt').find(inp => parseNum(inp.value) > 0);
   const item = get('item').trim();
   if (!item || !amtInp) {
@@ -1052,7 +1052,7 @@ async function newRowChanged(tr, t) {
   paintMonthSel(); paintItemHistory();
   renderLedger();
   suggestVoucher(false); updateColHint();
-  const ni = document.querySelector('#ledger tr.newrow input[data-kind="item"]');
+  const ni = document.querySelector('#ledger tr.newrow .cell[data-kind="item"]');
   if (ni) ni.focus();
 }
 

@@ -29,8 +29,8 @@ h2{margin:0 0 10px;font-size:1.08rem;color:var(--tx);display:flex;align-items:ce
 .ctrl-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:.82rem;color:var(--mut);font-weight:bold}
-input,select,button{font:inherit}
-input[type="text"],input[type="number"],select{padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--tx)}
+input,select,textarea,button{font:inherit}
+input[type="text"],input[type="number"],td textarea,select{padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--tx)}
 input:focus,select:focus{outline:2px solid #99f6e4;border-color:var(--ok)}
 
 .sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;margin-top:14px}
@@ -72,7 +72,7 @@ tr.unchecked td.n{font-weight:normal;color:var(--mut)}
 tr.sub-row td{background:#f8fafc;font-weight:bold}
 
 input.chk{width:18px;height:18px;cursor:pointer;accent-color:var(--c)}
-input.w-full,select.w-full{width:100%;padding:5px 7px;font-size:.9rem}
+input.w-full,textarea.w-full,select.w-full{width:100%;padding:5px 7px;font-size:.9rem}
 input.num{text-align:right;width:100%;padding:5px 7px;font-size:.9rem}
 
 .p-p1{background:#fef2f2;color:#b91c1c;border-color:#fecaca;font-weight:bold}
@@ -87,7 +87,7 @@ input.num{text-align:right;width:100%;padding:5px 7px;font-size:.9rem}
   body{background:#fff}
   .wrap{margin:0;padding:0;max-width:100%}
   .panel{border:0;box-shadow:none;padding:0 0 12px}
-  input[type="text"],input[type="number"],select{border:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none}
+  input[type="text"],input[type="number"],td textarea,select{border:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none}
   tr.unchecked{display:none!important}
   table{min-width:0;font-size:12px}
 }
@@ -418,8 +418,8 @@ function rowHtml(r, idxInCat, totalInCat) {
         <option value="p3" ${r.priority === 'p3' ? 'selected' : ''}>🟢 第三優先(選購)</option>
       </select>
     </td>
-    <td><input type="text" class="w-full" data-f="item" value="${esc(r.item)}" placeholder="品項名稱（中英文）"></td>
-    <td><input type="text" class="w-full" data-f="spec" value="${esc(r.spec)}" placeholder="規格、用途或核銷備註"></td>
+    <td><textarea rows="1" class="w-full" data-f="item" placeholder="品項名稱（中英文）">${esc(r.item)}</textarea></td>
+    <td><textarea rows="1" class="w-full" data-f="spec" placeholder="規格、用途或核銷備註">${esc(r.spec)}</textarea></td>
     <td><input type="text" class="w-full" style="text-align:center" data-f="unit" value="${esc(r.unit)}" placeholder="台/批"></td>
     <td><input type="number" class="num" step="any" min="0" data-f="price" value="${num(r.price)}"></td>
     <td><input type="number" class="num" step="any" min="0" data-f="qty" value="${num(r.qty)}"></td>

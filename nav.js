@@ -6,7 +6,7 @@
  * 要改標籤或增減頁面，只改 pages.js，不必改本檔。
  * 若某一頁不想顯示，可在 <body> 加上 data-lz-nav="off"。
  * 導覽列也會自動加上手機安裝 App 用的 manifest.json 與 sw.js（PWA）。
- * 導覽列會自動載入 text-mode.js（文字模式按鈕）；pages.js 的 site.textMode: false 可整站關閉。
+ * 導覽列會自動載入 word-table.js（表格像 Word 一樣直接輸入、選取、複製）；pages.js 的 site.wordTable: false 可整站關閉。
  * 導覽列會自動載入 goal-tips.js（課程與活動區的頁面顯示「據點目標提醒」）；pages.js 的 site.goalTips: false 可整站關閉。
  * 導覽列會自動載入 reminders.js（右側「提醒」按鈕與選單：提醒事項、＋ 記一筆、注意事項.html 的四個分頁、必辦閃爍按鈕）；
  *   pages.js 的 site.reminders: false 可整站關閉。舊的 memo.js 只在 site.memo: true 時才載入（目前關閉）。
@@ -17,6 +17,16 @@
   if (window.__lzNavLoaded) return;
   window.__lzNavLoaded = true;
   var REMIND_SRC = 'reminders.js?v=20261220a';   // 版本號：reminders.js 更新時改這裡，避免手機／瀏覽器沿用舊版快取
+
+  // 載入共用 Word 式表格（分頁 iframe 裡也要用）
+  function loadWordTable() {
+    var R1 = window.LZ_REGISTRY;
+    if ((R1 && R1.site && R1.site.wordTable === false) || window.__lzWordTable || document.querySelector('script[data-lz-word-table]')) return;
+    var ws = document.createElement('script');
+    ws.src = 'word-table.js';
+    ws.setAttribute('data-lz-word-table', '1');
+    document.head.appendChild(ws);
+  }
 
   // 放在「注意事項.html」分頁裡（iframe）時：不顯示導覽列，只套用字體、補縮放並載入提醒程式（排進提醒、勾完成要用）
   var IN_FRAME = false;
@@ -56,6 +66,7 @@
         rs0.src = REMIND_SRC; rs0.setAttribute('data-lz-remind', '1');
         document.head.appendChild(rs0);
       }
+      loadWordTable();
       window.dispatchEvent(new Event('lz-nav-ready'));
     };
     if (document.head) frameInit(); else document.addEventListener('DOMContentLoaded', frameInit);
@@ -466,13 +477,7 @@
       }
     }
 
-    // 載入共用文字模式（導覽列「文字模式」按鈕：輸入框換成純文字，方便複製貼到文件）
-    if (SITE.textMode !== false && !window.__lzTextMode && !document.querySelector('script[data-lz-textmode]')) {
-      var ts = document.createElement('script');
-      ts.src = 'text-mode.js';
-      ts.setAttribute('data-lz-textmode', '1');
-      document.head.appendChild(ts);
-    }
+    loadWordTable();
 
     // 載入據點目標提醒（課程與活動區的頁面，導覽列下方顯示一則排課思考提醒；pages.js 的 site.goalTips: false 可關閉）
     if (SITE.goalTips !== false && CUR !== '據點目標.html' && zonesOf(CUR).indexOf('course') >= 0 &&

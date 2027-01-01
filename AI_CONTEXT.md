@@ -24,14 +24,14 @@
 | `local-config.js` | 本機版 config：「交接打包」時自動放進 zip 取代雲端版 `config.js`，雲端版不會載入它 |
 | `cloud-store.js` | 把原本只存在瀏覽器的設定同步到雲端（`daily_work_checklists`，`scope_type = 'local_sync'`）；要加同步項目改它的 `SYNC_EXACT`／`SYNC_PREFIX` |
 | `pages.js` | 全站設定（`site`）、九大區塊顏色、每頁名稱說明、首頁區塊（`sections`） |
-| `nav.js` | 共用置頂導覽列與快速切換列；自動載入 reminders、text-mode、goal-tips，並註冊 PWA；頁面在 `注意事項.html` 分頁（iframe）裡時不顯示導覽列 |
+| `nav.js` | 共用置頂導覽列與快速切換列；自動載入 reminders、word-table、goal-tips，並註冊 PWA；頁面在 `注意事項.html` 分頁（iframe）裡時不顯示導覽列 |
 | `reminders.js` | 導覽列「提醒」按鈕與選單、提醒中心、必辦閃爍按鈕、「＋ 記一筆」、手機通知（仿老庄版）；備忘錄資料存 `memos`，定期提醒與工作事項存 `daily_work_checklists`（`recurring_tasks`、`recurring_done`、`work_items`、`monthly`…）；另提供 `window.LZ_MEMO` 給行事曆用 |
 | `memo.js` | 舊版備忘錄按鈕（2026-12-16 起不再載入，由 `reminders.js` 取代；`pages.js` 的 `site.memo: false`） |
 | `goal-tips.js` | 課程與活動區頁面顯示「據點目標提醒」 |
 | `case-fields.js`、`options.js` | 個案欄位定義、下拉選項 |
 | `share.js` | 分享連結 |
 | `office-calendar.js` | 政府辦公日曆、國定假日判斷 |
-| `text-mode.js`、`readable.css` | 文字模式、易讀樣式 |
+| `word-table.js`、`readable.css` | Word 式表格（格子直接打字、自動換行、拖曳選取多格、複製乾淨表格到 Word；2027-01-01 起取代 `text-mode.js` 的「文字模式」按鈕）、易讀樣式。表格裡可能打很多字的欄位請用 `<textarea rows="1">`，不要用單行 input |
 | `sw.js`、`manifest.json` | 手機 App；`sw.js` **不快取**任何網頁，所以改檔後不用改版本號 |
 | `GEMINI.md` | 給 Gemini／Antigravity 的溝通規則（已併入 `AGENTS.md`） |
 

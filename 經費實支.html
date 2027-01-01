@@ -21,10 +21,10 @@ section,.panel{background:var(--card);border:1px solid var(--line);border-radius
 h2{font-size:16px;margin:0 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 label{font-size:13px;color:var(--mut);display:block}
-input,button,select{font:inherit}
+input,textarea,button,select{font:inherit}
 select{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
 .pvn{display:none;font-size:13px;color:var(--mut);margin-bottom:8px}
-input{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
+input,td textarea{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:880px}
 th,td{border:1px solid var(--line);padding:3px 5px;vertical-align:middle}
@@ -33,7 +33,7 @@ td.c{text-align:center}
 td.n{text-align:right;white-space:nowrap}
 input.n{text-align:right}
 .lk{background:var(--lnk)}
-.lk input{background:transparent}
+.lk input,.lk textarea{background:transparent}
 tr.sub td{background:#fafbf9;font-weight:600}
 button{padding:6px 12px;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:5px;cursor:pointer}
 button.p{background:var(--acc);color:#fff}
@@ -104,7 +104,7 @@ header{background:var(--acc-dk);border-bottom:0;box-shadow:0 2px 6px rgba(15,23,
 section,.panel{border-top:4px solid var(--acc);box-shadow:0 2px 8px rgba(47,107,79,.07)}
 h2{font-size:18px;color:var(--acc-dk);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:12px}
 label{font-size:14.5px;color:#1e293b;font-weight:600}
-input,select{font-size:16px;padding:7px 9px;border-color:#b7c4bc;color:#0f172a}
+input,select,td textarea{font-size:16px;padding:7px 9px;border-color:#b7c4bc;color:#0f172a}
 input:focus,select:focus{outline:2px solid #86c9a5;outline-offset:0;border-color:var(--acc)}
 .step-h b{font-size:16px;color:var(--acc-dk)}
 .step-h small,.note{font-size:14px;color:var(--mut)}
@@ -127,7 +127,7 @@ small{font-size:14px}
 .rule-ref{font-size:14px}
 .oc-bar{font-size:14px!important}
 @media print{header{background:#fff}.bar h1{color:#000}section,.panel{border-top:0;box-shadow:none}h2{border:0}}
-@media print{.pvn{display:block}header,.act,.noprint,.ord-col{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.d{display:none}.step{border:0;padding:0}}
+@media print{.pvn{display:block}header,.act,.noprint,.ord-col{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input,td textarea{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.d{display:none}.step{border:0;padding:0}}
 @media(max-width:600px){main{padding:8px}}
 </style>
 <link rel="stylesheet" href="readable.css">
@@ -496,7 +496,7 @@ function rowHtml(r,idxInSec,totalInSec){
     +'<td class="c ord-col"><div class="ord-box"><button type="button" class="ord" data-move="-1" title="上移"'+(isFirst?' disabled':'')
     +'>▲</button><button type="button" class="ord" data-move="1" title="下移"'+(isLast?' disabled':'')
     +'>▼</button></div></td>'
-    +'<td><input data-f="item"></td><td><input data-f="unit"></td><td><input class="n" type="number" step="any" data-f="price"></td><td><input class="n" type="number" step="any" data-f="qty"></td><td class="n" data-t="amt"></td><td><input data-f="note"></td><td class="d"><button type="button" class="x" data-del>刪除</button></td></tr>';
+    +'<td><textarea rows="1" data-f="item"></textarea></td><td><input data-f="unit"></td><td><input class="n" type="number" step="any" data-f="price"></td><td><input class="n" type="number" step="any" data-f="qty"></td><td class="n" data-t="amt"></td><td><textarea rows="1" data-f="note"></textarea></td><td class="d"><button type="button" class="x" data-del>刪除</button></td></tr>';
 }
 function render(){
   document.getElementById('secs').innerHTML=SECS.map(([k,t])=>{
@@ -520,7 +520,7 @@ function refresh(){
       const tr=document.querySelector('tr[data-id="'+r.id+'"]');if(!tr)return;
       const a=Math.round(num(r.price)*num(r.qty));sub+=a;
       tr.querySelector('[data-t=amt]').textContent=fmt(a);
-      tr.querySelectorAll('input[data-f]').forEach(el=>{if(el!==ae)el.value=r[el.dataset.f]==null?'':r[el.dataset.f]});
+      tr.querySelectorAll('input[data-f],textarea[data-f]').forEach(el=>{if(el!==ae)el.value=r[el.dataset.f]==null?'':r[el.dataset.f]});
       tr.cells[3].classList.toggle('lk',!!lkP(r));tr.cells[4].classList.toggle('lk',!!r.qf);tr.cells[6].classList.toggle('lk',!!r.na);
     });
     g[k]=sub;self+=num(S.self[k]);

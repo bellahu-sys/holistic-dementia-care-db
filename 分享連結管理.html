@@ -23,7 +23,7 @@
     .form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
     .form .f { display: flex; flex-direction: column; gap: 4px; }
     label { font-weight: bold; font-size: 15px; color: #0f172a; }
-    input, select { font-size: 16px; padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 7px; background: #fff; color: #0f172a; }
+    input, select, td textarea { font-size: 16px; padding: 6px 8px; border: 1px solid #94a3b8; border-radius: 7px; background: #fff; color: #0f172a; }
     .btn { font-size: 15px; font-weight: bold; padding: 7px 14px; border-radius: 7px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff; text-decoration: none; display: inline-block; white-space: nowrap; }
     .btn.light { background: #fff; color: var(--dark); }
     .btn.sm { font-size: 14px; padding: 3px 9px; }
@@ -39,7 +39,7 @@
     th { background: #f8fafc; color: #1e293b; position: sticky; top: 0; white-space: nowrap; }
     td.n { text-align: right; white-space: nowrap; }
     td.t { white-space: nowrap; }
-    td input[type=text] { width: 100%; min-width: 110px; font-size: 15px; padding: 4px 6px; }
+    td input[type=text], td textarea { width: 100%; min-width: 110px; font-size: 15px; padding: 4px 6px; }
     td input[type=date] { font-size: 15px; padding: 3px 6px; }
     .st { display: inline-block; padding: 1px 9px; border-radius: 999px; font-weight: bold; font-size: 14px; white-space: nowrap; }
     .st.on { background: #dcfce7; color: #166534; } .st.off { background: #e2e8f0; color: #475569; } .st.exp { background: #fef3c7; color: #92400e; }
@@ -47,7 +47,7 @@
     .acts { display: flex; gap: 6px; flex-wrap: wrap; }
     .wrap { overflow: auto; max-height: 72vh; }
     .sub { font-size: 13px; color: #64748b; }
-    @media print { .form, .hint, .acts, .newlink, .noprint { display: none !important; } .wrap { max-height: none; overflow: visible; } td input { border: none; padding: 0; } }
+    @media print { .form, .hint, .acts, .newlink, .noprint { display: none !important; } .wrap { max-height: none; overflow: visible; } td input, td textarea { border: none; padding: 0; } }
   </style>
   <link rel="stylesheet" href="readable.css">
   <script src="pages.js"></script>
@@ -231,7 +231,7 @@ function render() {
     h += `<tr class="${st === 'on' ? '' : 'dim'}" data-id="${r.id}">
       <td class="t">${esc(pageName(r.page_key))}</td>
       <td><input type="text" value="${esc(r.recipient)}" onchange="saveField(${r.id}, 'recipient', this.value)"></td>
-      <td><input type="text" value="${esc(r.note)}" onchange="saveField(${r.id}, 'note', this.value)"></td>
+      <td><textarea rows="1" onchange="saveField(${r.id}, 'note', this.value)">${esc(r.note)}</textarea></td>
       <td class="t"><div class="acts">
         <button type="button" class="btn sm" onclick="copyLink(${r.id})" ${st === 'on' ? '' : 'disabled title="連結目前無效"'}>複製連結</button>
         <button type="button" class="btn light sm" onclick="copyMsg(${r.id})" ${st === 'on' ? '' : 'disabled'}>連結＋說明</button>

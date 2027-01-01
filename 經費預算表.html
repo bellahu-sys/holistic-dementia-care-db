@@ -22,9 +22,9 @@ h2{font-size:16px;margin:0 0 10px}
 h3{font-size:15px;margin:0;padding:7px 10px;background:var(--head);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 label{font-size:13px;color:var(--mut);display:block}
-input,button,select{font:inherit}
+input,textarea,button,select{font:inherit}
 select{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
-input{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
+input,td textarea{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
 .pvn{display:none;font-size:13px;color:var(--mut);margin-bottom:8px}
 #v-memo-box{margin-top:10px}
 #v-memo{width:100%;min-height:64px;padding:8px 10px;border:1px solid var(--line);border-radius:5px;font:inherit;line-height:1.6;resize:vertical;background:#fff;color:var(--fg)}
@@ -37,7 +37,7 @@ td.c{text-align:center}
 td.n{text-align:right;white-space:nowrap}
 input.n{text-align:right}
 .lk{background:var(--lnk)}
-.lk input{background:transparent}
+.lk input,.lk textarea{background:transparent}
 tr.sub td{background:#fafbf9;font-weight:600}
 tr.tot td{background:#fff7db;font-weight:700;font-size:15.5px}
 button{padding:6px 12px;border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:5px;cursor:pointer}
@@ -102,7 +102,7 @@ section,.panel{border-color:var(--line);border-top:4px solid var(--acc);box-shad
 h2{font-size:18px;color:var(--acc-dk);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:12px}
 h3{font-size:16px;color:var(--acc-dk);background:var(--head);border-color:var(--line)}
 label{font-size:14.5px;color:#1e293b;font-weight:600}
-input,select{font-size:16px;padding:7px 9px;border-color:#b6c4da;color:#0f172a}
+input,select,td textarea{font-size:16px;padding:7px 9px;border-color:#b6c4da;color:#0f172a}
 input:focus,select:focus{outline:2px solid #93b4f5;outline-offset:0;border-color:var(--acc)}
 .step{background:#f8fbff;border-color:var(--line)}
 .step-h b{font-size:16px;color:var(--acc-dk)}
@@ -122,7 +122,7 @@ button.sm{font-size:14px}
 .chk li{font-size:15px}
 .oc-bar{font-size:14px!important}
 @media print{header{background:#fff}.bar h1{color:#000}section,.panel{border-top:0;box-shadow:none}h2{border:0}}
-@media print{.pvn{display:block}header,.act,.noprint,.ord-col,.d{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.step{border:0;padding:0}.lk{background:transparent}}
+@media print{.pvn{display:block}header,.act,.noprint,.ord-col,.d{display:none!important}body{background:#fff}section,.panel{border:0;padding:0}input,td textarea{border:0;padding:0;background:transparent}.tw{overflow:visible}table{min-width:0}.step{border:0;padding:0}.lk{background:transparent}}
 @media(max-width:600px){main{padding:8px}}
 /* 滑鼠移到格子上顯示完整內容 */
 #celltip{position:fixed;z-index:60;display:none;max-width:min(560px,92vw);background:#0f172a;color:#fff;font-size:15px;line-height:1.75;padding:9px 12px;border-radius:7px;box-shadow:0 6px 18px rgba(15,23,42,.28);white-space:pre-wrap;word-break:break-word;pointer-events:none}
@@ -214,7 +214,7 @@ input.calc-on{background:#fffbea!important;outline:2px solid #f59e0b!important}
 <!-- ===== 三、經費概算表 ===== -->
 <section id="est">
 <h2>三、經費概算表</h2>
-<p class="note noprint">數字格可以像 Excel 一樣直接打算式，例如在材料費單價打 <b>20000-1270</b>、<b>=1200*12</b>、<b>45206+500</b>，按 Enter 或點別處就自動算好並存檔（× ÷ ＋ － 全形符號也可以）。說明太長被切掉時，滑鼠移到說明格上就會顯示完整內容。</p>
+<p class="note noprint">數字格可以像 Excel 一樣直接打算式，例如在材料費單價打 <b>20000-1270</b>、<b>=1200*12</b>、<b>45206+500</b>，按 Enter 或點別處就自動算好並存檔（× ÷ ＋ － 全形符號也可以）。說明打太長會自動換行，整列跟著變高。</p>
 <div id="est-box"></div>
 <div class="tw"><table><tbody><tr class="tot"><td class="ord-col" style="width:54px"></td><td style="text-align:center">總計（一＋（二））</td><td class="n" style="width:140px" id="t-all"></td><td></td></tr></tbody></table></div>
 <div class="act noprint">
@@ -558,6 +558,7 @@ function cellHtml(f,w){
   if(f==='amt')return '<td class="n" data-t="amt"></td>';
   if(f==='qty'&&w===150)return '<td data-c="qty"><div class="qbox"><input class="n" type="text" inputmode="decimal" autocomplete="off" data-f="qty"><input data-f="unit" placeholder="單位"></div></td>';
   const n=(f==='price'||f==='qty'||f==='qty2');
+  if(f==='item'||f==='note')return '<td data-c="'+f+'"><textarea rows="1" data-f="'+f+'"></textarea></td>';   // 字多自動換行
   return '<td data-c="'+f+'"><input'+(n?' class="n" type="text" inputmode="decimal" autocomplete="off"':'')+' data-f="'+f+'"></td>';
 }
 function rowHtml(r,i,tot,cols){
@@ -594,7 +595,7 @@ function refresh(){
       const tr=document.querySelector('tr[data-id="'+r.id+'"]');if(!tr)return;
       const a=Math.round(num(r.price)*num(r.qty));sub+=a;
       tr.querySelector('[data-t=amt]').textContent=fmt(a);
-      tr.querySelectorAll('input[data-f]').forEach(el=>{if(el!==ae){const f=el.dataset.f,v=r[f];el.value=NUMF[f]?fmtIn(v):(v==null?'':v);}});
+      tr.querySelectorAll('input[data-f],textarea[data-f]').forEach(el=>{if(el!==ae){const f=el.dataset.f,v=r[f];el.value=NUMF[f]?fmtIn(v):(v==null?'':v);}});
       tr.querySelectorAll('td[data-c]').forEach(td=>td.classList.toggle('lk',isAuto(r,td.dataset.c)));
     });
     g[k]=sub;
@@ -797,7 +798,7 @@ document.addEventListener('input',e=>{
 // 離開格子時補上自動數字（清空恢復自動的情況）
 document.addEventListener('focusout',e=>{
   const el=e.target;
-  if(!el.matches('input[data-f],input[data-p]'))return;
+  if(!el.matches('input[data-f],textarea[data-f],input[data-p]'))return;
   if(el.classList.contains('calc-on')){
     el.classList.remove('calc-on');
     const v=evalNum(el.value);
@@ -833,14 +834,14 @@ function showTip(el,force){
 }
 function hideTip(){tipEl.style.display='none';}
 document.addEventListener('mouseover',e=>{
-  const el=e.target.closest&&e.target.closest('input[data-f="note"],input[data-f="item"]');
+  const el=e.target.closest&&e.target.closest('textarea[data-f="note"],textarea[data-f="item"]');
   if(el)showTip(el,el===document.activeElement);
 });
 document.addEventListener('mouseout',e=>{
-  const el=e.target.closest&&e.target.closest('input[data-f="note"],input[data-f="item"]');
+  const el=e.target.closest&&e.target.closest('textarea[data-f="note"],textarea[data-f="item"]');
   if(el&&el!==document.activeElement)hideTip();
 });
-document.addEventListener('focusin',e=>{if(e.target.matches('input[data-f="note"],input[data-f="item"]'))showTip(e.target,true);});
+document.addEventListener('focusin',e=>{if(e.target.matches('textarea[data-f="note"],textarea[data-f="item"]'))showTip(e.target,true);});
 window.addEventListener('scroll',hideTip,true);
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
