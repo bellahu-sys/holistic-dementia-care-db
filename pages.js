@@ -61,6 +61,7 @@ window.LZ_REGISTRY = {
     photos:   { file: '活動照片.html', desc: '每次活動一筆紀錄，可放多張照片：一般活動照貼 Dropbox 分享連結，拍到長輩的照片自動壓縮後存到私人空間（要登入才看得到）；可選日期範圍，一頁 2／4／6 張列印成果照片。', badge: '照片紀錄・可列印' },
     goals:    { file: '據點目標.html', desc: '在職訓練講義《超高齡化社會下的關懷據點發展》整理：據點 1.0→2.0、四大趨勢、失智據點轉譯、週課表逐堂對照、AI 銀髮好物設計教案與排課前五問。', badge: '排課依據・時時提醒', hot: true },
     aiLog:    { file: 'AI交接紀錄.html', desc: 'Claude、Antigravity 等 AI 輪流修改本系統的進度表與交接鐵律，直接讀取 GitHub 上的交接檔，AI 每次收工更新後自動顯示最新版。', badge: '最新進度・交接鐵律' },
+    phoneView: { file: '手機顯示設定.html', desc: '在電腦上勾選手機要看到哪些頁面；手機只能檢視，不會誤改資料。', badge: '手機精簡檢視' },
     handover: { file: '交接打包.html', desc: '一鍵把目前所有頁面與資料打包成「本機版」壓縮檔，交給接手的人在自己電腦使用，不需要 Supabase、GitHub 帳號。', badge: '交接用・本機版' },
   },
 
@@ -141,6 +142,7 @@ window.LZ_REGISTRY = {
         'audit',
         'backup',
         'settings',
+        'phoneView',
         'handover',
         'aiLog',
       ] } ]
@@ -273,4 +275,7 @@ window.LZ_REGISTRY = {
       return { key: g.key, label: g.title, sections: secs, color: R.colors[secs[0]], items: items };
     }).filter(function (g) { return g.items.length; });
   };
+
+  // 手機精簡檢視：只留下在「手機顯示設定.html」勾選的頁面
+  if (window.LZ_PHONE) window.LZ_PHONE.filter(R);
 })(window.LZ_REGISTRY);

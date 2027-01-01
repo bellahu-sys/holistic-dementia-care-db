@@ -59,3 +59,6 @@ async function logout() {
   await getClient().auth.signOut();
   location.reload();
 }
+
+// 手機精簡檢視：要在其他程式之前載入（見 phone-view.js）
+if (document.readyState === 'loading') document.write('<script src="phone-view.js"><\/script>');
